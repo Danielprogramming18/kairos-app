@@ -5,7 +5,7 @@ import { MoreHorizontal, PanelRightClose, PanelRightOpen, Settings2 } from 'luci
 import type { NavTabId } from '../types';
 import { usePlanning } from '../app/PlanningContext';
 import { normalizeMenuLayout, orderedMain } from '../utils/menuLayout';
-import { NAV_LABELS, type FeatureId } from './planningNavigation';
+import { NAV_LABELS, isVisibleFeature, type FeatureId } from './planningNavigation';
 import { FEATURE_ICONS } from './featureIcons';
 import { toPersianNum } from '../utils/persianDate';
 
@@ -29,9 +29,8 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
   });
   const desktop = normalizeMenuLayout(state.layout.desktop, 'desktop');
   const mobile = normalizeMenuLayout(state.layout.mobile, 'mobile');
-  const desktopMain = orderedMain(desktop), mobileMain = orderedMain(mobile);
-  const defaultMobile = mobileMain.join(',') === 'dashboard,workspace,projects';
-  const visibleMobile = defaultMobile ? ['dashboard' as FeatureId] : mobileMain;
+  const desktopMain = orderedMain(desktop).filter(isVisibleFeature);
+  const visibleMobile = orderedMain(mobile).filter(isVisibleFeature);
   const active = activeTab === 'deep_focus' ? 'pomodoro' : activeTab === 'ideas' ? 'useful_info' : activeTab;
   const badge = (id: FeatureId) => id === 'workspace' ? pendingTasksCount : id === 'useful_info' ? ideasCount + usefulInfoCount : 0;
   const toggle = () => setCollapsed(value => {
@@ -45,6 +44,10 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
       <Icon className="w-4 h-4 shrink-0" />
       {!collapsed && <><span className="min-w-0 flex-1 truncate">{NAV_LABELS[id]}</span>{badge(id) > 0 && <span className="rounded-full bg-surface-2 text-token-primary px-1.5 text-[10px]">{toPersianNum(badge(id))}</span>}</>}
     </button>;
+  };
+  const mobileButton = (id: FeatureId) => {
+    const Icon = FEATURE_ICONS[id], selected = active === id;
+    return <button type="button" key={id} onClick={() => onSelectTab(id)} aria-current={selected ? 'page' : undefined} className="vr-mobile-item"><Icon className="w-5 h-5" /><span>{NAV_LABELS[id]}</span></button>;
   };
   const moreActive = active === 'more' || active === 'customize' || !visibleMobile.includes(active as FeatureId);
   const desktopMoreActive = active === 'more' || (active !== 'customize' && !desktopMain.includes(active as FeatureId));
@@ -67,12 +70,10 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
       <div className="shrink-0 p-2.5 border-t border-token-subtle"><button type="button" onClick={() => onSelectTab('customize')} title="شخصی‌سازی منو" aria-label="شخصی‌سازی منو" aria-current={active === 'customize' ? 'page' : undefined} className={`w-full flex items-center gap-2.5 p-2.5 rounded-xl text-xs text-token-secondary hover:bg-surface-2 cursor-pointer ${collapsed ? 'justify-center' : ''}`}><Settings2 className="w-4 h-4 shrink-0" />{!collapsed && <span>شخصی‌سازی منو</span>}</button></div>
     </aside>
     <nav aria-label="ناوبری پایین موبایل" className="valorost-mobile-nav lg:hidden fixed bottom-0 inset-x-0 z-40 kairos-glass-chrome border-t px-2 pt-1.5 pb-[max(.375rem,env(safe-area-inset-bottom))] flex items-center justify-around">
-      {visibleMobile.map(id => {
-        const Icon = FEATURE_ICONS[id], selected = active === id;
-        return <button type="button" key={id} onClick={() => onSelectTab(id)} aria-current={selected ? 'page' : undefined} className={`relative flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl text-[11px] font-semibold cursor-pointer ${selected ? 'text-indigo-600 dark:text-indigo-400' : 'text-token-secondary'}`}><Icon className="w-5 h-5" /><span className="w-full truncate">{NAV_LABELS[id]}</span>{badge(id) > 0 && <span className="absolute top-0 right-2 rounded-full bg-indigo-600 text-white px-1 text-[9px]">{toPersianNum(badge(id))}</span>}</button>;
-      })}
-<button type="button" className="valorost-nav-add" disabled={!canAdd} onClick={onAdd} aria-label="افزودن کار"><span><Plus/></span><small>افزودن</small></button>
-      <button type="button" onClick={() => onSelectTab('more')} aria-label="بیشتر" aria-current={moreActive ? 'page' : undefined} className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl text-[11px] font-semibold cursor-pointer ${moreActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-token-secondary'}`}><MoreHorizontal className="w-5 h-5" /><span>بیشتر</span></button>
+      {visibleMobile.slice(0,2).map(mobileButton)}
+      <button type="button" className="valorost-nav-add" disabled={!canAdd} onClick={onAdd} aria-label="افزودن کار"><span><Plus/></span><small>کار جدید</small></button>
+      {visibleMobile.slice(2).map(mobileButton)}
+      <button type="button" onClick={() => onSelectTab('more')} aria-label="بیشتر" aria-current={moreActive ? 'page' : undefined} className="vr-mobile-item"><MoreHorizontal className="w-5 h-5" /><span>بیشتر</span></button>
     </nav>
   </>;
 };

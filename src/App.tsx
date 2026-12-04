@@ -27,7 +27,7 @@ import { useGlobalPomodoro } from './app/useGlobalPomodoro';
 import { formatTimerClockLatin, isFloatingTimerSessionActive } from './utils/pomodoroEngine';
 import { HabitModal } from './components/HabitModal';
 import { TaskModal } from './components/TaskModal';
-import { ProjectsView, EventsView, TrackingView, CapacityView } from './components/PlanningViews';
+import { ProjectsView, EventsView } from './components/PlanningViews';
 import { CustomizeView, MoreFeaturesView } from './components/MoreFeaturesView';
 import { ScheduleBoard } from './components/ScheduleBoard';
 import { DeleteModal } from './components/DeleteModal';
@@ -117,7 +117,7 @@ const TAB_TO_HASH: Record<NavTabId, string> = {
 
 function parseHashRoute(rawHash: string): { tab: NavTabId; dateParam: string | null; projectId: string } {
   const [baseHash, queryPart] = rawHash.split('?');
-  const mapped = HASH_TO_TAB[baseHash] || 'dashboard';
+  const mapped = baseHash === '#/capacity' || baseHash === '#/tracking' ? 'more' : (HASH_TO_TAB[baseHash] || 'dashboard');
   const params = new URLSearchParams(queryPart);
   const date = params.get('date');
   return {
@@ -1673,15 +1673,15 @@ export default function App() {
             onEdit={handleOpenTaskModal}
             onAdd={id => handleOpenTaskModal(undefined, getTodayKey(), id)}
             onToggle={handleToggleTask} onUpdateTask={async task=>{const saved=await executeStorageMutation('انتقال کار بین مرحله‌ها',()=>container.tasks.upsertTask(taskToDomainEntity(task),{expectedRevision:task.revision??taskRevisionsRef.current.get(task.id)}));return saved!==null;}} onSaveTasks={async newTasks => {
-            const saved = await executeStorageMutation('ساخت کار از قالب', () => container.tasks.upsertTasksBatch(newTasks.map(taskToDomainEntity)));
+            const saved = await executeStorageMutation('کپی کار', () => container.tasks.upsertTasksBatch(newTasks.map(taskToDomainEntity)));
             return saved !== null;
           }} />}
           {reminders.summary && <p className="mb-3 text-sm" role="status">{reminders.summary}</p>}
           {activeTab === 'events' && <EventsView openId={openReminderEvent} onOpenHandled={() => setOpenReminderEvent(undefined)} reminders={reminders} />}
-          {activeTab === 'tracking' && <TrackingView />}
-          {activeTab === 'capacity' && <CapacityView timerMinutes={pomodoroController.timerState.selectedPresetMinutes} tasks={tasks} sessions={focusSessions} onReload={reloadAllFromRepository} />}
+
+
           {activeTab === 'customize' && <CustomizeView onNavigate={setActiveTab} />}
-          {activeTab === 'more' && <MoreFeaturesView onNavigate={(tab,section)=>{setActiveTab(tab,section?TAB_TO_HASH[tab]+'?section='+encodeURIComponent(section):undefined);if(section==='templates')window.setTimeout(()=>document.getElementById('project-templates')?.scrollIntoView({block:'start'}),50);}} />}
+          {activeTab === 'more' && <MoreFeaturesView onNavigate={(tab,section) => setActiveTab(tab, section === 'priorities' ? '#/tasks?view=priorities' : undefined)} />}
                 {/* Optional Sample Data Banner on Clean First Run */}
       {isDatabaseCompletelyEmpty && !storageError && (
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-3">
