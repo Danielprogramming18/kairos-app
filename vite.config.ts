@@ -45,10 +45,10 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
         manifest: {
           id: './',
-          name: 'کایروس | دستیار هوشمند تمرکز',
-          short_name: 'کایروس',
-          description: 'کایروس؛ دستیار شخصی و آفلاین-محور برای مدیریت کارها، برنامه‌ریزی روزانه، پیگیری عادت‌ها، یادداشت‌ها و تمرکز عمیق.',
-          theme_color: '#4f46e5',
+          name: 'والو روست | دستیار هوشمند تمرکز',
+          short_name: 'VALOROST',
+          description: 'والو روست؛ دستیار شخصی و آفلاین-محور برای مدیریت کارها، برنامه‌ریزی روزانه، پیگیری عادت‌ها، یادداشت‌ها و تمرکز عمیق.',
+          theme_color: '#9472d5',
           background_color: '#0f172a',
           display: 'standalone',
           start_url: './',
@@ -77,7 +77,8 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff,woff2}'],
+          globIgnores: ['فرانت.html'],
           // The introduction is a separate HTML document, even inside the app iframe.
           navigateFallbackDenylist: [/\/kairos-intro\//],
         },

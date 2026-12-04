@@ -9,6 +9,8 @@ import {reminderId, type ReminderTarget} from './domain/reminders';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import confetti from 'canvas-confetti';
 import { BellRing, X, Check, AlertTriangle, RefreshCw, Download, Database } from 'lucide-react';
+import { ValorostScene } from './components/ValorostScene';
+import { ValorostHome } from './components/ValorostHome';
 import { Header } from './components/Header';
 import { Navigation, NavTabId } from './components/Navigation';
 import { DashboardView } from './components/DashboardView';
@@ -137,6 +139,8 @@ export default function App() {
     }
     return 'dashboard';
   });
+
+  useEffect(() => { window.scrollTo({top:0,behavior:'instant'}); }, [activeTab]);
 
   const [workspaceDateFilter, setWorkspaceDateFilter] = useState<string | null>(() => {
     if (typeof window !== 'undefined' && window.location.hash) {
@@ -617,7 +621,7 @@ export default function App() {
 
           if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
             try {
-              new Notification('یادآور کایروس', {
+              new Notification('یادآور والو روست', {
                 body: `زمان انجام کار: ${task.title}`,
                 icon: './icon.svg',
               });
@@ -704,7 +708,7 @@ export default function App() {
 
     if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
       try {
-        new Notification('یادآور کایروس (آزمایشی)', {
+        new Notification('یادآور والو روست (آزمایشی)', {
           body: `زمان انجام کار: ${sampleTitle}`,
           icon: './icon.svg',
         });
@@ -1510,9 +1514,12 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-app text-token-primary pb-24 lg:pb-16 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+    <div data-page={activeTab} className="valorost-app min-h-screen bg-app text-token-primary pb-24 lg:pb-16 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+      {['dashboard','pomodoro','deep_focus'].includes(activeTab) && <ValorostScene />}
       {/* Header */}
       <Header
+        isHome={activeTab === 'dashboard'}
+        onGoHome={() => setActiveTab('dashboard')}
         pageTitle={PAGE_TITLES[activeTab] || 'امروز'}
         themePreference={themePreference}
         resolvedTheme={resolvedTheme}
@@ -1582,28 +1589,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Optional Sample Data Banner on Clean First Run */}
-      {isDatabaseCompletelyEmpty && !storageError && (
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-3">
-          <div className="bg-surface-1 border border-token-subtle rounded-[18px] p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-xs text-token-secondary">
-              <Database className="w-4 h-4 text-indigo-500 shrink-0" />
-              <span>
-                پایگاه‌دادهٔ محلی کایروس روی این دستگاه آماده و خالی است. می‌توانید از صفر شروع
-                کنید یا داده‌های نمونه را بارگذاری نمایید.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleLoadSampleData}
-              className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer shrink-0 shadow-xs"
-            >
-              بارگذاری داده‌های نمونه (اختیاری)
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* In-App Active Reminder Alert Banner */}
       {activeReminderAlert && (
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 animate-fade-in">
@@ -1615,7 +1600,7 @@ export default function App() {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-black bg-white/20 px-2 py-0.5 rounded-md tabular-nums">
-                    یادآور کایروس • ساعت {toPersianNum(activeReminderAlert.time)}
+                    یادآور والو روست • ساعت {toPersianNum(activeReminderAlert.time)}
                   </span>
                 </div>
                 <p className="text-sm font-black mt-1">{activeReminderAlert.title}</p>
@@ -1660,6 +1645,8 @@ export default function App() {
       {/* Workspace Shell: RTL Desktop Sidebar + Main Content Canvas */}
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 lg:pt-6 flex flex-col lg:flex-row items-start gap-6">
         <Navigation
+          onAdd={() => handleOpenTaskModal(undefined, getTodayKey())}
+          canAdd={isHydrated}
           activeTab={activeTab}
           onSelectTab={(tab: NavTabId) => {
             if (tab === 'workspace') {
@@ -1678,6 +1665,7 @@ export default function App() {
           className="flex-1 min-w-0 w-full"
           data-storage-status={storageStatus}
         >
+          {activeTab === 'dashboard' && <ValorostHome tasks={tasks} controller={pomodoroController} onNavigate={tab=>{if(tab==='workspace')setWorkspaceDateFilter(null);setActiveTab(tab);}} />}
           {activeTab === 'projects' && <ProjectsView
             tasks={tasks}
             selectedProjectId={selectedProjectId}
@@ -1694,6 +1682,29 @@ export default function App() {
           {activeTab === 'capacity' && <CapacityView timerMinutes={pomodoroController.timerState.selectedPresetMinutes} tasks={tasks} sessions={focusSessions} onReload={reloadAllFromRepository} />}
           {activeTab === 'customize' && <CustomizeView onNavigate={setActiveTab} />}
           {activeTab === 'more' && <MoreFeaturesView onNavigate={(tab,section)=>{setActiveTab(tab,section?TAB_TO_HASH[tab]+'?section='+encodeURIComponent(section):undefined);if(section==='templates')window.setTimeout(()=>document.getElementById('project-templates')?.scrollIntoView({block:'start'}),50);}} />}
+                {/* Optional Sample Data Banner on Clean First Run */}
+      {isDatabaseCompletelyEmpty && !storageError && (
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-3">
+          <div className="bg-surface-1 border border-token-subtle rounded-[18px] p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs text-token-secondary">
+              <Database className="w-4 h-4 text-indigo-500 shrink-0" />
+              <span>
+                پایگاه‌دادهٔ محلی والو روست روی این دستگاه آماده و خالی است. می‌توانید از صفر شروع
+                کنید یا داده‌های نمونه را بارگذاری نمایید.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleLoadSampleData}
+              className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer shrink-0 shadow-xs"
+            >
+              بارگذاری داده‌های نمونه (اختیاری)
+            </button>
+          </div>
+        </div>
+      )}
+
+
           {activeTab === 'dashboard' && <ScheduleBoard tasks={tasks} date="today" title="برنامهٔ تأییدشدهٔ امروز" onEdit={handleOpenTaskModal} />}
           {activeTab === 'dashboard' && (
             <DashboardView
@@ -1861,7 +1872,7 @@ export default function App() {
       {/* Persistent Global Mini-Timer Player across tabs */}
       <GlobalMiniTimer
         tasks={tasks}
-        visible={activeTab !== 'pomodoro' && activeTab !== 'deep_focus'}
+        visible={activeTab !== 'pomodoro' && activeTab !== 'deep_focus' && activeTab !== 'dashboard'}
         activeRouteKey={activeTab}
         isModalOpen={isHabitModalOpen || isTaskModalOpen || deleteModalState.isOpen}
         hasActiveToast={toasts.length > 0}

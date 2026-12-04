@@ -1,3 +1,5 @@
+import { ValorostBrand } from './ValorostBrand';
+import { ChevronRight } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Plus,
@@ -23,6 +25,8 @@ import {
 export type { ThemePreference, ResolvedTheme };
 
 interface HeaderProps {
+  isHome?: boolean;
+  onGoHome?: () => void;
   pageTitle: string;
   themePreference: ThemePreference;
   resolvedTheme: ResolvedTheme;
@@ -41,6 +45,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
+  isHome = false, onGoHome,
   pageTitle,
   themePreference,
   resolvedTheme,
@@ -109,10 +114,12 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 kairos-glass-chrome border-b transition-colors">
+    <header className={`valorost-header ${isHome ? 'valorost-header-home' : ''}`}><div className="valorost-header-inner"><div>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        {isHome && <ValorostBrand />}
+        {!isHome && <button className="valorost-back" onClick={onGoHome} aria-label="بازگشت به خانه"><ChevronRight /></button>}
         {/* Right: Current Section Title & Date */}
-        <div className="flex items-center gap-3 min-w-0">
+        <div className={`valorost-header-title flex items-center gap-3 min-w-0 ${isHome ? 'valorost-home-title' : ''}`}>
           <div className="min-w-0">
             <div className="flex items-center gap-2.5">
               <h1 className="text-base sm:text-lg font-bold text-token-primary tracking-tight truncate">
@@ -142,7 +149,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Left: Primary Action & Compact Utility Controls */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="valorost-header-tools flex items-center gap-2 shrink-0">
           {/* Active Timer Indicator Pill (if running or active) */}
           {activeTimerSummary && (
             <button
@@ -271,6 +278,6 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         </div>
       </div>
-    </header>
+    </div></div></header>
   );
 };

@@ -1,0 +1,138 @@
+/* VALOROST: shared tokens across the real app. Blur is limited to hero surfaces. */
+:root {
+ --bg-app:#e9e5e1; --bg-app-gradient:none;
+ --bg-surface-1:rgba(255,255,255,.66); --bg-surface-1-gradient:none; --bg-surface-1-solid:#f7f4f1;
+ --bg-surface-2:rgba(245,242,241,.88); --bg-surface-2-hover:#e5dfeb; --bg-elevated:#f8f5f2;
+ --bg-glass-chrome:rgba(245,240,237,.94); --bg-glass-chrome-gradient:none;
+ --bg-glass-popover:#f8f5f2; --bg-glass-popover-gradient:none; --bg-glass-modal:#f8f5f2;
+ --bg-glass-floating:#f2edf2; --bg-glass-floating-gradient:none;
+ --bg-glass-secondary-btn:rgba(255,255,255,.5); --bg-glass-secondary-btn-hover:#fff;
+ --text-primary:#292731; --text-secondary:#55515d; --text-muted:#625d6b;
+ --border-subtle:rgba(109,99,122,.22); --border-glass:rgba(255,255,255,.75); --border-input:rgba(109,99,122,.4);
+ --accent-primary:#7653bb; --accent-primary-hover:#62409f; --accent-subtle:#9876cd20;
+ --shadow-card:inset 0 1px 0 #ffffff90,0 5px 16px #2b23330a;
+ --shadow-chrome:inset 0 1px 0 #ffffff90,0 6px 20px #2b23330a;
+ --theme-fade:800ms; --valorost-ring:#a78bdd;
+}
+.dark {
+ --bg-app:#151e30; --bg-app-gradient:none;
+ --bg-surface-1:rgba(55,65,84,.87); --bg-surface-1-gradient:none; --bg-surface-1-solid:#303b50;
+ --bg-surface-2:rgba(32,43,63,.94); --bg-surface-2-hover:#3c4660; --bg-elevated:#2c374d;
+ --bg-glass-chrome:rgba(38,49,70,.96); --bg-glass-chrome-gradient:none;
+ --bg-glass-popover:#28334a; --bg-glass-popover-gradient:none; --bg-glass-modal:#253046;
+ --bg-glass-floating:#2c374e; --bg-glass-floating-gradient:none;
+ --bg-glass-secondary-btn:rgba(69,79,99,.8); --bg-glass-secondary-btn-hover:#46536d;
+ --text-primary:#faf7f3; --text-secondary:#d3d4df; --text-muted:#b8bdcd;
+ --border-subtle:rgba(186,197,221,.25); --border-glass:rgba(210,218,238,.36); --border-input:rgba(186,197,221,.42);
+ --accent-primary:#c1a4f3; --accent-primary-hover:#d6bfff; --accent-subtle:#b18ae225;
+ --shadow-card:inset 0 1px 0 #ffffff12,0 5px 16px #0000000a;
+ --shadow-chrome:inset 0 1px 0 #ffffff18,0 6px 20px #00000012;
+ --valorost-ring:#baa0ef;
+}
+:root { --color-indigo-400:#b698e9; --color-indigo-500:#9470d2; --color-indigo-600:#7653bb; --color-indigo-700:#63429f; }
+body {background:var(--bg-app);color:var(--text-primary)}
+.valorost-app {position:relative;isolation:isolate;background-attachment:scroll;overflow-x:clip;transition:background-color var(--theme-fade),color var(--theme-fade)}
+.bg-surface-1,.kairos-card,.kp-card,.kairos-glass-chrome,.kairos-glass-floating,.kairos-glass-popover,.kairos-modal-panel {backdrop-filter:none;-webkit-backdrop-filter:none}
+.bg-surface-1,.bg-surface-2,.kp-card,.kairos-glass-chrome,.kairos-btn-secondary,.valorost-glass,.valorost-header,button,input,textarea,select {transition:background-color var(--theme-fade),border-color var(--theme-fade),color var(--theme-fade)}
+.text-token-primary,.text-token-secondary,.text-token-muted {transition:color var(--theme-fade)}
+.valorost-brand{display:inline-flex;align-items:center;gap:10px;font-size:17px;font-weight:650;letter-spacing:2px;white-space:nowrap}
+.valorost-brand svg{width:28px;height:32px}
+.valorost-header{position:relative;z-index:35;padding-top:12px;background:var(--bg-app)}
+.valorost-header-home{background:transparent}
+.valorost-header-inner{max-width:1440px;margin:auto}
+.valorost-header-inner>div>div{max-width:none;min-height:72px;height:auto;padding-block:12px}
+.valorost-back{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--border-subtle);border-radius:50%}
+.valorost-header-title{flex:1}.valorost-home-title{flex:0}
+.valorost-header-title>div>p,.valorost-home-title h1{display:none}
+.valorost-header-tools button{min-height:42px}
+.valorost-header-tools>[aria-label="افزودن کار جدید"]{border-radius:50%;width:42px;padding:0;justify-content:center}
+.valorost-header-tools>[aria-label="افزودن کار جدید"] span{display:none}
+.valorost-scene{position:absolute;inset:0 0 auto;height:650px;z-index:-1;pointer-events:none;overflow:hidden}
+.valorost-landscape{position:absolute;inset:0;background-size:cover;background-position:center 55%;height:650px}
+.valorost-landscape.valorost-day{background-image:url('./assets/mountains-day.jpg')}
+.valorost-landscape.valorost-dusk{background-image:url('./assets/mountains-dusk.jpg')}
+.valorost-dusk{opacity:0;transition:opacity var(--theme-fade) ease-in-out}
+.dark .valorost-dusk{opacity:1}
+.valorost-fade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,#e9e5e1 96%)}
+.valorost-fade.valorost-day{opacity:1;transition:opacity var(--theme-fade)}
+.dark .valorost-fade.valorost-day{opacity:0}
+.valorost-fade.valorost-dusk{background:linear-gradient(180deg,transparent 35%,#151e30 96%)}
+.valorost-home{max-width:880px;margin:0 auto 34px}
+.valorost-greeting{min-height:260px;padding-top:35px;text-align:right}
+.valorost-greeting p{font-size:15px;margin-bottom:12px}
+.valorost-greeting h2{font-size:clamp(28px,3vw,40px);font-weight:750;line-height:1.6}
+.valorost-swoosh{display:block;width:120px;height:12px;border-top:4px solid var(--valorost-ring);border-radius:50%;margin:12px 35px 0 0;transform:rotate(-4deg)}
+.valorost-home-cards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.valorost-glass{background:var(--bg-surface-1);border:1px solid var(--border-glass);border-radius:24px;box-shadow:var(--shadow-card)}
+.valorost-progress,.valorost-focus-entry{padding:22px;display:flex;align-items:center;gap:12px;min-width:0}
+.valorost-progress{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);text-align:right}
+.valorost-progress-copy{flex:1}.valorost-home h3{font-size:20px;font-weight:700}.valorost-home p{color:var(--text-secondary)}
+.valorost-progress-copy p,.valorost-focus-copy p{font-size:13px;margin-top:5px}
+.valorost-progress-ring{width:96px;height:96px;position:relative;display:grid;place-items:center;flex-shrink:0;direction:ltr}
+.valorost-progress-ring svg{position:absolute;inset:0;transform:rotate(-90deg);fill:none;width:100%;height:100%}
+.valorost-ring-track{stroke:var(--border-subtle);stroke-width:9;fill:none}
+.valorost-ring-value{stroke:var(--valorost-ring);stroke-width:9;stroke-linecap:round;fill:none;transition:stroke-dashoffset .4s,stroke var(--theme-fade)}
+.valorost-progress-ring strong{font-size:26px}
+.valorost-focus-copy{text-align:right;flex:1}.valorost-focus-copy h3{font-size:18px}
+.valorost-clock-pill{padding:8px 13px;border-radius:22px;font-size:23px;background:var(--bg-glass-secondary-btn);border:1px solid var(--border-glass);font-variant-numeric:tabular-nums}
+.valorost-play{width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#cbb6ef,#8964ca);color:white;flex-shrink:0}
+.valorost-quick-heading{margin:28px 0 16px}.valorost-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.valorost-quick button{display:flex;flex-direction:column;align-items:center;gap:10px;padding:19px 6px;font-size:15px;font-weight:600}
+.valorost-quick svg{width:30px;height:30px;stroke-width:1.6}
+.valorost-mobile-nav{inset-inline:18px;bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;border:1px solid var(--border-glass);border-radius:32px;min-height:76px;padding:8px 14px;box-shadow:var(--shadow-chrome)}
+.valorost-nav-add{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;color:var(--text-secondary)}
+.valorost-nav-add>span{display:grid;place-items:center;width:52px;height:52px;background:linear-gradient(135deg,#e1d3f5,#ad8de0);color:#623c9f;border:1px solid #ffffff80;border-radius:50%;margin-top:-23px}
+.valorost-nav-add small{font-size:12px}
+.valorost-timer-card{background:transparent!important;box-shadow:none!important;border:0!important;overflow:visible}
+.valorost-timer-ring{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;width:min(300px,100%);aspect-ratio:1;margin:24px 0;background:var(--bg-glass-secondary-btn);border-radius:50%;padding:35px}
+.valorost-timer-ring>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.valorost-timer-ring [data-testid="focus-timer-clock"]{font-family:inherit;font-size:56px;font-weight:650;letter-spacing:0}
+.valorost-timer-ring p{font-size:13px;max-width:205px}
+.valorost-timer-controls [data-testid="focus-timer-play-pause"]{border-radius:999px;background:linear-gradient(135deg,#b79ae8,#7950bd);min-height:60px}
+.valorost-timer-card>.valorost-timer-ring{order:-1}
+.valorost-timer-card{display:flex}.valorost-timer-controls{order:-1;margin-top:0}
+.valorost-work-tabs{display:flex;gap:8px}.valorost-work-tabs button{border:1px solid var(--border-subtle);padding:10px 18px;border-radius:20px;font-size:14px}
+.valorost-work-tabs [aria-pressed=true]{background:var(--accent-primary);color:var(--bg-app)}
+.valorost-matrix{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+.valorost-quadrant{display:flex;flex-direction:column;gap:9px;align-items:center;justify-content:center;min-height:150px;border-radius:24px;border:1px solid var(--border-subtle);font-size:16px}
+.valorost-quadrant strong{font-size:28px}.valorost-quadrant[aria-pressed=true]{outline:2px solid var(--accent-primary);outline-offset:3px}
+.quadrant-0{background:#d765651c}.quadrant-1{background:#538cbd22}.quadrant-2{background:#cdac5126}.quadrant-3{background:#a2a3ae26}
+.valorost-secondary{color:var(--text-secondary);font-size:14px;margin:8px 0}.valorost-priorities h2{font-weight:700;font-size:22px}
+.valorost-matrix-list{padding:20px}.valorost-matrix-list>button{display:flex;justify-content:space-between;width:100%;padding:14px 0;text-align:right;border-bottom:1px solid var(--border-subtle)}
+.valorost-matrix-list>button span{font-size:13px;color:var(--accent-primary)}
+.kp-card{box-shadow:var(--shadow-card);border-radius:24px;padding:20px}.kp button{border-radius:14px}.kp progress{accent-color:var(--accent-primary);height:8px}
+.kp h2{font-size:22px}.kp input,.kp textarea,.kp select{font-size:15px}.kp .kp-actions>button{min-height:44px}
+.valorost-project-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 20px}
+.valorost-project-toolbar>button{border-radius:50%;width:44px;height:44px;display:grid;place-items:center;padding:0;background:var(--accent-primary);color:var(--bg-app)}
+.valorost-project-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+.kp .valorost-project-summary{background:var(--bg-surface-1);border:1px solid var(--border-glass);border-radius:24px;padding:22px 18px;display:flex;gap:16px;align-items:center;min-height:112px;text-align:right;box-shadow:var(--shadow-card)}
+.valorost-project-summary[aria-pressed=true]{outline:2px solid var(--accent-primary);outline-offset:2px}
+.valorost-project-symbol{width:44px;height:44px;border-radius:50%;background:var(--bg-glass-secondary-btn);display:grid;place-items:center;flex-shrink:0}
+.kp .valorost-project-summary svg{width:24px;height:24px;flex-shrink:0}
+.valorost-project-info{flex:1;min-width:0}.valorost-project-info strong{display:block;font-size:16px;overflow-wrap:anywhere}
+.valorost-project-progress{display:flex;align-items:center;gap:12px;font-size:13px;margin-top:12px}.valorost-project-progress progress{flex:1;min-width:0}.valorost-project-progress span{white-space:nowrap}
+.valorost-project-overview{margin-bottom:28px}
+.valorost-app[data-page=habits] [data-testid=habits-mobile-list]>div{background:var(--bg-surface-1);border-color:var(--border-glass);border-radius:24px;box-shadow:var(--shadow-card)}
+.valorost-app main{padding-bottom:30px}
+.valorost-app button:active{transition-duration:80ms}
+@media(min-width:1024px){.valorost-scene{left:0;right:270px}.valorost-greeting{min-height:290px}.valorost-app>header{padding-inline:18px}.valorost-header-home .valorost-brand{margin-right:24px}}
+@media(max-width:1023px){
+ .valorost-app{padding-bottom:115px}.valorost-header-inner>div>div{padding-inline:22px;gap:10px;min-height:68px}
+ .valorost-header-home .valorost-header-tools>[aria-label="افزودن کار جدید"]{display:none}
+ .valorost-brand{font-size:15px;letter-spacing:1.7px}.valorost-home-title{position:absolute;top:7px;right:20px}
+ .valorost-scene,.valorost-landscape{height:620px}.valorost-landscape{background-position:center 44%}
+ .valorost-greeting{min-height:230px;padding-top:24px}.valorost-greeting h2{font-size:29px}
+ .valorost-landscape{background-size:auto 620px;background-position:center -100px;background-repeat:no-repeat}
+ .valorost-fade.valorost-day{background:linear-gradient(180deg,transparent 240px,#e9e5e1 510px)}
+ .valorost-fade.valorost-dusk{background:linear-gradient(180deg,transparent 240px,#151e30 510px)}
+ .valorost-home-cards{grid-template-columns:1fr;gap:16px}.valorost-progress{padding:18px 20px}.valorost-focus-entry{padding:18px;min-height:96px}
+ .valorost-progress-copy h3{font-size:21px}.valorost-quick{gap:10px}.valorost-quick button{font-size:13px;padding:17px 5px;border-radius:22px}
+ .valorost-home{margin-bottom:38px}.valorost-quick-heading{font-size:20px!important;margin-top:25px}
+ .valorost-timer-card{padding:20px 8px}.valorost-timer-ring{margin-top:8px}
+ .valorost-app[data-page=pomodoro] .valorost-scene{height:820px}.valorost-app[data-page=pomodoro] .valorost-landscape{height:820px}
+ .valorost-app[data-page=pomodoro] .valorost-fade{background:linear-gradient(180deg,transparent 45%,#e9e5e1 95%)}
+ .dark .valorost-app[data-page=pomodoro] .valorost-fade.valorost-dusk{background:linear-gradient(180deg,transparent 45%,#151e30 95%)}
+ .valorost-app main>.space-y-6>.grid:first-child{gap:12px}
+}
+@media(max-width:360px){.valorost-brand{font-size:13px;gap:6px;letter-spacing:1px}.valorost-progress{gap:7px;padding:16px}.valorost-progress-ring{width:80px;height:80px}.valorost-home h3{font-size:18px}.valorost-clock-pill{font-size:19px}.valorost-quick{gap:7px}.valorost-quick button{font-size:12px}.valorost-greeting h2{font-size:26px}}
+@media(prefers-reduced-motion:reduce){:root{--theme-fade:0ms}.valorost-app *,.valorost-app *::before,.valorost-app *::after{transition:none!important;animation:none!important}}

@@ -172,7 +172,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
           <div
             className={`${
               isZenMode ? 'max-w-xl mx-auto w-full' : 'lg:col-span-7'
-            } bg-surface-1 p-6 sm:p-8 rounded-2xl border border-token-subtle shadow-2xs flex flex-col items-center text-center space-y-6 relative overflow-hidden`}
+            } valorost-timer-card bg-surface-1 p-6 sm:p-8 rounded-2xl border border-token-subtle shadow-2xs flex flex-col items-center text-center space-y-6 relative overflow-hidden`}
           >
             {/* Top Status & Controls Row */}
             <div className="w-full flex items-center justify-between gap-2">
@@ -380,7 +380,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
             )}
 
             {/* Big Clock Display */}
-            <div className="py-2 space-y-2">
+            <div className="valorost-timer-ring py-2 space-y-2"><svg viewBox="0 0 300 300" aria-hidden="true"><circle className="valorost-ring-track" cx="150" cy="150" r="138"/><circle className="valorost-ring-value" cx="150" cy="150" r="138" strokeDasharray="867.08" strokeDashoffset={867.08*(1-progressPercent/100)}/></svg>
               <div
                 dir="ltr"
                 data-testid="focus-timer-clock"
@@ -410,7 +410,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
             </div>
 
             {/* Timer Controls */}
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <div className="valorost-timer-controls flex flex-wrap items-center justify-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => handleReset()}

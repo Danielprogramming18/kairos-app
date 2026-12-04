@@ -354,7 +354,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
                             const todayKey = getTodayKey();
                             const newTasks = m.suggestedTasks!.map((st, i) => ({
                               title: st.title,
-                              description: st.description || 'پیشنهاد برنامه‌ریزی کایروس',
+                              description: st.description || 'پیشنهاد برنامه‌ریزی والو روست',
                               priority: st.priority || i + 1,
                               duration: st.duration || 45,
                               targetDate: todayKey,

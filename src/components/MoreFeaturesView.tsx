@@ -61,7 +61,7 @@ export function MoreFeaturesView({ onNavigate }: FeatureViewProps) {
   const visible = FEATURES.filter(feature => !layout.hidden.includes(feature.id) && (showAll || Boolean(search) || featureLocation(layout, feature.id) === 'more') && normalizeText(`${feature.title} ${feature.description} ${feature.keywords ?? ''}`).includes(search));
   const templatesVisible = !layout.hidden.includes('projects') && (!search || normalizeText('قالب‌ها قالب کار آماده کپی پروژه').includes(search));
   return <PlanningShell title="بیشتر">
-    <div className="kp-actions km-heading"><p>ابزارهای موجود کایروس را پیدا کن و میان‌برهای دلخواهت را به منو بیاور.</p><button type="button" onClick={() => onNavigate('customize')}><Settings2 className="km-icon" /> شخصی‌سازی منو</button></div>
+    <div className="kp-actions km-heading"><p>ابزارهای موجود والو روست را پیدا کن و میان‌برهای دلخواهت را به منو بیاور.</p><button type="button" onClick={() => onNavigate('customize')}><Settings2 className="km-icon" /> شخصی‌سازی منو</button></div>
     <div className="kp-grid"><Field label="جست‌وجوی قابلیت"><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="مثلاً عادت، قالب یا زمان‌بندی" /></Field><label className="km-toggle"><input type="checkbox" checked={showAll} onChange={event => setShowAll(event.target.checked)} /> نمایش قابلیت‌های منوی اصلی هم باشد</label></div>
     {Object.entries(FEATURE_GROUP_LABELS).map(([group, title]) => {
       const features = visible.filter(feature => feature.group === group);
