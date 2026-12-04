@@ -230,3 +230,8 @@ body {background:var(--bg-app);color:var(--text-primary)}
  .valorost-app .valorost-timer-ring [data-testid="focus-timer-clock"]{font-size:clamp(38px,11vw,50px)}
 }
 @media(prefers-reduced-motion:reduce){.valorost-app .valorost-scene *{transition:none!important}}
+@media(max-width:1023px){
+ .valorost-header-home .valorost-header-inner>div>div{position:relative}
+ .valorost-header-home .valorost-brand{position:absolute;left:20px;right:auto;margin:0}
+ .valorost-header-home .valorost-header-tools [role="menu"]{left:auto;right:0;width:min(15rem,calc(100vw - 3rem))}
+}

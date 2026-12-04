@@ -1,5 +1,5 @@
 import { ValorostBrand } from './ValorostBrand';
-import { Plus } from 'lucide-react';
+import { Plus, House } from 'lucide-react';
 import React, { useState } from 'react';
 import { MoreHorizontal, PanelRightClose, PanelRightOpen, Settings2 } from 'lucide-react';
 import type { NavTabId } from '../types';
@@ -48,7 +48,7 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
     </button>;
   };
   const mobileButton = (id: FeatureId) => {
-    const Icon = FEATURE_ICONS[id], selected = active === id;
+    const Icon = id === 'dashboard' ? House : FEATURE_ICONS[id], selected = active === id;
     return <button type="button" key={id} onClick={() => onSelectTab(id)} aria-current={selected ? 'page' : undefined} className="vr-mobile-item"><Icon className="w-5 h-5" /><span>{NAV_LABELS[id]}</span></button>;
   };
   const moreActive = active === 'more' || active === 'customize' || !visibleMobile.includes(active as FeatureId);
