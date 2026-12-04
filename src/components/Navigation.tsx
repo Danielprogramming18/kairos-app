@@ -30,7 +30,9 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
   const desktop = normalizeMenuLayout(state.layout.desktop, 'desktop');
   const mobile = normalizeMenuLayout(state.layout.mobile, 'mobile');
   const desktopMain = orderedMain(desktop).filter(isVisibleFeature);
-  const visibleMobile = orderedMain(mobile).filter(isVisibleFeature);
+  const mobileMain = orderedMain(mobile).filter(isVisibleFeature);
+  const usesDefaultMobile = mobileMain.join(',') === 'dashboard,workspace,projects' && mobile.pinned.length === 0;
+  const visibleMobile: FeatureId[] = usesDefaultMobile ? ['dashboard'] : mobileMain;
   const active = activeTab === 'deep_focus' ? 'pomodoro' : activeTab === 'ideas' ? 'useful_info' : activeTab;
   const badge = (id: FeatureId) => id === 'workspace' ? pendingTasksCount : id === 'useful_info' ? ideasCount + usefulInfoCount : 0;
   const toggle = () => setCollapsed(value => {
@@ -69,9 +71,9 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
       </nav>
       <div className="shrink-0 p-2.5 border-t border-token-subtle"><button type="button" onClick={() => onSelectTab('customize')} title="شخصی‌سازی منو" aria-label="شخصی‌سازی منو" aria-current={active === 'customize' ? 'page' : undefined} className={`w-full flex items-center gap-2.5 p-2.5 rounded-xl text-xs text-token-secondary hover:bg-surface-2 cursor-pointer ${collapsed ? 'justify-center' : ''}`}><Settings2 className="w-4 h-4 shrink-0" />{!collapsed && <span>شخصی‌سازی منو</span>}</button></div>
     </aside>
-    <nav aria-label="ناوبری پایین موبایل" className="valorost-mobile-nav lg:hidden fixed bottom-0 inset-x-0 z-40 kairos-glass-chrome border-t px-2 pt-1.5 pb-[max(.375rem,env(safe-area-inset-bottom))] flex items-center justify-around">
+    <nav aria-label="ناوبری پایین موبایل" data-compact={usesDefaultMobile || undefined} className="valorost-mobile-nav lg:hidden fixed bottom-0 inset-x-0 z-40 kairos-glass-chrome border-t px-2 pt-1.5 pb-[max(.375rem,env(safe-area-inset-bottom))] flex items-center justify-around">
       {visibleMobile.slice(0,2).map(mobileButton)}
-      <button type="button" className="valorost-nav-add" disabled={!canAdd} onClick={onAdd} aria-label="افزودن کار"><span><Plus/></span><small>کار جدید</small></button>
+      <button type="button" className="valorost-nav-add" disabled={!canAdd} onClick={onAdd} aria-label="افزودن کار"><span><Plus/></span><small>افزودن</small></button>
       {visibleMobile.slice(2).map(mobileButton)}
       <button type="button" onClick={() => onSelectTab('more')} aria-label="بیشتر" aria-current={moreActive ? 'page' : undefined} className="vr-mobile-item"><MoreHorizontal className="w-5 h-5" /><span>بیشتر</span></button>
     </nav>
