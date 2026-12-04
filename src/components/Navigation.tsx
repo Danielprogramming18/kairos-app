@@ -1,3 +1,5 @@
+import { ValorostBrand } from './ValorostBrand';
+import { Plus } from 'lucide-react';
 import React, { useState } from 'react';
 import { MoreHorizontal, PanelRightClose, PanelRightOpen, Settings2 } from 'lucide-react';
 import type { NavTabId } from '../types';
@@ -9,6 +11,8 @@ import { toPersianNum } from '../utils/persianDate';
 
 export type { NavTabId };
 interface NavigationProps {
+  onAdd: () => void;
+  canAdd: boolean;
   activeTab: NavTabId;
   onSelectTab: (tab: NavTabId) => void;
   pendingTasksCount: number;
@@ -18,7 +22,7 @@ interface NavigationProps {
 }
 const COLLAPSED_KEY = 'kairos_sidebar_collapsed_v1';
 
-export const Navigation: React.FC<NavigationProps> = ({ activeTab, onSelectTab, pendingTasksCount, ideasCount, usefulInfoCount = 0 }) => {
+export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab, onSelectTab, pendingTasksCount, ideasCount, usefulInfoCount = 0 }) => {
   const { state } = usePlanning();
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(COLLAPSED_KEY) === 'true'; } catch { return false; }
@@ -26,6 +30,8 @@ export const Navigation: React.FC<NavigationProps> = ({ activeTab, onSelectTab, 
   const desktop = normalizeMenuLayout(state.layout.desktop, 'desktop');
   const mobile = normalizeMenuLayout(state.layout.mobile, 'mobile');
   const desktopMain = orderedMain(desktop), mobileMain = orderedMain(mobile);
+  const defaultMobile = mobileMain.join(',') === 'dashboard,workspace,projects';
+  const visibleMobile = defaultMobile ? ['dashboard' as FeatureId] : mobileMain;
   const active = activeTab === 'deep_focus' ? 'pomodoro' : activeTab === 'ideas' ? 'useful_info' : activeTab;
   const badge = (id: FeatureId) => id === 'workspace' ? pendingTasksCount : id === 'useful_info' ? ideasCount + usefulInfoCount : 0;
   const toggle = () => setCollapsed(value => {
@@ -40,12 +46,12 @@ export const Navigation: React.FC<NavigationProps> = ({ activeTab, onSelectTab, 
       {!collapsed && <><span className="min-w-0 flex-1 truncate">{NAV_LABELS[id]}</span>{badge(id) > 0 && <span className="rounded-full bg-surface-2 text-token-primary px-1.5 text-[10px]">{toPersianNum(badge(id))}</span>}</>}
     </button>;
   };
-  const moreActive = active === 'more' || active === 'customize' || !mobileMain.includes(active as FeatureId);
+  const moreActive = active === 'more' || active === 'customize' || !visibleMobile.includes(active as FeatureId);
   const desktopMoreActive = active === 'more' || (active !== 'customize' && !desktopMain.includes(active as FeatureId));
   return <>
     <aside aria-label="ناوبری اصلی دسکتاپ" className={`hidden lg:flex flex-col shrink-0 border rounded-[18px] kairos-glass-chrome sticky top-20 h-[calc(100dvh-6rem)] min-h-96 select-none transition-[width] duration-200 ${collapsed ? 'w-20' : 'w-60'}`}>
       <div className={`px-4 h-16 shrink-0 flex items-center border-b border-token-subtle ${collapsed ? 'justify-center' : 'justify-between'}`}>
-        {!collapsed && <div className="flex items-center gap-2 min-w-0"><div className="w-8 h-8 rounded-xl bg-indigo-600 text-white grid place-items-center font-black">ک</div><div><div className="text-sm font-bold text-token-primary">کایروس</div><small className="text-token-muted text-[10px]">فضای کار و تمرکز شخصی</small></div></div>}
+        {!collapsed && <div className="flex items-center gap-2 min-w-0"><ValorostBrand/></div>}
         <button type="button" onClick={toggle} aria-label={collapsed ? 'باز کردن نوار کناری' : 'جمع کردن نوار کناری'} className="p-1.5 rounded-lg text-token-secondary hover:bg-surface-2 cursor-pointer">
           {collapsed ? <PanelRightOpen className="w-4 h-4" /> : <PanelRightClose className="w-4 h-4" />}
         </button>
@@ -60,11 +66,12 @@ export const Navigation: React.FC<NavigationProps> = ({ activeTab, onSelectTab, 
       </nav>
       <div className="shrink-0 p-2.5 border-t border-token-subtle"><button type="button" onClick={() => onSelectTab('customize')} title="شخصی‌سازی منو" aria-label="شخصی‌سازی منو" aria-current={active === 'customize' ? 'page' : undefined} className={`w-full flex items-center gap-2.5 p-2.5 rounded-xl text-xs text-token-secondary hover:bg-surface-2 cursor-pointer ${collapsed ? 'justify-center' : ''}`}><Settings2 className="w-4 h-4 shrink-0" />{!collapsed && <span>شخصی‌سازی منو</span>}</button></div>
     </aside>
-    <nav aria-label="ناوبری پایین موبایل" className="lg:hidden fixed bottom-0 inset-x-0 z-40 kairos-glass-chrome border-t px-2 pt-1.5 pb-[max(.375rem,env(safe-area-inset-bottom))] flex items-center justify-around">
-      {mobileMain.map(id => {
+    <nav aria-label="ناوبری پایین موبایل" className="valorost-mobile-nav lg:hidden fixed bottom-0 inset-x-0 z-40 kairos-glass-chrome border-t px-2 pt-1.5 pb-[max(.375rem,env(safe-area-inset-bottom))] flex items-center justify-around">
+      {visibleMobile.map(id => {
         const Icon = FEATURE_ICONS[id], selected = active === id;
         return <button type="button" key={id} onClick={() => onSelectTab(id)} aria-current={selected ? 'page' : undefined} className={`relative flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl text-[11px] font-semibold cursor-pointer ${selected ? 'text-indigo-600 dark:text-indigo-400' : 'text-token-secondary'}`}><Icon className="w-5 h-5" /><span className="w-full truncate">{NAV_LABELS[id]}</span>{badge(id) > 0 && <span className="absolute top-0 right-2 rounded-full bg-indigo-600 text-white px-1 text-[9px]">{toPersianNum(badge(id))}</span>}</button>;
       })}
+<button type="button" className="valorost-nav-add" disabled={!canAdd} onClick={onAdd} aria-label="افزودن کار"><span><Plus/></span><small>افزودن</small></button>
       <button type="button" onClick={() => onSelectTab('more')} aria-label="بیشتر" aria-current={moreActive ? 'page' : undefined} className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl text-[11px] font-semibold cursor-pointer ${moreActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-token-secondary'}`}><MoreHorizontal className="w-5 h-5" /><span>بیشتر</span></button>
     </nav>
   </>;

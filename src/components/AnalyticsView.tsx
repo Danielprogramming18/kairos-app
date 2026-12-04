@@ -41,7 +41,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
   const maxDayFocus = Math.max(60, ...dailyBreakdown.map((d) => d.dayFocusMins));
 
-  const reportText = `📊 گزارش عملکرد کایروس (${rangeMode === 'current_week' ? 'هفتهٔ جاری' : '۷ روز اخیر'})
+  const reportText = `📊 گزارش عملکرد والو روست (${rangeMode === 'current_week' ? 'هفتهٔ جاری' : '۷ روز اخیر'})
 -----------------------------------
 ✅ کارهای انجام‌شده: ${toPersianNum(totalTasksCompleted)} کار (مجموع زمان تخمینی: ${toPersianNum(completedTasksEstimatedMinutes)} دقیقه)
 🎯 نرخ تحقق عادت‌ها: ${toPersianNum(habitSuccessRate)}٪ (${toPersianNum(totalHabitsDone)} ثبت)

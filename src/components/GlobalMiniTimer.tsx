@@ -167,7 +167,7 @@ export const GlobalMiniTimer: React.FC<GlobalMiniTimerProps> = ({
   );
 
   const positionPositioningClasses = hasActiveToast
-    ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-20'
+    ? 'bottom-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-20'
     : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6';
 
   return (

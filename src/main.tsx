@@ -5,6 +5,7 @@ import { PlanningProvider } from './app/PlanningContext';
 import { OnboardingGate } from './components/OnboardingGate';
 import { PlatformProvider } from './app/PlatformContext.tsx';
 import './index.css';
+import './valorost.css';
 
 /**
  * Platform-aware Service Worker strategy:

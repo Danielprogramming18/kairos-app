@@ -1,3 +1,4 @@
+import { PriorityMatrix } from './PriorityMatrix';
 import React, { useEffect, useState } from 'react';
 import {
   CheckSquare,
@@ -52,6 +53,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   onAddSubtask,
   onMovePriority,
 }) => {
+  const [showPriorities,setShowPriorities] = useState(()=>location.hash.includes('view=priorities'));
   const todayKey = getTodayKey();
   const tomorrowKey = getTomorrowKey();
 
@@ -162,6 +164,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto space-y-5">
+      <div className="valorost-work-tabs"><button aria-pressed={!showPriorities} onClick={()=>setShowPriorities(false)}>فهرست کارها</button><button aria-pressed={showPriorities} onClick={()=>setShowPriorities(true)}>ماتریس اولویت‌ها</button></div>
+      {showPriorities && <PriorityMatrix tasks={tasks} onEdit={onEditTask}/>}
       {/* Header & Progress Bar */}
       <div className="bg-surface-1 p-5 sm:p-6 rounded-2xl border border-token-subtle shadow-2xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

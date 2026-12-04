@@ -7,7 +7,7 @@ const seen = 'kairos_onboarding_seen_version';
 const slides = ['welcome', 'planning', 'focus', 'habits', 'offline'];
 
 async function finishIntro(page) {
-  const iframe = page.frameLocator('iframe[title="معرفی کایروس"]');
+  const iframe = page.frameLocator('iframe[title="معرفی والو روست"]');
   const next = iframe.locator('#kairos-intro-next');
   for (const id of slides) {
     await iframe.locator('#kairos-intro-status').waitFor();
@@ -21,7 +21,7 @@ async function finishIntro(page) {
     }
     await next.click();
   }
-  await page.locator('iframe[title="معرفی کایروس"]').waitFor({state:'detached'});
+  await page.locator('iframe[title="معرفی والو روست"]').waitFor({state:'detached'});
   await page.locator('main').waitFor();
   assert.equal(await page.evaluate(key => localStorage.getItem(key), seen), '1');
 }
