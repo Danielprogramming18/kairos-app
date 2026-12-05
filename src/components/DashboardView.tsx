@@ -1,3 +1,4 @@
+import { HabitIcon } from './HabitIcon';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   CheckCircle2,
@@ -525,7 +526,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-lg shrink-0">{habit.emoji}</span>
+                      <span className="text-lg shrink-0"><HabitIcon value={habit.emoji} /></span>
                       <div className="min-w-0">
                         <div
                           className={`text-xs font-bold truncate ${

@@ -1,3 +1,4 @@
+import { HabitIcon } from './HabitIcon';
 import React, { useState, useMemo } from 'react';
 import {
   Calendar as CalendarIcon,
@@ -594,7 +595,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     key={h.id}
                     className="text-[11px] font-semibold px-2.5 py-1 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
                   >
-                    {h.emoji} {h.title}
+                    <HabitIcon value={h.emoji} className="inline-block w-4 h-4" /> {h.title}
                   </span>
                 ))}
               </div>

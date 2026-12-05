@@ -54,13 +54,16 @@ function useMenuActions(mode: MenuMode) {
 
 export function MoreFeaturesView({ onNavigate }: FeatureViewProps) {
   const mode = useDeviceMode();
-  const { state } = usePlanning();
+  const { state, ready, error, refresh } = usePlanning();
   const layout = normalizeMenuLayout(state.layout[mode], mode);
   const [query, setQuery] = useState('');
   const search = normalizeText(query);
   const visible = FEATURES.filter(feature => isVisibleFeature(feature.id) && !layout.hidden.includes(feature.id) && normalizeText(`${feature.title} ${feature.description} ${feature.keywords ?? ''}`).includes(search));
   const matrixVisible = !search || normalizeText('ماتریس اولویت‌ها مهم فوری آیزنهاور').includes(search);
+  if (!ready) return <p role="status">در حال خواندن منو…</p>;
   return <section className="vr-menu" aria-label="همه بخش‌ها">
+    <h1 className="vr-menu-title">بیشتر</h1>
+    {error && <p role="alert">{error}<button onClick={() => void refresh()}>تلاش دوباره</button></p>}
     <div className="vr-menu-head"><p>همهٔ ابزارها، یک‌جا</p><button className="vr-menu-icon-button" type="button" aria-label="شخصی‌سازی منو" title="شخصی‌سازی منو" onClick={() => onNavigate('customize')}><Settings2 size={20}/></button></div>
     <label className="vr-menu-search"><Search size={18}/><input aria-label="جست‌وجوی بخش‌ها" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="جست‌وجوی بخش‌ها"/></label>
     {Object.entries(FEATURE_GROUP_LABELS).map(([group, title]) => {
@@ -106,14 +109,14 @@ export function CustomizeView({ onNavigate }: FeatureViewProps) {
       if (!ids.length) return null;
       return <section key={group} aria-label={title}><h3>{title}</h3>{ids.map(rawId => {
         const id = rawId as FeatureId, Icon = FEATURE_ICONS[id], position = allGroup.indexOf(id);
-        return <article key={id} className={`kp-card km-menu-row ${dragged === id ? 'km-dragged' : ''}`} onDragOver={event => { if (canDrag && dragged && menuGroup(layout, dragged) === group) event.preventDefault(); }} onDrop={event => { event.preventDefault(); const bounds = event.currentTarget.getBoundingClientRect(); void dropRelative(id, event.clientY > bounds.top + bounds.height / 2); }}>
-          <div className="km-feature-title"><Icon className="km-icon" /><button className="kp-link" type="button" onClick={() => onNavigate(id)}>{NAV_LABELS[id]}</button></div>
+        return <details key={id} className={`kp-card km-menu-row ${dragged === id ? 'km-dragged' : ''}`} onDragOver={event => { if (canDrag && dragged && menuGroup(layout, dragged) === group) event.preventDefault(); }} onDrop={event => { event.preventDefault(); const bounds = event.currentTarget.getBoundingClientRect(); void dropRelative(id, event.clientY > bounds.top + bounds.height / 2); }}>
+          <summary className="km-feature-title"><Icon className="km-icon" /><span>{NAV_LABELS[id]}</span><ChevronLeft className="km-expand" size={18}/></summary>
           <div className="km-menu-controls">
             <Field label={`محل نمایش ${NAV_LABELS[id]}`}><select value={featureLocation(layout, id)} onChange={event => void perform({ id, location: event.target.value as MenuLocation })}><option value="main">منوی اصلی</option><option value="more">بیشتر</option><option value="hidden">مخفی</option></select></Field>
             <label className="km-toggle"><input type="checkbox" checked={layout.pinned.includes(id)} onChange={event => void perform({ id, pin: event.target.checked })} /><Pin className="km-icon" /> سنجاق {NAV_LABELS[id]}</label>
             <div className="kp-actions"><button type="button" aria-label={`${NAV_LABELS[id]} بالاتر`} disabled={position === 0} onClick={() => void reorder(id, -1)}><ArrowUp className="km-icon" /></button><button type="button" aria-label={`${NAV_LABELS[id]} پایین‌تر`} disabled={position === allGroup.length - 1} onClick={() => void reorder(id, 1)}><ArrowDown className="km-icon" /></button>{canDrag && <button type="button" draggable aria-label={`کشیدن ${NAV_LABELS[id]} برای تغییر ترتیب`} title="این دستگیره را روی مورد دیگری در همین گروه بکش" onDragStart={event => { setDragged(id); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/kairos-feature', id); }} onDragEnd={() => setDragged(null)}><GripVertical className="km-icon" /></button>}</div>
           </div>
-        </article>;
+        </details>;
       })}</section>;
     })}
     <div className="kp-actions"><button type="button" onClick={async () => { if (await change(draft => { draft.layout[mode] = defaultMenuLayout(mode); })) setMessage('چیدمان پیش‌فرض این دستگاه بازگردانده شد. داده‌های برنامه حفظ شدند.'); }}>بازگرداندن چیدمان پیش‌فرض {mode === 'mobile' ? 'موبایل' : 'دسکتاپ'}</button></div>

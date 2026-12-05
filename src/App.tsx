@@ -154,6 +154,7 @@ export default function App() {
   );
 
   const setActiveTab = useCallback((tab: NavTabId, customHash?: string) => {
+    if (tab === 'tracking' || tab === 'capacity') { tab = 'more'; customHash = '#/more'; }
     setActiveTabState(tab);
     if (typeof window !== 'undefined') {
       const targetHash = customHash || TAB_TO_HASH[tab] || '#/today';

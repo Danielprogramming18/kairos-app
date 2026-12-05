@@ -1,5 +1,5 @@
 import type { LayoutPreference } from '../domain/planning';
-import { FEATURE_IDS, type FeatureId } from '../components/planningNavigation';
+import { FEATURE_IDS, isVisibleFeature, type FeatureId } from '../components/planningNavigation';
 
 export type MenuMode = 'desktop' | 'mobile';
 export type MenuLocation = 'main' | 'more' | 'hidden';
@@ -9,11 +9,11 @@ const DEFAULT_MAIN: Record<MenuMode, FeatureId[]> = {
   desktop: ['dashboard', 'workspace', 'projects', 'calendar', 'pomodoro'],
   mobile: ['dashboard', 'workspace', 'projects'],
 };
-const known = (id: string): id is FeatureId => FEATURE_IDS.includes(id as FeatureId);
+const known = (id: string): id is FeatureId => FEATURE_IDS.includes(id as FeatureId) && isVisibleFeature(id);
 const uniqueKnown = (ids: readonly string[]) => [...new Set(ids.filter(known))];
 
 export function defaultMenuLayout(mode: MenuMode): MenuLayout {
-  return { order: [...FEATURE_IDS], main: [...DEFAULT_MAIN[mode]], pinned: [], hidden: [] };
+  return { order: FEATURE_IDS.filter(isVisibleFeature), main: [...DEFAULT_MAIN[mode]], pinned: [], hidden: [] };
 }
 
 /** Legacy preferences are interpreted at the boundary; new saves always include placement. */

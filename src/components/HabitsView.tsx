@@ -1,3 +1,4 @@
+import { HabitIcon } from './HabitIcon';
 import React, { useState } from 'react';
 import {
   CheckCircle2,
@@ -78,11 +79,11 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
     });
     if (s.current > maxCurrentStreak) {
       maxCurrentStreak = s.current;
-      maxCurrentHabitTitle = `${h.emoji} ${h.title}`;
+      maxCurrentHabitTitle = `${h.title}`;
     }
     if (s.best > maxBestStreak) {
       maxBestStreak = s.best;
-      maxBestHabitTitle = `${h.emoji} ${h.title}`;
+      maxBestHabitTitle = `${h.title}`;
     }
   });
 
@@ -500,7 +501,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
                           isCheckedToday ? { backgroundColor: habit.color } : undefined
                         }
                       >
-                        {isCheckedToday ? <Check className="w-5 h-5 stroke-[3]" /> : habit.emoji}
+                        {isCheckedToday ? <Check className="w-5 h-5 stroke-[3]" /> : <HabitIcon value={habit.emoji} />}
                       </button>
                       <div className="min-w-0">
                         <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
@@ -643,7 +644,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
                             border: `1px solid ${habit.color}35`,
                           }}
                         >
-                          {habit.emoji}
+                          <HabitIcon value={habit.emoji} />
                         </div>
                         <div className="min-w-0">
                           <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">

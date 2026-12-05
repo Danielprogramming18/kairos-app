@@ -235,3 +235,32 @@ body {background:var(--bg-app);color:var(--text-primary)}
  .valorost-header-home .valorost-brand{position:absolute;left:20px;right:auto;margin:0}
  .valorost-header-home .valorost-header-tools [role="menu"]{left:auto;right:0;width:min(15rem,calc(100vw - 3rem))}
 }
+/* Menu surfaces use gradients instead of live background blurring. */
+.valorost-app .valorost-mobile-nav,
+.valorost-app .valorost-progress,
+.valorost-app .kairos-modal-backdrop {
+ backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.valorost-app .valorost-mobile-nav {background:linear-gradient(150deg,var(--vr-glass-top),var(--bg-glass-chrome))}
+.valorost-app button:focus-visible,.valorost-app summary:focus-visible {outline:2px solid var(--accent-primary);outline-offset:3px}
+.valorost-app button:disabled {opacity:.5;cursor:not-allowed}
+.valorost-app .valorost-play {min-width:44px;min-height:44px}
+.valorost-header-tools button,.valorost-back {min-width:44px;min-height:44px}
+.valorost-app aside nav button {min-height:44px;font-size:14px}
+.valorost-app aside nav button svg {width:20px;height:20px}
+.km-menu-row {padding:0!important;overflow:hidden;background:linear-gradient(155deg,var(--vr-glass-top),var(--vr-glass-base))}
+.km-menu-row summary {list-style:none;padding:16px;min-height:56px;cursor:pointer;font-size:15px;font-weight:650}
+.km-menu-row summary::-webkit-details-marker {display:none}
+.km-menu-row .km-expand {margin-inline-start:auto;flex-shrink:0}
+.km-menu-row[open] .km-expand {transform:rotate(-90deg)}
+.km-menu-row .km-menu-controls {padding:0 16px 16px}
+.km-menu-row select {min-height:44px}
+.km-menu-row .km-menu-controls button {min-width:44px;min-height:44px}
+.vr-menu-row:active {background:var(--accent-subtle)}
+@media (max-width:1023px) {
+ .valorost-app .valorost-scene .valorost-dusk,.valorost-app .valorost-scene .valorost-fade.valorost-day {transition:opacity 650ms ease-in-out}
+ .valorost-app .vr-mobile-item,.valorost-app .vr-menu-row {transition:color 180ms ease-out,background-color 180ms ease-out}
+}
+@media(prefers-reduced-motion:reduce){.valorost-app .valorost-scene *{transition:none!important}}
+.vr-menu-title{font-size:25px;font-weight:750;margin:0 0 8px}
+.valorost-app [role=menuitemradio]{min-height:44px;font-size:14px}
