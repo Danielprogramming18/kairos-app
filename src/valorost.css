@@ -80,6 +80,17 @@ body {background:var(--bg-app);color:var(--text-primary)}
 .valorost-quick button{display:flex;flex-direction:column;align-items:center;gap:10px;padding:19px 6px;font-size:15px;font-weight:600}
 .valorost-quick svg{width:30px;height:30px;stroke-width:1.6}
 .valorost-mobile-nav{inset-inline:18px;bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;border:1px solid var(--border-glass);border-radius:32px;min-height:76px;padding:8px 14px;box-shadow:var(--shadow-chrome)}
+.valorost-mobile-nav{background:var(--bg-glass-popover)}
+.valorost-nav-side{display:flex;align-items:center;min-width:0}
+@media(max-width:1023px){
+  .valorost-mobile-nav{display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr);align-items:center;padding-inline:5px}
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .valorost-mobile-nav{background:rgba(251,249,255,.55);backdrop-filter:blur(13px) saturate(135%);-webkit-backdrop-filter:blur(13px) saturate(135%)}
+  .dark .valorost-mobile-nav{background:rgba(29,31,44,.58)}
+}
+.valorost-home .valorost-glass{box-shadow:none}
+.valorost-home .valorost-clock-pill{background:transparent;border-color:transparent;padding-inline:4px}
 .valorost-nav-add{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;color:var(--text-secondary)}
 .valorost-nav-add>span{display:grid;place-items:center;width:52px;height:52px;background:linear-gradient(135deg,#e1d3f5,#ad8de0);color:#623c9f;border:1px solid #ffffff80;border-radius:50%;margin-top:-23px}
 .valorost-nav-add small{font-size:12px}

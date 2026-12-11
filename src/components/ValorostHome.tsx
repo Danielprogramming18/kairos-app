@@ -18,7 +18,7 @@ export function ValorostHome({tasks,onNavigate,controller}:{tasks:Task[];onNavig
       </button>
       <div className="valorost-glass valorost-focus-entry">
         <button className="valorost-clock-pill" dir="ltr" onClick={()=>onNavigate('pomodoro')} aria-label="باز کردن تایمر">{formatTimerClockLatin(controller.timeLeft)}</button>
-        <button className="valorost-focus-copy" onClick={()=>onNavigate('pomodoro')}><h3>جلسه تمرکز</h3><p>{controller.timerState.isRunning?'زمانی برای کار مهم تو':'برای کار عمیق آماده‌ای؟'}</p></button>
+        <button className="valorost-focus-copy" onClick={()=>onNavigate('pomodoro')}><h3>جلسه تمرکز</h3></button>
         <button className="valorost-play" onClick={controller.handleTogglePlay} aria-label={controller.timerState.isRunning?'توقف موقت تمرکز':'شروع تمرکز'}>{controller.timerState.isRunning?<Pause/>:<Play fill="currentColor"/>}</button>
       </div>
     </div>
