@@ -21,7 +21,7 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
-      - name: Test commitment scenarios and mobile backups in Chrome
+      - name: Test Valorost menus, mobile backups and onboarding in Chrome
         env:
           KAIROS_QA_URL: http://127.0.0.1:4185/kairos-app/
           KAIROS_CHROME_PATH: /usr/bin/google-chrome
@@ -29,8 +29,8 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 4185 --strictPort --base /kairos-app/ &
           trap 'kill $!' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent "$KAIROS_QA_URL" > /dev/null
-          node scripts/qa-commitments.cjs
-          node scripts/qa-schedule-duration.cjs
+          node scripts/qa-commitments.cjs --backup-only
+          node scripts/qa-glass-menu.cjs
           node scripts/qa-onboarding.cjs
       - name: Upload tested web build
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

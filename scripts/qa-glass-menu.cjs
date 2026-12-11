@@ -2,13 +2,19 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.KAIROS_CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
  try {
   const context=await browser.newContext({viewport:{width:390,height:844},locale:'fa-IR'});
   await context.addInitScript(()=>localStorage.setItem('kairos_onboarding_seen_version','1'));
   const page=await context.newPage(); const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   const base=process.env.KAIROS_QA_URL||'http://127.0.0.1:4192/';
   fs.mkdirSync('qa-output',{recursive:true});
+  await page.goto(base);
+  await page.locator('.valorost-home').waitFor();
+  await page.locator('.valorost-mobile-nav').getByRole('button',{name:'افزودن کار'}).click();
+  await page.getByRole('dialog').getByLabel('عنوان کار *',{exact:true}).fill('کار آزمایشی');
+  await page.getByRole('button',{name:'ذخیرهٔ کار',exact:true}).click();
+  await page.getByRole('dialog').waitFor({state:'hidden'});
   for(const mode of ['light','dark']){
    await page.goto(base+'#/more');await page.locator('.vr-menu-row').first().waitFor();
    await page.getByTestId('header-theme-trigger').click();await page.getByTestId('header-theme-option-'+mode).click();
