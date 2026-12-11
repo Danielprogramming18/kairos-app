@@ -1,13 +1,11 @@
+import { HABIT_SYMBOLS, HabitIcon } from './HabitIcon';
 import React, { useState, useEffect } from 'react';
 import { X, Sparkles } from 'lucide-react';
 import { Habit, HabitCategory } from '../types';
 import { useModalFocusTrap } from '../utils/useModalFocusTrap';
 import { getTodayKey } from '../utils/persianDate';
 
-export const EMOJIS = [
-  '🚿', '📚', '💻', '🎯', '🧹', '💧', '🎨', '💰',
-  '🎸', '✍️', '🦷', '📵', '🏋️‍♂️', '🧠', '🍵', '✨',
-];
+export const EMOJIS = HABIT_SYMBOLS.map(symbol => symbol.value);
 
 export const COLORS = [
   { name: 'indigo', hex: '#6366f1' },
@@ -193,19 +191,21 @@ export const HabitModal: React.FC<HabitModalProps> = ({
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
               انتخاب نماد
             </label>
-            <div className="grid grid-cols-8 gap-1.5 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
               {EMOJIS.map((emoji) => (
                 <button
                   key={emoji}
                   type="button"
                   onClick={() => setSelectedEmoji(emoji)}
-                  className={`h-9 rounded-lg flex items-center justify-center text-lg transition cursor-pointer ${
+                  aria-label={HABIT_SYMBOLS.find(symbol => symbol.value === emoji)?.label}
+                  aria-pressed={selectedEmoji === emoji}
+                  className={`h-11 rounded-lg flex items-center justify-center text-lg transition cursor-pointer ${
                     selectedEmoji === emoji
                       ? 'bg-indigo-600/15 ring-2 ring-indigo-500 scale-105'
                       : 'hover:bg-slate-200/70 dark:hover:bg-slate-700'
                   }`}
                 >
-                  {emoji}
+                  <HabitIcon value={emoji} />
                 </button>
               ))}
             </div>

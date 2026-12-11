@@ -11,7 +11,7 @@ export interface FeatureDescription {
 export const FEATURES: FeatureDescription[] = [
   { id: 'dashboard', title: 'امروز', description: 'کارها، عادت‌ها و برنامهٔ تأییدشدهٔ امروز.', group: 'daily' },
   { id: 'workspace', title: 'کارها', description: 'ثبت، ویرایش و پیگیری کارهای روزانه.', group: 'daily' },
-  { id: 'projects', title: 'پروژه‌ها', description: 'هدف‌ها، مرحله‌ها، جست‌وجو و قالب‌های کار.', group: 'planning', keywords: 'قالب کپی مرحله هدف جستجو' },
+  { id: 'projects', title: 'پروژه‌ها', description: 'ساخت پروژه، مدیریت مرحله‌ها و پیشرفت کارها.', group: 'planning', keywords: 'مرحله هدف جستجو' },
   { id: 'calendar', title: 'تقویم', description: 'کارها و بازه‌های برنامه‌ریزی در روزهای تقویم.', group: 'daily' },
   { id: 'pomodoro', title: 'تمرکز', description: 'تایمر تمرکز و ثبت جلسهٔ کار.', group: 'daily', keywords: 'پومودورو تایمر' },
   { id: 'habits', title: 'عادت‌ها', description: 'پیگیری تکرار عادت‌ها و هدف هفتگی.', group: 'records' },
@@ -29,3 +29,6 @@ export const NAV_LABELS: Record<string, string> = Object.fromEntries([
   ...FEATURES.map(feature => [feature.id, feature.title]),
   ['more', 'بیشتر'], ['customize', 'شخصی‌سازی منو'],
 ]);
+
+// Presentation-only switch; do not strip existing records, templates, or layout preferences.
+export const isVisibleFeature = (id: string) => id !== 'tracking' && id !== 'capacity';

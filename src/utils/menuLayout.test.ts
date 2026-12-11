@@ -45,7 +45,9 @@ test('hide, recover and reset change only the selected layout and preserve appli
 test('legacy migration preserves known customization and removes fixed management IDs from hidden state', () => {
   const old = { order: ['tracking', 'workspace', 'projects'], pinned: ['tracking'], hidden: ['more', 'customize', 'events'] };
   const next = normalizeMenuLayout(old, 'mobile');
-  assert.equal(orderedMain(next)[0], 'tracking');
+  assert.equal(orderedMain(next)[0], 'workspace');
+  assert.ok(!next.order.includes('tracking'));
+  assert.ok(!next.main.includes('capacity'));
   assert.equal(next.main.length, 4);
   assert.deepEqual(next.hidden, ['events']);
   assert.deepEqual(normalizeMenuLayout(next, 'mobile'), next);
@@ -55,4 +57,13 @@ test('drag placement can reach the end and cannot cross a pinned group implicitl
   assert.deepEqual(orderedMain(reordered), ['workspace', 'projects', 'calendar', 'pomodoro', 'dashboard']);
   const pinned = setFeaturePinned(reordered, 'desktop', 'projects', true);
   if (pinned.status === 'saved') assert.throws(() => moveFeatureAfter(pinned.layout, 'desktop', 'projects', 'dashboard'));
+});
+
+test('retired shortcuts free mobile slots without modifying saved data', () => {
+ const raw = { order: ['tracking', 'capacity', 'workspace', 'projects'], main: ['tracking', 'capacity', 'workspace', 'projects'], pinned: ['tracking'], hidden: [] };
+ const snapshot = JSON.stringify(raw);
+ const result = setFeatureLocation(raw, 'mobile', 'habits', 'main');
+ assert.equal(result.status, 'saved');
+ if(result.status === 'saved') assert.deepEqual(result.layout.main, ['workspace', 'projects', 'habits']);
+ assert.equal(JSON.stringify(raw), snapshot);
 });
