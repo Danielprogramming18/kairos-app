@@ -86,7 +86,7 @@ body {background:var(--bg-app);color:var(--text-primary)}
   .valorost-mobile-nav{display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr);align-items:center;padding-inline:5px}
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .valorost-mobile-nav{background:rgba(251,249,255,.55);backdrop-filter:blur(13px) saturate(135%);-webkit-backdrop-filter:blur(13px) saturate(135%)}
+  .valorost-mobile-nav{background:rgba(251,249,255,.55);-webkit-backdrop-filter:blur(13px) saturate(135%);backdrop-filter:blur(13px) saturate(135%)}
   .dark .valorost-mobile-nav{background:rgba(29,31,44,.58)}
 }
 .valorost-home .valorost-glass{box-shadow:none}
