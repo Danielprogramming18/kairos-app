@@ -20,6 +20,7 @@ import { parseNaturalTaskInput } from '../utils/nlpTaskParser';
 import { calculateStreaks, computeDailyHabitProgress } from '../utils/habitStreaks';
 
 interface DashboardViewProps {
+  schedule: React.ReactNode;
   habits: Habit[];
   tasks: Task[];
   ideas: Idea[];
@@ -38,6 +39,7 @@ interface DashboardViewProps {
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   habits,
+  schedule,
   tasks,
   onToggleHabitToday,
   onToggleTask,
@@ -80,7 +82,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   // Strictly today's scheduled tasks + overdue tasks
   const todayTasks = tasks
-    .filter((t) => t.targetDate === todayKey || (!t.completed && t.targetDate < todayKey))
+    .filter(t => !t.deletedAt && t.status !== 'archived' && (t.targetDate === todayKey || (!t.completed && t.targetDate < todayKey)))
     .sort((a, b) => (a.priority || 99) - (b.priority || 99));
 
   const pendingTasks = todayTasks.filter((t) => !t.completed);
@@ -135,67 +137,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      {/* 1. Calm Overview Summary Row + Quick Task Capture */}
-      <section className="bg-surface-1 border border-token-subtle rounded-2xl p-5 sm:p-6 shadow-2xs space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-base sm:text-lg font-bold text-token-primary">
-              نمای کلی امروز
-            </h2>
-            <p className="text-xs text-token-secondary">
-              {pendingTasks.length > 0
-                ? `${toPersianNum(pendingTasks.length)} کار در برنامهٔ امروز باقی مانده است (حدود ${toPersianNum(
-                    totalPendingMinutes
-                  )} دقیقه).`
-                : completedTasks.length > 0
-                ? 'تمام کارهای برنامه‌ریزی‌شدهٔ امروز تکمیل شده‌اند.'
-                : 'هنوز کاری برای امروز ثبت نشده است. اولین کار امروز را در کادر زیر بنویسید.'}
-            </p>
-          </div>
-
-          {/* Compact KPI Pills */}
-          <div className="flex flex-wrap items-center gap-2.5 tabular-nums">
-            <div className="px-3.5 py-2 rounded-xl bg-surface-2 border border-token-subtle flex items-center gap-2.5">
-              <Target className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-              <div className="text-xs">
-                <span className="text-token-secondary ml-1.5">کارهای امروز:</span>
-                <span className="font-bold text-token-primary">
-                  {toPersianNum(completedTasks.length)} از {toPersianNum(totalTodayCount)}
-                </span>
-                <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold mr-1.5">
-                  ({toPersianNum(tasksProgress)}٪)
-                </span>
-              </div>
-            </div>
-
-            <div className="px-3.5 py-2 rounded-xl bg-surface-2 border border-token-subtle flex items-center gap-2.5">
-              <Flame className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <div className="text-xs">
-                <span className="text-token-secondary ml-1.5">عادت‌های امروز:</span>
-                <span className="font-bold text-token-primary">
-                  {toPersianNum(habitsCompletedToday)} از {toPersianNum(totalEligibleHabitsToday)}
-                </span>
-                <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mr-1.5">
-                  ({toPersianNum(habitsProgress)}٪)
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Smart NLP Quick Add Input */}
-        <form onSubmit={handleQuickAddSubmit} className="space-y-2">
-          <p className="text-[11px] text-token-secondary">
-            کارت را بنویس؛ زمان و تاریخ پیشنهادی را قبل از ثبت بررسی کن.
-          </p>
+    <div className="vr-today">
+      {topPriorities[0] && <div className="vr-next">
+        <button aria-label="تکمیل کار بعدی" onClick={() => onToggleTask(topPriorities[0].id)}><Circle size={20}/></button>
+        <span>{topPriorities[0].title}</span>
+        <button onClick={() => onStartFocusOnTask(topPriorities[0].id, topPriorities[0].title, topPriorities[0].duration)}>تمرکز</button>
+      </div>}
+      <form onSubmit={handleQuickAddSubmit} className="space-y-2">
           <div className="relative flex items-center">
             <input
               type="text"
               aria-label="ثبت سریع کار جدید"
               value={quickTaskInput}
               onChange={(e) => setQuickTaskInput(e.target.value)}
-              placeholder="مثلاً: فردا ساعت ۱۴:۳۰ ارسال گزارش پروژه ۳۰ دقیقه اولویت ۱..."
+              placeholder="ثبت سریع، مثلاً فردا ساعت 10 کلاس"
               className="w-full pl-28 pr-4 py-3 rounded-xl bg-surface-2 border border-token-subtle text-xs sm:text-sm text-token-primary placeholder:text-token-muted focus:bg-surface-1 transition"
             />
             <button
@@ -297,8 +252,57 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               )}
             </div>
           )}
-        </form>
-      </section>
+      </form>
+      <details className="vr-today-details">
+        <summary>جزئیات امروز</summary>
+        <div className="space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-base sm:text-lg font-bold text-token-primary">
+              نمای کلی امروز
+            </h2>
+            <p className="text-xs text-token-secondary">
+              {pendingTasks.length > 0
+                ? `${toPersianNum(pendingTasks.length)} کار در برنامهٔ امروز باقی مانده است (حدود ${toPersianNum(
+                    totalPendingMinutes
+                  )} دقیقه).`
+                : completedTasks.length > 0
+                ? 'تمام کارهای برنامه‌ریزی‌شدهٔ امروز تکمیل شده‌اند.'
+                : 'هنوز کاری برای امروز ثبت نشده است. اولین کار امروز را در کادر زیر بنویسید.'}
+            </p>
+          </div>
+
+          {/* Compact KPI Pills */}
+          <div className="flex flex-wrap items-center gap-2.5 tabular-nums">
+            <div className="px-3.5 py-2 rounded-xl bg-surface-2 border border-token-subtle flex items-center gap-2.5">
+              <Target className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+              <div className="text-xs">
+                <span className="text-token-secondary ml-1.5">کارهای امروز:</span>
+                <span className="font-bold text-token-primary">
+                  {toPersianNum(completedTasks.length)} از {toPersianNum(totalTodayCount)}
+                </span>
+                <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold mr-1.5">
+                  ({toPersianNum(tasksProgress)}٪)
+                </span>
+              </div>
+            </div>
+
+            <div className="px-3.5 py-2 rounded-xl bg-surface-2 border border-token-subtle flex items-center gap-2.5">
+              <Flame className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <div className="text-xs">
+                <span className="text-token-secondary ml-1.5">عادت‌های امروز:</span>
+                <span className="font-bold text-token-primary">
+                  {toPersianNum(habitsCompletedToday)} از {toPersianNum(totalEligibleHabitsToday)}
+                </span>
+                <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mr-1.5">
+                  ({toPersianNum(habitsProgress)}٪)
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {schedule}
 
       {/* 2. Main 2-Column Workspace Grid: Today's Priorities (Right) + Today's Habits (Left) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -564,6 +568,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
         </div>
       </div>
+        </div>
+      </details>
     </div>
   );
 };

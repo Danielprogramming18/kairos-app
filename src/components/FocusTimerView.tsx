@@ -1,3 +1,4 @@
+import type {useFocusMusic} from '../app/useFocusMusic';
 import React, { useState } from 'react';
 import {
   Play,
@@ -24,6 +25,7 @@ import { GlobalPomodoroController } from '../app/useGlobalPomodoro';
 import { DeepFocusView } from './DeepFocusView';
 
 interface FocusTimerViewProps {
+  music: ReturnType<typeof useFocusMusic>;
   tasks: Task[];
   focusSessions: FocusSession[];
   soundEnabled: boolean;
@@ -40,6 +42,7 @@ const PRESET_MINUTES = [15, 25, 45, 60];
 
 export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
   tasks,
+  music,
   focusSessions,
   soundEnabled,
   onToggleSound,
@@ -103,7 +106,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="vr-focus max-w-2xl mx-auto space-y-6">
       {/* Unified Focus Sub-Navigation: Timer vs Distraction-Free Focus List */}
       {!isZenMode && (
         <div className="bg-surface-1 p-2 rounded-2xl border border-token-subtle flex items-center justify-between gap-2 shadow-2xs">
@@ -133,7 +136,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
               }`}
             >
               <ListChecks className="w-4 h-4" />
-              <span>فهرست کم‌حواس‌پرتی</span>
+              <span>فهرست کارها</span>
             </button>
           </div>
 
@@ -163,17 +166,82 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
           onOpenNewTaskModal={onOpenNewTaskModal || (() => {})}
         />
       ) : (
-        <div
-          className={`grid grid-cols-1 ${
-            isZenMode ? '' : 'lg:grid-cols-12'
-          } gap-6 items-start`}
-        >
+        <div className="space-y-6">
           {/* Main Timer Card */}
           <div
-            className={`${
-              isZenMode ? 'max-w-xl mx-auto w-full' : 'lg:col-span-7'
-            } valorost-timer-card bg-surface-1 p-6 sm:p-8 rounded-2xl border border-token-subtle shadow-2xs flex flex-col items-center text-center space-y-6 relative overflow-hidden`}
+            className="max-w-xl mx-auto w-full valorost-timer-card bg-surface-1 p-6 sm:p-8 rounded-2xl border border-token-subtle shadow-2xs flex flex-col items-center text-center space-y-6 relative overflow-hidden"
           >
+            {/* Big Clock Display */}
+            <div className="valorost-timer-ring py-2 space-y-2"><svg viewBox="0 0 300 300" aria-hidden="true"><circle className="valorost-ring-track" cx="150" cy="150" r="138"/><circle className="valorost-ring-value" cx="150" cy="150" r="138" strokeDasharray="867.08" strokeDashoffset={867.08*(1-progressPercent/100)}/></svg>
+              <div
+                dir="ltr"
+                data-testid="focus-timer-clock"
+                className="text-6xl sm:text-7xl font-black tracking-wider font-mono text-token-primary tabular-nums select-none"
+              >
+                {formattedTime}
+              </div>
+              {activeTask && <p title={activeTask.title}>{activeTask.title}</p>}
+            </div>
+
+            {/* Timer Controls */}
+            <div className="valorost-timer-controls flex flex-wrap items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => handleReset()}
+                title="بازنشانی تایمر"
+                aria-label="بازنشانی تایمر"
+                className="p-3 rounded-xl bg-surface-2 text-token-secondary hover:text-token-primary transition cursor-pointer"
+              >
+                <RotateCcw className="w-5 h-5" />
+              </button>
+
+              <button
+                type="button"
+                data-testid="focus-timer-play-pause"
+                onClick={handleTogglePlay}
+                className={`flex items-center gap-2.5 px-7 py-3.5 rounded-xl font-bold text-sm text-white shadow-sm transition cursor-pointer ${
+                  timerState.isRunning
+                    ? 'bg-amber-600 hover:bg-amber-700'
+                    : 'bg-indigo-600 hover:bg-indigo-700'
+                }`}
+              >
+                {timerState.isRunning ? (
+                  <>
+                    <Pause className="w-5 h-5" />
+                    <span>توقف موقت</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-5 h-5 fill-current" />
+                    <span>
+                      {elapsedSeconds > 0 ? 'ادامهٔ جلسه' : 'شروع تمرکز'}
+                    </span>
+                  </>
+                )}
+              </button>
+
+              {timerState.phase === 'work' && elapsedMinutes > 0 && (
+                <button
+                  type="button"
+                  onClick={handleFinishEarlyAndLog}
+                  title="پایان جلسه و ثبت زمان واقعی سپری‌شده"
+                  className="flex items-center gap-1.5 px-3.5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer tabular-nums"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>ثبت زمان واقعی ({toPersianNum(elapsedMinutes)} دقیقه)</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleSkip}
+                title="عبور از این مرحله"
+                aria-label="عبور از این مرحله"
+                className="p-3 rounded-xl bg-surface-2 text-token-secondary hover:text-token-primary transition cursor-pointer"
+              >
+                <SkipForward className="w-5 h-5" />
+              </button>
+            </div>
             {/* Top Status & Controls Row */}
             <div className="w-full flex items-center justify-between gap-2">
               <div
@@ -284,9 +352,24 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
               </div>
             )}
 
+            <div className="vr-sound">
+              <label htmlFor="focus-music">موسیقی تمرکز</label>
+              <select id="focus-music" value={music.track} onChange={event => music.choose(event.target.value)}>
+                <option value="off">سکوت</option>
+                <option value="dawn">سپیده‌دم</option>
+                <option value="river">جریان آب</option>
+                <option value="night">شب آرام</option>
+              </select>
+              {music.track !== 'off' && <>
+                <label htmlFor="music-volume">بلندی صدا</label>
+                <input id="music-volume" type="range" dir="ltr" value={music.volume} onChange={event => music.setVolume(Number(event.target.value))}/>
+                {!timerState.isRunning && <small>با شروع تمرکز پخش می‌شود</small>}
+              </>}
+              {music.error && <small role="alert">پخش صدا در این مرورگر در دسترس نیست.</small>}
+            </div>
             {/* Preset Selector & Custom Duration */}
             <div className="w-full space-y-2">
-              <div className="flex flex-wrap items-center justify-center gap-1.5 bg-surface-2 p-1.5 rounded-xl border border-token-subtle">
+              <div className="vr-presets flex flex-wrap items-center justify-center gap-1.5 bg-surface-2 p-1.5 rounded-xl border border-token-subtle">
                 {PRESET_MINUTES.map((mins) => (
                   <button
                     key={mins}
@@ -361,7 +444,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                   htmlFor="focus-task-select"
                   className="block text-xs font-bold text-token-secondary"
                 >
-                  کار مرتبط با این جلسهٔ تمرکز:
+                  کار این جلسه
                 </label>
                 <select
                   id="focus-task-select"
@@ -369,7 +452,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                   onChange={(e) => handleSelectTask(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-surface-2 border border-token-subtle text-xs font-semibold text-token-primary focus:outline-none"
                 >
-                  <option value="">تمرکز آزاد (بدون کار مشخص)</option>
+                  <option value="">تمرکز آزاد</option>
                   {pendingTasks.map((t) => (
                     <option key={t.id} value={t.id}>
                       اولویت {toPersianNum(t.priority)}: {t.title} ({toPersianNum(t.duration)} دقیقه)
@@ -379,100 +462,11 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
               </div>
             )}
 
-            {/* Big Clock Display */}
-            <div className="valorost-timer-ring py-2 space-y-2"><svg viewBox="0 0 300 300" aria-hidden="true"><circle className="valorost-ring-track" cx="150" cy="150" r="138"/><circle className="valorost-ring-value" cx="150" cy="150" r="138" strokeDasharray="867.08" strokeDashoffset={867.08*(1-progressPercent/100)}/></svg>
-              <div
-                dir="ltr"
-                data-testid="focus-timer-clock"
-                className="text-6xl sm:text-7xl font-black tracking-wider font-mono text-token-primary tabular-nums select-none"
-              >
-                {formattedTime}
-              </div>
-              <p className="text-xs text-token-secondary font-medium">
-                {activeTask
-                  ? `در حال تمرکز روی: ${activeTask.title}`
-                  : 'روی یک کار مشخص تمرکز کنید و عوامل حواس‌پرتی را ببندید'}
-              </p>
-            </div>
-
-            {/* Progress Bar */}
-            <div className="w-full max-w-md h-2 bg-surface-2 rounded-full overflow-hidden">
-              <div
-                className={`h-full transition-all duration-300 ${
-                  timerState.phase === 'work'
-                    ? 'bg-indigo-600'
-                    : timerState.phase === 'long_break'
-                    ? 'bg-violet-600'
-                    : 'bg-emerald-600'
-                }`}
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-
-            {/* Timer Controls */}
-            <div className="valorost-timer-controls flex flex-wrap items-center justify-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => handleReset()}
-                title="بازنشانی تایمر"
-                aria-label="بازنشانی تایمر"
-                className="p-3 rounded-xl bg-surface-2 text-token-secondary hover:text-token-primary transition cursor-pointer"
-              >
-                <RotateCcw className="w-5 h-5" />
-              </button>
-
-              <button
-                type="button"
-                data-testid="focus-timer-play-pause"
-                onClick={handleTogglePlay}
-                className={`flex items-center gap-2.5 px-7 py-3.5 rounded-xl font-bold text-sm text-white shadow-sm transition cursor-pointer ${
-                  timerState.isRunning
-                    ? 'bg-amber-600 hover:bg-amber-700'
-                    : 'bg-indigo-600 hover:bg-indigo-700'
-                }`}
-              >
-                {timerState.isRunning ? (
-                  <>
-                    <Pause className="w-5 h-5" />
-                    <span>توقف موقت</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-5 h-5 fill-current" />
-                    <span>
-                      {elapsedSeconds > 0 ? 'ادامهٔ جلسه' : 'شروع تمرکز'}
-                    </span>
-                  </>
-                )}
-              </button>
-
-              {timerState.phase === 'work' && elapsedMinutes > 0 && (
-                <button
-                  type="button"
-                  onClick={handleFinishEarlyAndLog}
-                  title="پایان جلسه و ثبت زمان واقعی سپری‌شده"
-                  className="flex items-center gap-1.5 px-3.5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer tabular-nums"
-                >
-                  <Check className="w-4 h-4" />
-                  <span>ثبت زمان واقعی ({toPersianNum(elapsedMinutes)} دقیقه)</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={handleSkip}
-                title="عبور از این مرحله"
-                aria-label="عبور از این مرحله"
-                className="p-3 rounded-xl bg-surface-2 text-token-secondary hover:text-token-primary transition cursor-pointer"
-              >
-                <SkipForward className="w-5 h-5" />
-              </button>
-            </div>
           </div>
 
           {/* Side Column: Today's Focus Sessions History */}
           {!isZenMode && (
-            <div className="lg:col-span-5 bg-surface-1 p-6 rounded-2xl border border-token-subtle shadow-2xs space-y-5">
+            <div className="max-w-xl mx-auto w-full bg-surface-1 p-6 rounded-2xl border border-token-subtle shadow-2xs space-y-5">
               <div className="border-b border-token-subtle pb-4">
                 <h3 className="text-base font-bold text-token-primary flex items-center gap-2">
                   <CheckCircle2 className="w-5 h-5 text-emerald-500" />

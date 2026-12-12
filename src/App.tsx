@@ -1,3 +1,5 @@
+import {ChoiceMenu} from './components/ChoiceMenu';
+import {useFocusMusic} from './app/useFocusMusic';
 import {usePlanning} from './app/PlanningContext';
 import {useReminders} from './app/useReminders';
 import {reminderId, type ReminderTarget} from './domain/reminders';
@@ -1508,6 +1510,7 @@ export default function App() {
     sync: 'تنظیمات',
   };
 
+  const music = useFocusMusic(pomodoroController.timerState.isRunning && pomodoroController.timerState.phase === 'work');
   const formattedHeaderTimer = formatTimerClockLatin(pomodoroController.timeLeft);
   const showHeaderTimerPill = isFloatingTimerSessionActive(
     pomodoroController.timerState,
@@ -1666,6 +1669,7 @@ export default function App() {
           className="flex-1 min-w-0 w-full"
           data-storage-status={storageStatus}
         >
+          <ChoiceMenu />
           {activeTab === 'dashboard' && <ValorostHome tasks={tasks} controller={pomodoroController} onNavigate={tab=>{if(tab==='workspace')setWorkspaceDateFilter(null);setActiveTab(tab);}} />}
           {activeTab === 'projects' && <ProjectsView
             tasks={tasks}
@@ -1683,32 +1687,12 @@ export default function App() {
 
           {activeTab === 'customize' && <CustomizeView onNavigate={setActiveTab} />}
           {activeTab === 'more' && <MoreFeaturesView onNavigate={(tab,section) => setActiveTab(tab, section === 'priorities' ? '#/tasks?view=priorities' : undefined)} />}
-                {/* Optional Sample Data Banner on Clean First Run */}
-      {isDatabaseCompletelyEmpty && !storageError && (
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-3">
-          <div className="bg-surface-1 border border-token-subtle rounded-[18px] p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-xs text-token-secondary">
-              <Database className="w-4 h-4 text-indigo-500 shrink-0" />
-              <span>
-                پایگاه‌دادهٔ محلی والو روست روی این دستگاه آماده و خالی است. می‌توانید از صفر شروع
-                کنید یا داده‌های نمونه را بارگذاری نمایید.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleLoadSampleData}
-              className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer shrink-0 shadow-xs"
-            >
-              بارگذاری داده‌های نمونه (اختیاری)
-            </button>
-          </div>
-        </div>
-      )}
-
-
-          {activeTab === 'dashboard' && <ScheduleBoard tasks={tasks} date="today" title="برنامهٔ تأییدشدهٔ امروز" onEdit={handleOpenTaskModal} />}
+          {isDatabaseCompletelyEmpty && !storageError && activeTab === 'sync' && (
+            <button type="button" className="vr-sample" onClick={handleLoadSampleData}>بارگذاری داده‌های نمونه (اختیاری)</button>
+          )}
           {activeTab === 'dashboard' && (
             <DashboardView
+              schedule={<ScheduleBoard tasks={tasks} date="today" title="برنامهٔ تأییدشدهٔ امروز" onEdit={handleOpenTaskModal} />}
               tasks={tasks}
               habits={habits}
               ideas={ideas}
@@ -1822,6 +1806,7 @@ export default function App() {
 
           {(activeTab === 'pomodoro' || activeTab === 'deep_focus') && (
             <FocusTimerView
+              music={music}
               tasks={tasks}
               focusSessions={focusSessions}
               soundEnabled={soundEnabled}

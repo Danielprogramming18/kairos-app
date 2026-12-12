@@ -1,5 +1,6 @@
+import {WeeklyChart} from './ProgressGraphics';
 import React, { useState } from 'react';
-import { BarChart3, CheckCircle, Clock, Trophy, Copy, Check, TrendingUp } from 'lucide-react';
+import { BarChart3, CheckCircle, Clock, Trophy, Copy, Check } from 'lucide-react';
 import { Task, Habit, FocusSession } from '../types';
 import { toPersianNum, getWeekDays, getRollingLastNDays } from '../utils/persianDate';
 import { computeWeeklyAnalyticsSummary } from '../utils/analyticsCalculator';
@@ -39,7 +40,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
     dailyBreakdown,
   } = computeWeeklyAnalyticsSummary(tasks, habits, focusSessions, selectedDays);
 
-  const maxDayFocus = Math.max(60, ...dailyBreakdown.map((d) => d.dayFocusMins));
+
 
   const reportText = `📊 گزارش عملکرد والو روست (${rangeMode === 'current_week' ? 'هفتهٔ جاری' : '۷ روز اخیر'})
 -----------------------------------
@@ -99,7 +100,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         </div>
       </div>
 
-      {/* Overview Cards */}
+      <WeeklyChart days={dailyBreakdown} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-surface-1 p-5 rounded-[18px] border border-token-subtle flex items-center justify-between">
           <div className="space-y-1">
@@ -181,67 +182,6 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           <div className="w-11 h-11 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
             <Trophy className="w-5 h-5" />
           </div>
-        </div>
-      </div>
-
-      {/* 7-Day Focus & Task Chart */}
-      <div className="bg-surface-1 p-6 sm:p-8 rounded-[18px] border border-token-subtle space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-token-subtle pb-4">
-          <div>
-            <h3 className="text-base font-black text-slate-800 dark:text-white flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              نمودار روزانهٔ تمرکز و کارهای انجام‌شده ({rangeMode === 'current_week' ? 'هفتهٔ جاری' : '۷ روز اخیر'})
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              مقایسهٔ زمان ثبت‌شده در تایمر تمرکز (دقیقه) و کارهای تکمیل‌شده در هر روز
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-44 pt-6 px-2 border-b border-slate-100 dark:border-slate-800">
-          {dailyBreakdown.map((d) => {
-            const heightPct = d.isFuture
-              ? 0
-              : Math.max(8, Math.min(100, Math.round((d.dayFocusMins / maxDayFocus) * 100)));
-            return (
-              <div
-                key={d.key}
-                className="flex flex-col items-center justify-end h-full group relative"
-              >
-                <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-7 bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 text-[10px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap pointer-events-none z-10 shadow-sm">
-                  {toPersianNum(d.dayFocusMins)} دقیقه تمرکز • {toPersianNum(d.doneTasksCount)} کار
-                </div>
-                <span
-                  className={`text-[10px] font-bold mb-1 tabular-nums ${
-                    d.isToday
-                      ? 'text-indigo-600 dark:text-indigo-400'
-                      : 'text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  {toPersianNum(d.dayFocusMins)}د
-                </span>
-                <div className="w-full max-w-[36px] h-24 bg-slate-100 dark:bg-slate-800 rounded-xl p-1 flex items-end overflow-hidden border border-slate-200/60 dark:border-slate-700/50">
-                  <div
-                    className={`w-full rounded-lg transition-all duration-500 ${
-                      d.dayFocusMins > 0
-                        ? 'bg-indigo-600 dark:bg-indigo-500'
-                        : 'bg-slate-300 dark:bg-slate-700'
-                    }`}
-                    style={{ height: `${heightPct}%` }}
-                  />
-                </div>
-                <span
-                  className={`mt-2 text-xs font-bold ${
-                    d.isToday
-                      ? 'text-indigo-600 dark:text-indigo-400'
-                      : 'text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  {d.weekdayName}
-                </span>
-              </div>
-            );
-          })}
         </div>
       </div>
 
