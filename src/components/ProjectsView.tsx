@@ -129,19 +129,22 @@ export function ProjectsView({
  };
  const copy=async(t:Task)=>{if(!copyDate||saving)return;setSaving(true);try{if(await onSaveTasks([copyTask(t,copyDate)]))setMessage('کپی کار با شناسه و سابقهٔ تازه ساخته شد.');}finally{setSaving(false);}};
  const renderTask=(t:Task)=><article className="kp-card" key={t.id}><div className="kp-actions"><input aria-label={`انجام ${t.title}`} type="checkbox" checked={t.completed} onChange={()=>onToggle(t.id)}/><button className="kp-link" onClick={()=>onEdit(t.id)}>{t.title}</button><small>{state.projects.find(p=>p.id===t.projectId)?.title}</small><button disabled={saving||!copyDate} onClick={()=>void copy(t)}>کپی برای تاریخ انتخابی</button></div>{t.planning?.resume&&<p>از اینجا ادامه بده: {t.planning.resume}</p>}{project&&<Field label={`مرحلهٔ کار ${t.title}`}><select disabled={saving} value={knownStages.has(t.planning?.stageId??'')?t.planning?.stageId:''} onChange={async e=>{const stageId=e.target.value;setSaving(true);try{await onUpdateTask({...t,planning:{...t.planning,stageId:stageId||undefined}});}finally{setSaving(false);}}}><option value="">بدون مرحله</option>{project.stages.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></Field>}<small>{t.planning?.waiting?'در انتظار · ':''}{t.duration.toLocaleString('fa-IR')} دقیقه</small></article>;
+ const visibleProjects = state.projects.filter(p => projectTab === 'all' || (projectTab === 'archived' ? p.archived : !p.archived));
+ const visibleIds = new Set(visibleProjects.map(p => p.id));
+ const overviewTasks = tasks.filter(task => task.projectId && visibleIds.has(task.projectId));
  const groups=project?projectStageGroups(project,filtered):null;
  return <PlanningShell title="پروژه‌ها"><section className="valorost-project-overview" aria-label="فهرست پروژه‌ها">
  <div className="valorost-project-toolbar"><div className="valorost-work-tabs">{([{id:'active',label:'فعال'},{id:'archived',label:'آرشیو'},{id:'all',label:'همه'}] as const).map(tab=><button key={tab.id} aria-pressed={projectTab===tab.id} onClick={()=>setProjectTab(tab.id)}>{tab.label}</button>)}</div><button aria-label="ساخت پروژه جدید" onClick={()=>{onSelectProject('');document.getElementById('valorost-project-editor')?.scrollIntoView({block:'center',behavior:'smooth'});}}><Plus size={20}/></button></div>
- <div className="valorost-project-list">{state.projects.filter(p=>projectTab==='all'||(projectTab==='archived'?p.archived:!p.archived)).map(p=>{const children=state.projects.filter(c=>c.parentProjectId===p.id).map(c=>c.id);const group=tasks.filter(t=>!t.deletedAt&&t.status!=='archived'&&(t.projectId===p.id||children.includes(t.projectId??'')));const progress=taskProgress(group);return <button key={p.id} className="valorost-project-summary" onClick={() => {
+ <ProjectPath project={project} tasks={project ? progressTasks : overviewTasks} stageFilter={stageFilter} onStage={id => {
+   setStageFilter(id);
+   document.getElementById('project-tasks')?.scrollIntoView({block:'start'});
+ }}/>
+ <div className="valorost-project-list">{visibleProjects.map(p=>{const children=state.projects.filter(c=>c.parentProjectId===p.id).map(c=>c.id);const group=tasks.filter(t=>!t.deletedAt&&t.status!=='archived'&&(t.projectId===p.id||children.includes(t.projectId??'')));const progress=taskProgress(group);return <button key={p.id} className="valorost-project-summary" onClick={() => {
    onSelectProject(p.id);
    requestAnimationFrame(() => document.querySelector('.vr-journey')?.scrollIntoView({block:'start'}));
  }} aria-pressed={selected===p.id}><span className="valorost-project-symbol"><Folder/></span><span className="valorost-project-info"><strong>{p.title}</strong>{p.parentProjectId&&<small>زیرپروژه</small>}<span className="valorost-project-progress"><progress value={progress.completed} max={progress.total||1}/><span>{progress.total?(progress.percent??0)+'%':'بدون کار'}</span></span></span><ChevronLeft size={18}/></button>})}</div>
  {!state.projects.length&&<p>اولین پروژه‌ات را در فرم زیر بساز.</p>}
  </section>
- {project && <ProjectPath project={project} tasks={progressTasks} stageFilter={stageFilter} onStage={id => {
-   setStageFilter(id);
-   document.getElementById('project-tasks')?.scrollIntoView({block:'start'});
- }}/>}
  <div className="kp-grid"><Field label="پروژه"><select value={selected} onChange={e=>onSelectProject(e.target.value)}><option value="">همهٔ کارها / پروژهٔ جدید</option>{state.projects.filter(p=>includeArchived||!p.archived||p.id===selected).map(p=><option key={p.id} value={p.id}>{projectLabel(p)}</option>)}</select></Field><label><input type="checkbox" checked={includeArchived} onChange={e=>setIncludeArchived(e.target.checked)}/> نمایش بایگانی</label></div>
  {!parent && !project?.archived && <div className="kp-actions">
    <button type="button" aria-expanded={addingSubproject} aria-controls={addingSubproject ? subprojectFormId : undefined}

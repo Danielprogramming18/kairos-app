@@ -7,6 +7,14 @@ import { PlatformProvider } from './app/PlatformContext.tsx';
 import './index.css';
 import './valorost.css';
 
+// Restore the app's normal URL and relative paths after loading the fresh entry.
+const freshEntry = location.pathname.endsWith('/kairos-intro/latest.html');
+if (freshEntry) {
+  const home = new URL('../', location.href);
+  home.hash = location.hash;
+  history.replaceState(history.state, '', home);
+}
+
 /**
  * Platform-aware Service Worker strategy:
  * - In Windows Desktop (Tauri / WebView2 / tauri.localhost / __KAIROS_DESKTOP_BRIDGE__),
@@ -39,8 +47,40 @@ if (typeof window !== 'undefined' && typeof navigator !== 'undefined' && 'servic
       })
       .catch(() => {});
   } else if (protocol === 'https:' || protocol === 'http:') {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {});
+    const workers = navigator.serviceWorker;
+    const build = document.querySelector<HTMLMetaElement>('meta[name="kairos-build"]')?.content;
+    async function checkInstalledBuild() {
+      if (!build || !workers.controller || document.querySelector('.vr-update')) return;
+      try {
+        const response = await fetch('./index.html', {cache:'no-store'});
+        if (!response.ok) return;
+        const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const installed = html.querySelector<HTMLMetaElement>('meta[name="kairos-build"]')?.content;
+        if (!installed || installed === build || document.querySelector('.vr-update')) return;
+        // Let the user finish editing before switching builds.
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'vr-update';
+        button.textContent = 'نسخهٔ جدید آماده است · به‌روزرسانی';
+        button.onclick = () => location.reload();
+        document.body.append(button);
+      } catch { /* Offline use can continue on the current build. */ }
+    }
+    workers.addEventListener('controllerchange', checkInstalledBuild);
+    window.addEventListener('load', async () => {
+      try {
+        const registration = await workers.register('./sw.js', {scope:'./', updateViaCache:'none'});
+        let lastCheck = Date.now();
+        const update = () => {
+          if (document.hidden || !navigator.onLine || Date.now() - lastCheck < 60000) return;
+          lastCheck = Date.now();
+          void registration.update().catch(() => {});
+        };
+        document.addEventListener('visibilitychange', update);
+        window.addEventListener('online', update);
+        if (registration.active && !registration.installing) await registration.update();
+        if (!freshEntry && !registration.installing && !registration.waiting) await checkInstalledBuild();
+      } catch { /* The website also runs without offline support. */ }
     });
   }
 }

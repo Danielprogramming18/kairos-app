@@ -365,3 +365,9 @@ body:has(.vr-picker[open]) {overflow:hidden}
 .vr-metrics [aria-pressed=true] {background:#ff795329;color:#ae3f23;font-weight:700}
 .dark .vr-metrics [aria-pressed=true] {color:#ffb69e}
 .vr-day {border-top:1px solid var(--border-subtle);padding-top:16px;font-size:13px;flex-wrap:wrap}
+.vr-update {
+ position:fixed;z-index:11000;top:calc(12px + env(safe-area-inset-top,0px));left:50%;
+ transform:translateX(-50%);width:max-content;max-width:94vw;padding:12px 20px;
+ border-radius:24px;background:var(--accent-primary);color:var(--bg-app);font-size:14px;
+ font-weight:700;box-shadow:0 6px 24px #1113;cursor:pointer
+}

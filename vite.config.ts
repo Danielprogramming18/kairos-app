@@ -1,3 +1,4 @@
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -23,6 +24,17 @@ export default defineConfig(({ mode }) => {
             'http-equiv': 'Content-Security-Policy',
             content: "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'" + (mode === 'desktop' ? ' ipc: http://ipc.localhost' : ''),
           }, injectTo: 'head-prepend' as const }],
+        },
+      },
+      mode === 'production' && {
+        name: 'valorost-fresh-entry',
+        // Older offline workers exempt this directory from their navigation fallback.
+        async writeBundle({dir}) {
+          if (!dir) return;
+          const html = await readFile(path.join(dir, 'index.html'), 'utf8');
+          const folder = path.join(dir, 'kairos-intro');
+          await mkdir(folder, {recursive:true});
+          await writeFile(path.join(folder, 'latest.html'), html.replace(/(src|href)="\.\//g, '$1="../'));
         },
       },
       react(),
@@ -78,7 +90,7 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff,woff2}'],
-          globIgnores: ['فرانت.html'],
+          globIgnores: ['فرانت.html', 'kairos-intro/latest.html'],
           // The introduction is a separate HTML document, even inside the app iframe.
           navigateFallbackDenylist: [/\/kairos-intro\//],
         },

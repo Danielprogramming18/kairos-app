@@ -23,18 +23,18 @@ function point(fraction: number) {
 const trail = Array.from({length:101}, (_, i) => point(i / 100).join(',')).join(' ');
 
 export function ProjectPath({project, tasks, onStage, stageFilter}: {
-  project: Project; tasks: Task[]; onStage: (id:string) => void; stageFilter:string;
+  project?: Project; tasks: Task[]; onStage: (id:string) => void; stageFilter:string;
 }) {
   const id = useId();
   const {completed, total, percent} = taskProgress(tasks);
   const fraction = total ? completed / total : 0;
   const [x,y] = point(fraction);
-  const next = tasks.find(t => t.id === project.nextTaskId && !t.completed && !t.deletedAt && t.status !== 'archived');
+  const next = project && tasks.find(t => t.id === project.nextTaskId && !t.completed && !t.deletedAt && t.status !== 'archived');
   return <section className="vr-journey" aria-label="مسیر پروژه">
-    <h3>{project.title}</h3>
+    <h3>{project?.title ?? 'مسیر پروژه‌ها'}</h3>
     <div className="vr-terrain">
       <div className="vr-elevation">
-        <span>پیشرفت پروژه</span>
+        <span>{project ? 'پیشرفت پروژه' : 'پیشرفت کل'}</span>
         <strong dir="ltr">{percent === null ? '—' : percent + '%'}</strong>
         <progress value={completed} max={total || 1} aria-label="پیشرفت پروژه" />
         <span>{total ? completed + ' از ' + total + ' کار' : 'هنوز کاری ثبت نشده'}</span>
@@ -66,7 +66,7 @@ export function ProjectPath({project, tasks, onStage, stageFilter}: {
         {fraction < 1 && <circle cx={x} cy={y} r="7" className="vr-marker" stroke="white" strokeWidth="2" fill="#efb741"/>}
       </svg>
     </div>
-    {!!project.stages.length && <div className="vr-stages" aria-label="مرحله‌ها">
+    {project && !!project.stages.length && <div className="vr-stages" aria-label="مرحله‌ها">
       {project.stages.map(stage => {
         const progress = taskProgress(tasks.filter(t => t.projectId === project.id && t.planning?.stageId === stage.id));
         const complete = progress.total > 0 && progress.completed === progress.total;
