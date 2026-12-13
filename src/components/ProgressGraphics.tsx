@@ -26,8 +26,7 @@ export function ProjectPath({project, tasks, onStage, stageFilter}: {
   project?: Project; tasks: Task[]; onStage: (id:string) => void; stageFilter:string;
 }) {
   const id = useId();
-  const {completed, total, percent} = taskProgress(tasks);
-  const fraction = total ? completed / total : 0;
+  const {completed, total, percent, fraction} = taskProgress(tasks);
 
   const next = project && tasks.find(t => t.id === project.nextTaskId && !t.completed && !t.deletedAt && t.status !== 'archived');
   return <section className="vr-journey" aria-label="مسیر پروژه">
@@ -54,7 +53,7 @@ export function ProjectPath({project, tasks, onStage, stageFilter}: {
         <path d="M339 2l23 8-23 8Z" fill="#efb741"/>
         <polyline points={trail} stroke="var(--text-secondary)" strokeOpacity=".4" strokeWidth="2" fill="none"/>
         <polyline points={trail} pathLength="1" className="vr-lit" strokeWidth="4" fill="none"
-          strokeLinecap="round" strokeDasharray="1" strokeDashoffset={1-fraction}
+          strokeLinecap="butt" strokeDasharray="1" strokeDashoffset={1-fraction}
           opacity={fraction ? 1 : 0}/>
       </svg>
     </div>

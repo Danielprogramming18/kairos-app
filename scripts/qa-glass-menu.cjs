@@ -66,9 +66,9 @@ async function checkPlanningFlow(page,base) {
    await button('ذخیرهٔ کار').click();
    await title.waitFor({state:'hidden'});
  };
- const percent=async value=>{
-   await page.locator('.vr-elevation strong').filter({hasText:new RegExp('^'+value+'%$')}).waitFor();
-   assert.equal(Number(await page.locator('.vr-lit').getAttribute('stroke-dashoffset')),1-value/100);
+ const percent=async (value,fraction=value/100)=>{
+   await page.locator('.vr-elevation strong').and(page.getByText(value+'%',{exact:true})).waitFor();
+   assert.equal(Number(await page.locator('.vr-lit').getAttribute('stroke-dashoffset')),1-fraction);
  };
  await page.goto(base+'#/today');
  await page.locator('.valorost-home').waitFor();
@@ -101,6 +101,14 @@ async function checkPlanningFlow(page,base) {
  await percent(100);
  await page.getByLabel('انجام مقدمه',{exact:true}).click();
  await percent(50);
+ await add();
+ await button('کار در همین پروژه').click();
+ await save('مرور درس');
+ await percent(33.33,1/3);
+ await page.getByLabel('انجام مرور درس',{exact:true}).click();
+ await percent(66.67,2/3);
+ await page.reload();
+ await percent(66.67,2/3);
  await add();
  await button('افزودن زیرپروژه').click();
  await page.getByLabel('نام زیرپروژه',{exact:true}).fill('درس دوم');

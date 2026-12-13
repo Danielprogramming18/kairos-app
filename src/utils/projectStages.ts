@@ -1,10 +1,21 @@
 import type {Project} from '../domain/planning';
 import type {Task} from '../types';
 
-export function taskProgress(tasks:Task[]) {
-  const active=tasks.filter(t=>!t.deletedAt&&t.status!=='archived');
-  const completed=active.filter(t=>t.completed).length;
-  return {completed,total:active.length,percent:active.length?Math.round(completed/active.length*100):null};
+export function taskProgress(tasks: readonly Task[]) {
+  let total = 0;
+  let completed = 0;
+  for (const task of tasks) {
+    if (task.deletedAt || task.status === 'archived') continue;
+    total++;
+    if (task.completed) completed++;
+  }
+  if (!total) return {completed, total, fraction: 0, percent: null};
+
+  // Draw from the exact ratio. For labels, keep at least enough precision
+  // to distinguish individual tasks, even in projects over 10,000 tasks.
+  const scale = 10 ** Math.max(2, Math.ceil(Math.log10(total)) - 2);
+  const percent = Math.round(completed * 100 * scale / total) / scale;
+  return {completed, total, fraction: completed / total, percent};
 }
 export function projectStageGroups(project:Project,tasks:Task[]) {
   const own=tasks.filter(t=>!t.deletedAt&&t.projectId===project.id);
