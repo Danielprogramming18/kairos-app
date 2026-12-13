@@ -11,7 +11,7 @@ import {reminderId, type ReminderTarget} from './domain/reminders';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import confetti from 'canvas-confetti';
 import { BellRing, X, Check, AlertTriangle, RefreshCw, Download, Database } from 'lucide-react';
-import { ValorostScene } from './components/ValorostScene';
+import { ValorostScene, useBrowserTint } from './components/ValorostScene';
 import { ValorostHome } from './components/ValorostHome';
 import { Header } from './components/Header';
 import { Navigation, NavTabId } from './components/Navigation';
@@ -30,7 +30,7 @@ import { formatTimerClockLatin, isFloatingTimerSessionActive } from './utils/pom
 import { HabitModal } from './components/HabitModal';
 import { TaskModal } from './components/TaskModal';
 import { ProjectsView, EventsView } from './components/PlanningViews';
-import { CustomizeView, MoreFeaturesView } from './components/MoreFeaturesView';
+import { CustomizeView, MoreFeaturesView, ShortcutPicker } from './components/MoreFeaturesView';
 import { ScheduleBoard } from './components/ScheduleBoard';
 import { DeleteModal } from './components/DeleteModal';
 import {
@@ -142,7 +142,7 @@ export default function App() {
     return 'dashboard';
   });
 
-  useEffect(() => { window.scrollTo({top:0,behavior:'instant'}); }, [activeTab]);
+  React.useLayoutEffect(() => { window.scrollTo({top:0,behavior:'instant'}); }, [activeTab]);
 
   const [workspaceDateFilter, setWorkspaceDateFilter] = useState<string | null>(() => {
     if (typeof window !== 'undefined' && window.location.hash) {
@@ -230,11 +230,11 @@ export default function App() {
     });
   }, []);
 
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     persistThemePreferenceToStorage(themePreference);
     applyThemeToDocument(resolvedTheme, themePreference);
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content',resolvedTheme==='dark'?'#151e30':'#f3f1ef');
   }, [themePreference, resolvedTheme]);
+  useBrowserTint(activeTab, resolvedTheme);
 
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -641,6 +641,8 @@ export default function App() {
     return () => clearInterval(interval);
   }, [tasks, isHydrated, container, reloadAllFromRepository]);
 
+  const editingMenu = activeTab === 'more' || activeTab === 'customize';
+
   // Global Keyboard Shortcuts (Alt+N new task, Alt+H new habit, Alt+F focus, Alt+D today)
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -657,6 +659,7 @@ export default function App() {
       if (!e.altKey) return;
       const key = e.key.toLowerCase();
       if (key === 'n') {
+        if (editingMenu) return;
         e.preventDefault();
         setTaskToEdit(null);
         setTaskModalDefaultDateKey(getTodayKey());
@@ -676,7 +679,7 @@ export default function App() {
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [setActiveTab]);
+  }, [setActiveTab, editingMenu]);
 
   const handleRequestNotificationPermission = async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
@@ -1474,12 +1477,13 @@ export default function App() {
 
   const openAdd = () => {
     if (addContext.current) return addContext.current();
+    if (editingMenu) return;
     handleOpenTaskModal(undefined,activeTab==='calendar' ? selectedDateKey : getTodayKey());
   };
 
   const PAGE_TITLES: Record<NavTabId, string> = {
     more: 'بیشتر',
-    projects: 'پروژه‌ها', events: 'رویدادها', tracking: 'پیگیری‌ها', capacity: 'قبل از قول‌دادن', customize: 'همهٔ ابزارها و چیدمان',
+    projects: 'پروژه‌ها', events: 'رویدادها', tracking: 'پیگیری‌ها', capacity: 'قبل از قول‌دادن', customize: 'شخصی‌سازی منو',
     dashboard: 'امروز',
     workspace: 'کارها',
     calendar: 'تقویم',
@@ -1513,7 +1517,7 @@ export default function App() {
         onChangeThemePreference={handleChangeThemePreference}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
-        onOpenNewTaskModal={openAdd}
+        onOpenNewTaskModal={editingMenu ? undefined : openAdd}
         isStorageReady={isHydrated}
         storageStatus={storageStatus}
         activeTimerSummary={
@@ -1661,7 +1665,8 @@ export default function App() {
             onEdit={handleOpenTaskModal}
             onAdd={id => handleOpenTaskModal(undefined, getTodayKey(), id)}
             onToggle={handleToggleTask} onUpdateTask={async task=>{const saved=await executeStorageMutation('انتقال کار بین مرحله‌ها',()=>container.tasks.upsertTask(taskToDomainEntity(task),{expectedRevision:task.revision??taskRevisionsRef.current.get(task.id)}));return saved!==null;}} />}
-          {reminders.summary && <p className="mb-3 text-sm" role="status">{reminders.summary}</p>}
+          {editingMenu && <ShortcutPicker key={activeTab} addRef={addContext} />}
+          {reminders.summary && (activeTab === 'sync' || activeTab === 'events' || activeTab === 'workspace' || reminders.needsAttention) && <p className="mb-3 text-sm" role="status">{reminders.summary}</p>}
           {activeTab === 'events' && <EventsView openId={openReminderEvent} onOpenHandled={() => setOpenReminderEvent(undefined)} reminders={reminders} />}
 
 

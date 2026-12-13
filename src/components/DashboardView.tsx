@@ -337,17 +337,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="vr-task-queue">
               {topPriorities.map((task, idx) => {
                 const isOverdue = task.targetDate < todayKey;
                 return (
                   <div
                     key={task.id}
-                    className={`p-3.5 sm:p-4 rounded-xl border transition flex items-center justify-between gap-3 ${
-                      idx === 0
-                        ? 'bg-indigo-500/[0.05] border-indigo-500/30'
-                        : 'bg-surface-2/50 border-token-subtle hover:bg-surface-2'
-                    }`}
+                    className="vr-task-row vr-task-line"
                   >
                     <div className="flex items-start gap-3 min-w-0 flex-1">
                       <button
@@ -437,11 +433,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="text-xs font-semibold text-token-muted">
                 انجام‌شده‌های امروز ({toPersianNum(completedTasks.length)})
               </div>
-              <div className="space-y-1.5">
+              <div className="vr-task-queue">
                 {completedTasks.slice(0, 3).map((task) => (
                   <div
                     key={task.id}
-                    className="flex items-center justify-between px-3 py-2 rounded-lg bg-surface-2/40 text-xs text-token-muted"
+                    className="vr-task-row vr-task-line text-xs text-token-muted"
                   >
                     <button
                       type="button"

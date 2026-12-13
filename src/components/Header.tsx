@@ -33,7 +33,7 @@ interface HeaderProps {
   onChangeThemePreference: (pref: ThemePreference) => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
-  onOpenNewTaskModal: () => void;
+  onOpenNewTaskModal?: () => void;
   isStorageReady?: boolean;
   storageStatus?: 'initializing' | 'idle' | 'ready' | 'saving' | 'saved' | 'error';
   activeTimerSummary?: {
@@ -166,7 +166,7 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           {/* Quick Add Task CTA */}
-          <button
+          {onOpenNewTaskModal && <button
             type="button"
             disabled={!isStorageReady}
             onClick={onOpenNewTaskModal}
@@ -175,7 +175,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Plus className="w-4 h-4" />
             <span>کار جدید</span>
-          </button>
+          </button>}
 
           {/* Compact Accessible Theme Selector Popover ("انتخاب تم") */}
           <div ref={menuContainerRef} className="relative">

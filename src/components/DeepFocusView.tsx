@@ -242,11 +242,11 @@ export const DeepFocusView: React.FC<DeepFocusViewProps> = ({
       {/* Next Priorities Queue (Hidden when Single-Task Mode is ON) */}
       {!singleTaskMode && secondaryTasks.length > 0 && (
         <details className="vr-fold"><summary>کارهای بعدی ({secondaryTasks.length})</summary>
-          <div className="space-y-2">
+          <div className="vr-task-queue">
             {secondaryTasks.map((task) => (
               <div
                 key={task.id}
-                className="p-4 rounded-xl bg-surface-1 border border-token-subtle flex items-center justify-between gap-3"
+                className="vr-task-row vr-task-line"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <button
@@ -287,15 +287,12 @@ export const DeepFocusView: React.FC<DeepFocusViewProps> = ({
       {/* Completed Today Summary */}
       {completedTodayTasks.length > 0 && (
         <details className="vr-fold"><summary>انجام‌شده‌های امروز ({completedTodayTasks.length})</summary>
-          <div className="flex flex-wrap gap-2">
+          <div className="vr-task-queue">
             {completedTodayTasks.map((t) => (
-              <span
-                key={t.id}
-                onClick={() => onToggleTask(t.id)}
-                className="text-xs line-through text-token-muted bg-surface-1 px-3 py-1 rounded-lg border border-token-subtle cursor-pointer"
-              >
-                ✓ {t.title}
-              </span>
+              <button type="button" className="vr-task-row block w-full min-h-11 text-right text-sm line-through text-token-muted"
+                key={t.id} onClick={() => onToggleTask(t.id)} aria-label={`بازگرداندن کار ${t.title}`}>
+                {t.title}
+              </button>
             ))}
           </div>
         </details>

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { MoreHorizontal, PanelRightClose, PanelRightOpen, Settings2 } from 'lucide-react';
 import type { NavTabId } from '../types';
 import { usePlanning } from '../app/PlanningContext';
-import { normalizeMenuLayout, orderedMain } from '../utils/menuLayout';
+import { displayMenuLayout, orderedMain } from '../utils/menuLayout';
 import { NAV_LABELS, isVisibleFeature, type FeatureId } from './planningNavigation';
 import { FEATURE_ICONS } from './featureIcons';
 import { toPersianNum } from '../utils/persianDate';
@@ -27,14 +27,11 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(COLLAPSED_KEY) === 'true'; } catch { return false; }
   });
-  const desktop = normalizeMenuLayout(state.layout.desktop, 'desktop');
-  const mobile = normalizeMenuLayout(state.layout.mobile, 'mobile');
+  const desktop = displayMenuLayout(state.layout.desktop, 'desktop');
+  const mobile = displayMenuLayout(state.layout.mobile, 'mobile');
   const desktopMain = orderedMain(desktop).filter(isVisibleFeature);
-  const shortcuts = orderedMain(mobile).filter(isVisibleFeature);
-  // Fill the two extra home slots without reordering pinned items or exposing hidden features.
-  const mobileMain = activeTab === 'dashboard'
-    ? [...new Set([...shortcuts, ...mobile.order.filter(id => isVisibleFeature(id) && !mobile.hidden.includes(id)) as FeatureId[]])].slice(0,5)
-    : shortcuts;
+  const mobileMain = orderedMain(mobile);
+  const editingMenu = activeTab === 'more' || activeTab === 'customize';
   const splitIndex = Math.ceil(mobileMain.length / 2);
   const active = activeTab === 'deep_focus' ? 'pomodoro' : activeTab === 'ideas' ? 'useful_info' : activeTab;
   const badge = (id: FeatureId) => id === 'workspace' ? pendingTasksCount : id === 'useful_info' ? ideasCount + usefulInfoCount : 0;
@@ -76,7 +73,7 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
     </aside>
     <nav aria-label="ناوبری پایین موبایل" className="valorost-mobile-nav lg:hidden fixed bottom-0 inset-x-0 z-40">
       <div className="valorost-nav-side">{mobileMain.slice(0, splitIndex).map(mobileButton)}</div>
-      <button type="button" className="valorost-nav-add" disabled={!canAdd} onClick={onAdd} aria-label="افزودن کار"><span><Plus/></span><small>افزودن</small></button>
+      <button type="button" className="valorost-nav-add" disabled={!canAdd} onClick={onAdd} aria-label={editingMenu ? 'افزودن میان‌بر' : 'افزودن کار'}><span><Plus/></span><small>{editingMenu ? 'میان‌بر' : 'افزودن'}</small></button>
       <div className="valorost-nav-side">
         {mobileMain.slice(splitIndex).map(mobileButton)}
       <button type="button" onClick={() => onSelectTab('more')} aria-label="بیشتر" aria-current={moreActive ? 'page' : undefined} className="vr-mobile-item"><MoreHorizontal className="w-5 h-5" /><span>بیشتر</span></button>

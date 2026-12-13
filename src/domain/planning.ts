@@ -82,6 +82,7 @@ export interface Allocation {
   plannedTaskMinutes?: number;
   durationBasis?: 'manual' | 'history' | 'timer' | 'remaining' | 'approved';
 }
+export const MOBILE_MAIN_CAPACITY = 5;
 export interface LayoutPreference {
   order: string[];
   hidden: string[];
@@ -254,7 +255,7 @@ export function validatePlanning(value: unknown): PlanningState {
     for (const key of ['order', 'hidden', 'pinned']) requireValid(Array.isArray(value.layout[mode][key]) && value.layout[mode][key].length <= 100 && value.layout[mode][key].every(str) && new Set(value.layout[mode][key]).size === value.layout[mode][key].length, 'فهرست چیدمان نامعتبر است.');
     const layout = value.layout[mode];
     if (layout.main !== undefined) {
-      requireValid(Array.isArray(layout.main) && layout.main.length <= (mode === 'mobile' ? 4 : 100) && layout.main.every(str) && new Set(layout.main).size === layout.main.length, 'فهرست منوی اصلی نامعتبر است.');
+      requireValid(Array.isArray(layout.main) && layout.main.length <= (mode === 'mobile' ? MOBILE_MAIN_CAPACITY : 100) && layout.main.every(str) && new Set(layout.main).size === layout.main.length, 'فهرست منوی اصلی نامعتبر است.');
       requireValid(!layout.hidden.some((id: string) => layout.main.includes(id) || layout.pinned.includes(id)) && layout.pinned.every((id: string) => layout.main.includes(id)), 'حالت‌های چیدمان با یکدیگر ناسازگارند.');
     }
     requireValid(!layout.hidden.includes('more') && !layout.hidden.includes('customize'), 'راه دسترسی به بیشتر و شخصی‌سازی باید باز بماند.');

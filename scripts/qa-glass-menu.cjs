@@ -18,6 +18,7 @@ const fs=require('node:fs');
   for(const mode of ['light','dark']){
    await page.goto(base+'#/more');await page.locator('.vr-menu-row').first().waitFor();
    await page.getByTestId('header-theme-trigger').click();await page.getByTestId('header-theme-option-'+mode).click();
+   await checkMobileMenu(page, mode);
    const text=await page.locator('.vr-menu').innerText();
    for(const removed of ['شاخص‌ها','ظرفیت','قالب‌های کار']) assert.ok(!text.includes(removed));
    await page.waitForTimeout(1000);
@@ -34,10 +35,15 @@ const fs=require('node:fs');
   await page.goto(base+'#/projects');await page.locator('.kp').waitFor();
   assert.equal(await page.locator('#project-templates').count(),0);
   await checkPlanningFlow(page,base);
+  await checkMobilePages(page,base);
   await page.goto(base+'#/customize');await page.locator('.km-menu-row').first().waitFor();
+  await checkMenuRows(page);
   await page.locator('.km-menu-row summary').first().click();
   await page.locator('.km-menu-row[open] select').selectOption('more');
+  await page.locator('.km-menu-row[open]').waitFor({state:'hidden'});
   await page.reload();await page.locator('.km-menu-row').first().waitFor();
+  await checkNav(page);
+  assert.ok(!(await page.locator('.valorost-mobile-nav .vr-mobile-item').allTextContents()).includes('امروز'));
   await page.goto(base+'#/habits');await page.getByRole('button',{name:'افزودن عادت جدید',exact:true}).click();
   await page.getByRole('button',{name:'نوشیدن آب',exact:true}).click();
   const dialog=page.getByRole('dialog');
@@ -133,4 +139,86 @@ async function checkPlanningFlow(page,base) {
  await page.locator('.vr-analytics .vr-more').waitFor();
  await page.setViewportSize({width:390,height:844});
  console.log('PASS home layout, Jalali date picker, project tasks, reversible 0/50/100% trail, subproject, explicit matrix choice, calendar and weekly report');
+}
+
+
+async function checkNav(page) {
+ const nav=page.locator('.valorost-mobile-nav');
+ const sides=await nav.locator('.valorost-nav-side').evaluateAll(nodes=>nodes.map(el=>el.children.length));
+ assert.deepEqual(sides,[3,3]);
+ const offset=await nav.locator('.valorost-nav-add').evaluate(el=>{
+   const rect=el.getBoundingClientRect();
+   return Math.abs(rect.left+rect.width/2-innerWidth/2);
+ });
+ assert.ok(offset<=1,'center + is centered to within one pixel');
+ return nav.locator('.vr-mobile-item').allTextContents();
+}
+
+async function checkMobileMenu(page,mode) {
+ await checkNav(page);
+ assert.equal(await page.locator('.valorost-header [aria-label="افزودن کار جدید"]').count(),0);
+ assert.equal(await page.locator('.vr-menu-row small').count(),0);
+ const heights=await page.locator('.vr-menu-row').evaluateAll(rows=>rows.map(el=>el.offsetHeight));
+ assert.ok(heights.every(h=>h>=44&&h<=56));
+ await page.getByRole('button',{name:'افزودن میان‌بر',exact:true}).click();
+ const chooser=page.locator('dialog[open][aria-label="افزودن میان‌بر"]');
+ await chooser.waitFor();
+ assert.equal(await page.locator('#task-modal-title-input').count(),0);
+ await chooser.getByRole('button',{name:'عادت‌ها',exact:true}).click();
+ const replacement=page.getByRole('dialog',{name:'کدام میان‌بر جایگزین شود؟'});
+ await replacement.getByRole('button',{name:'انصراف'}).click();
+ await replacement.waitFor({state:'hidden'});
+ console.log('PASS compact More rows and shortcut picker in '+mode);
+}
+
+async function checkMenuRows(page) {
+ for(const width of [320,390,428]) {
+   await page.setViewportSize({width,height:844});
+   await checkNav(page);
+   const valid=await page.locator('.km-menu-row summary').evaluateAll(nodes=>nodes.every(row=>{
+     const title=row.querySelector('span'), arrow=row.querySelector('.km-expand');
+     return row.offsetHeight>=44 && row.offsetHeight<=56 && title.clientWidth>=100 &&
+       title.scrollWidth<=title.clientWidth && arrow.getBoundingClientRect().width<=20;
+   }));
+   assert.ok(valid,'customization labels must fit on one horizontal row at '+width);
+ }
+ await page.setViewportSize({width:390,height:844});
+ console.log('PASS single-line menu names at 320, 390 and 428 px');
+}
+
+async function checkMobilePages(page,base) {
+ await page.setViewportSize({width:428,height:630});
+ let labels;
+ for(const [route,selector] of [['today','.valorost-home'],['focus','.vr-focus'],['projects','.vr-journey'],['calendar','.vr-calendar'],['more','.vr-menu'],['tasks','.vr-task-list .vr-task-row']]){
+   await page.goto(base+'#/'+route);
+   await page.locator(selector).first().waitFor();
+   const current=await checkNav(page);
+   if(!labels) labels=current;
+   assert.deepEqual(current,labels,'same destinations on '+route);
+   if(route==='today'||route==='focus') {
+     const info=await page.evaluate(()=>{
+       const header=document.querySelector('.valorost-header'),scene=document.querySelector('.valorost-scene');
+       window.scrollTo({top:0,behavior:'instant'});
+       const top=el=>el.getBoundingClientRect().top;
+       const start=top(header);
+       window.scrollTo({top:100,behavior:'instant'});
+       const result={scrolled:scrollY,header:start-top(header),scene:0-top(scene),
+          clear:getComputedStyle(header).backgroundColor==='rgba(0, 0, 0, 0)',
+          feathered:getComputedStyle(scene).maskImage.includes('linear-gradient')};
+       window.scrollTo({top:0,behavior:'instant'});
+       return result;
+     });
+     assert.ok(info.scrolled>0&&info.header===info.scrolled&&info.scene===info.scrolled,JSON.stringify(info));
+     assert.ok(info.clear&&info.feathered,JSON.stringify(info));
+   }
+ }
+ const row=page.locator('.vr-task-list .vr-task-row').filter({hasText:'کار آزمایشی'});
+ assert.ok((await row.boundingBox()).height<=66);
+ const more=row.locator('.vr-more');
+ await more.click();
+ await row.getByRole('button',{name:'ویرایش کار کار آزمایشی'}).waitFor();
+ await more.click();
+ assert.equal(await row.locator('.vr-task-tools').count(),0);
+ await page.setViewportSize({width:390,height:844});
+ console.log('PASS consistent 3+3 navigation, scrolling transparent headers, feathered mountains and compact expandable tasks');
 }

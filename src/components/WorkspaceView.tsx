@@ -277,8 +277,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         </div>
       </div>
 
-      {/* Tasks List */}
-      <div className="space-y-3">
+      {/* One list, with inline details for the active row. */}
+      <div className="vr-task-list">
         {filteredTasks.length === 0 ? (
           <div className="bg-surface-1 p-10 rounded-2xl border border-dashed border-token-subtle text-center space-y-3">
             <p className="text-sm font-bold text-token-primary">
@@ -297,14 +297,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             return (
               <div
                 key={task.id}
-                className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 ${
-                  task.completed
-                    ? 'bg-surface-2/40 border-token-subtle opacity-70'
-                    : 'bg-surface-1 border-token-subtle shadow-2xs hover:border-indigo-500/40'
-                }`}
+                className="vr-task-row"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3.5 flex-1 min-w-0">
+                <div className="vr-task-line">
+                  <div className="flex items-center flex-1 min-w-0">
                     {/* Complete Checkbox */}
                     <button
                       type="button"
@@ -314,18 +310,14 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                           ? `بازگرداندن کار ${task.title}`
                           : `تکمیل کار ${task.title}`
                       }
-                      className={`mt-1 w-6 h-6 rounded-lg flex items-center justify-center transition shrink-0 cursor-pointer ${
-                        task.completed
-                          ? 'bg-emerald-600 text-white'
-                          : 'border-2 border-slate-300 dark:border-slate-600 hover:border-indigo-500'
-                      }`}
+                      className="vr-task-toggle" aria-pressed={task.completed}
                     >
-                      {task.completed && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                      <span>{task.completed && <Check size={14} strokeWidth={3} />}</span>
                     </button>
 
-                    <div className="flex-1 min-w-0 space-y-1.5">
+                    <div className="flex-1 min-w-0">
                       <h4
-                        className={`text-sm sm:text-base font-bold leading-snug ${
+                        className={`text-sm font-semibold leading-snug ${
                           task.completed
                             ? 'line-through text-token-muted'
                             : 'text-token-primary'
@@ -507,7 +499,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                           setSubtaskInputs((prev) => ({ ...prev, [task.id]: e.target.value }))
                         }
                         placeholder="افزودن گام کوچک..."
-                        className="flex-1 px-3 py-1.5 rounded-lg bg-surface-2 border border-token-subtle text-xs text-token-primary focus:outline-none"
+                        className="min-w-0 flex-1 px-3 py-1.5 rounded-lg bg-surface-2 border border-token-subtle text-xs text-token-primary focus:outline-none"
                       />
                       <button
                         type="submit"

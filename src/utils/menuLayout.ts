@@ -1,31 +1,32 @@
-import type { LayoutPreference } from '../domain/planning';
+import { MOBILE_MAIN_CAPACITY, type LayoutPreference } from '../domain/planning';
 import { FEATURE_IDS, isVisibleFeature, type FeatureId } from '../components/planningNavigation';
 
 export type MenuMode = 'desktop' | 'mobile';
 export type MenuLocation = 'main' | 'more' | 'hidden';
 export type MenuLayout = LayoutPreference & { main: string[] };
-export const MOBILE_MAIN_CAPACITY = 4;
+export { MOBILE_MAIN_CAPACITY };
 const DEFAULT_MAIN: Record<MenuMode, FeatureId[]> = {
   desktop: ['dashboard', 'workspace', 'projects', 'calendar', 'pomodoro'],
-  mobile: ['dashboard', 'workspace', 'projects'],
+  mobile: ['dashboard', 'workspace', 'calendar', 'projects', 'pomodoro'],
 };
 const known = (id: string): id is FeatureId => FEATURE_IDS.includes(id as FeatureId) && isVisibleFeature(id);
 const uniqueKnown = (ids: readonly string[]) => [...new Set(ids.filter(known))];
 
 export function defaultMenuLayout(mode: MenuMode): MenuLayout {
-  return { order: FEATURE_IDS.filter(isVisibleFeature), main: [...DEFAULT_MAIN[mode]], pinned: [], hidden: [] };
+  const order = uniqueKnown([...DEFAULT_MAIN[mode], ...FEATURE_IDS]);
+  return { order, main: [...DEFAULT_MAIN[mode]], pinned: [], hidden: [] };
 }
 
 /** Legacy preferences are interpreted at the boundary; new saves always include placement. */
 export function normalizeMenuLayout(raw: LayoutPreference, mode: MenuMode): MenuLayout {
-  const order = uniqueKnown([...raw.order, ...FEATURE_IDS]);
+  const order = uniqueKnown([...raw.order, ...DEFAULT_MAIN[mode], ...FEATURE_IDS]);
   const hidden = uniqueKnown(raw.hidden);
   const pinned = uniqueKnown(raw.pinned).filter(id => !hidden.includes(id));
   const explicitMain = raw.main;
   let main: string[];
   if (explicitMain !== undefined) {
     main = uniqueKnown(explicitMain).filter(id => !hidden.includes(id));
-    if (mode === 'mobile' && main.length > MOBILE_MAIN_CAPACITY) throw Error('منوی موبایل حداکثر چهار میان‌بر و یک «بیشتر» دارد.');
+    if (mode === 'mobile' && main.length > MOBILE_MAIN_CAPACITY) throw Error('منوی موبایل حداکثر پنج میان‌بر و یک «بیشتر» دارد.');
   } else {
     const customized = raw.order.length > 0 || raw.hidden.length > 0 || raw.pinned.length > 0;
     if (!customized) main = [...DEFAULT_MAIN[mode]];
@@ -45,6 +46,18 @@ export function normalizeMenuLayout(raw: LayoutPreference, mode: MenuMode): Menu
   };
 }
 
+// Old saved layouts have up to four slots. Resolve the same five destinations
+// for navigation and editing, leaving saved data untouched until the user edits.
+export function displayMenuLayout(raw: LayoutPreference, mode: MenuMode): MenuLayout {
+  const layout = normalizeMenuLayout(raw, mode);
+  if (mode === 'mobile' && layout.main.length < MOBILE_MAIN_CAPACITY) {
+    const visible = layout.order.filter(id => !layout.hidden.includes(id));
+    const selected = new Set<string>(uniqueKnown([...layout.main, ...visible]).slice(0, MOBILE_MAIN_CAPACITY));
+    layout.main = visible.filter(id => selected.has(id));
+  }
+  return layout;
+}
+
 export function featureLocation(layout: MenuLayout, id: string): MenuLocation {
   return layout.hidden.includes(id) ? 'hidden' : layout.main.includes(id) ? 'main' : 'more';
 }
@@ -62,6 +75,12 @@ export function setFeatureLocation(raw: LayoutPreference, mode: MenuMode, id: Fe
     if (!layout.main.includes(replacement) || replacement === id) throw Error('یکی از میان‌برهای فعلی را برای جایگزینی انتخاب کن.');
     layout.main = layout.main.filter(item => item !== replacement);
     layout.pinned = layout.pinned.filter(item => item !== replacement);
+  }
+  // A move to More must not immediately promote the same shortcut again.
+  if (mode === 'mobile' && location === 'more' && layout.main.includes(id)) {
+    const next = layout.order.find(item => !layout.main.includes(item) && !layout.hidden.includes(item));
+    if (!next) throw Error('برای جایگزینی، اول یک میان‌بر مخفی را برگردان.');
+    layout.main.push(next);
   }
   layout.hidden = layout.hidden.filter(item => item !== id);
   layout.main = layout.main.filter(item => item !== id);

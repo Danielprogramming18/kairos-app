@@ -97,6 +97,8 @@ export function useReminders(host:ReminderHost|undefined, ready:boolean, tasks:T
       const s=status(id);
       return s ? reminderMessages[s] : undefined;
     },
+    needsAttention: outcome?.cancelFailed || outcome?.fallback === 'permission' || outcome?.fallback === 'unconfirmed' ||
+      desired.some(r => outcome?.statuses[r.id] === 'permission' || outcome?.statuses[r.id] === 'unconfirmed'),
     summary: outcome?.cancelFailed ? 'لغو بعضی اعلان‌های قبلی تأیید نشد. کایروس پس از بازگشت به برنامه دوباره بررسی می‌کند.' :
       desired.length && outcome
         ? outcome.fallback ? reminderMessages[outcome.fallback] :
