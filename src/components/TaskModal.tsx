@@ -1,3 +1,5 @@
+import {JalaliDate} from './JalaliDate';
+import {quadrants} from './PriorityMatrix';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckSquare, Sparkles, X } from 'lucide-react';
 import type { FocusSession, Task } from '../types';
@@ -11,37 +13,45 @@ import {ReminderFields} from './ReminderFields';
 import './taskEditor.css';
 
 interface TaskModalProps {
-  isOpen: boolean; taskToEdit: Task | null; defaultDateKey?: string; defaultProjectId?: string; sessions?: FocusSession[];
+  isOpen: boolean; taskToEdit: Task | null; defaultDateKey?: string; defaultProjectId?: string; defaultQuadrant?: number; sessions?: FocusSession[];
   reminderNotice?:string; canRequestReminder?:boolean; requestReminder?:()=>void;
   onClose: () => void; onSave: (taskData: TaskEditorSave) => Promise<boolean> | boolean | void;
 }
 const DRAFT_KEY = 'kairos_unsaved_task_draft_v1';
 
-export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, taskToEdit, defaultDateKey, defaultProjectId = '', sessions = [], onClose, onSave, reminderNotice, canRequestReminder, requestReminder }) => {
-  const draftKey = defaultProjectId ? DRAFT_KEY + ':' + defaultProjectId : DRAFT_KEY;
+export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, taskToEdit, defaultDateKey, defaultProjectId = '', defaultQuadrant, onClose, onSave, reminderNotice, canRequestReminder, requestReminder }) => {
+  const draftKey = defaultQuadrant ? DRAFT_KEY + ':q' + defaultQuadrant : defaultProjectId ? DRAFT_KEY + ':' + defaultProjectId : DRAFT_KEY;
   const today = getTodayKey();
   const [draft, setDraft] = useState<TaskEditorDraft>(() => taskEditorDraft(null, defaultDateKey || today));
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [priorityVisible, setPriorityVisible] = useState(false);
-  const [expanded, setExpanded] = useState({ project: false, time: false, advanced: false });
+  const [byMatrix, setByMatrix] = useState(false);
+  const [expanded, setExpanded] = useState({ project: false, advanced: false });
   const [viewport, setViewport] = useState<{ height: number; top: number } | null>(null);
   const baseline = useRef('');
-  const closeEditor = () => { setExpanded({ project: false, time: false, advanced: false }); onClose(); };
+  const closeEditor = () => { setExpanded({ project: false, advanced: false }); onClose(); };
   const field = <K extends keyof TaskEditorDraft>(key: K, value: TaskEditorDraft[K]) => setDraft(current => ({ ...current, [key]: value }));
 
   useEffect(() => {
-    if (!isOpen) { setLoaded(false); setExpanded({ project: false, time: false, advanced: false }); return; }
+    if (!isOpen) { setLoaded(false); setExpanded({ project: false, advanced: false }); return; }
     let next = taskEditorDraft(taskToEdit, defaultDateKey || getTodayKey());
     if (!taskToEdit) {
       next.projectId = defaultProjectId;
       try { const saved = localStorage.getItem(draftKey); next = saved ? restoreTaskEditorDraft(JSON.parse(saved), defaultDateKey || getTodayKey()) || next : next; } catch { /* Keep the usable empty form. */ }
     }
+    if (!taskToEdit && defaultProjectId && next.projectId!==defaultProjectId) {
+      next.projectId=defaultProjectId;
+      next.planning.stageId=undefined;
+    }
+    if (!taskToEdit && defaultQuadrant) {
+      next.planning.quadrant = defaultQuadrant;
+      next.priority = String(defaultQuadrant);
+    }
     setDraft(next); baseline.current = JSON.stringify(next); setLoaded(true); setSaving(false); setErrors({});
-    setPriorityVisible(Boolean(taskToEdit && taskToEdit.priority !== 1));
-    setExpanded({ project: false, time: false, advanced: false });
-  }, [isOpen, taskToEdit?.id, defaultDateKey, defaultProjectId, draftKey]);
+    setByMatrix(!!next.planning.quadrant);
+    setExpanded({ project: false, advanced: false });
+  }, [isOpen, taskToEdit?.id, defaultDateKey, defaultProjectId, defaultQuadrant, draftKey]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -66,20 +76,24 @@ export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, taskToEdit, defaul
   const nlp = useMemo(() => draft.title.trim() ? parseNaturalTaskInput(draft.title) : null, [draft.title]);
   const applyNlp = () => {
     if (!nlp) return;
-    setDraft(current => ({ ...current, title: nlp.title, ...(nlp.extractedDateDetected ? { targetDate: nlp.targetDate } : {}), ...(nlp.extractedDurationDetected ? { duration: String(nlp.duration), durationExplicit: true } : {}), ...(nlp.extractedPriorityDetected ? { priority: String(nlp.priority) } : {}), ...(nlp.extractedReminderDetected && nlp.reminderTime ? { reminderTime: nlp.reminderTime } : {}) }));
-    if (nlp.extractedPriorityDetected) setPriorityVisible(true);
+    setDraft(current => ({ ...current, title: nlp.title, ...(nlp.extractedDateDetected ? { targetDate: nlp.targetDate } : {}), ...(nlp.extractedPriorityDetected ? { priority: String(nlp.priority), planning:{...current.planning,quadrant:undefined} } : {}), ...(nlp.extractedReminderDetected && nlp.reminderTime ? { reminderTime: nlp.reminderTime } : {}) }));
+    if (nlp.extractedPriorityDetected) setByMatrix(false);
   };
   const modalRef = useModalFocusTrap<HTMLDivElement>(isOpen, () => { if (!saving) closeEditor(); }, '#task-modal-title-input');
   const errorText = (name: string) => errors[name] && <p id={`task-error-${name}`} className="kte-error" role="alert">{errors[name]}</p>;
-  const planningProps = { taskId: taskToEdit?.id, completedAt: taskToEdit?.completedAt, planning: draft.planning, onChange: (value: TaskEditorDraft['planning']) => field('planning', value), projectId: draft.projectId, onProject: (value: string) => field('projectId', value), dueAt: draft.dueAt, onDue: (value: string) => setDraft(current => ({ ...current, dueAt: value, dueEdited: true })), sessions };
+  const setQuadrant = (quadrant?: number) => {
+    setByMatrix(!!quadrant);
+    setDraft(current => ({...current, priority: quadrant ? String(quadrant) : current.priority,
+      planning: {...current.planning, quadrant}}));
+  };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault(); if (saving || !loaded) return;
     const result = validateTaskEditor(draft, getTodayKey(), taskToEdit);
     setErrors(result.errors);
     if (!result.data) {
-      if (result.errors.duration || result.errors.due || result.errors.planning) setExpanded(current => ({ ...current, time: true }));
+      if (result.errors.duration || result.errors.due || result.errors.planning) setExpanded(current => ({ ...current, advanced: true }));
       if (result.errors.reminder) setExpanded(current => ({ ...current, advanced: true }));
-      if (result.errors.priority) setPriorityVisible(true);
+      if (result.errors.priority) setByMatrix(false);
       if (result.errors.title) document.getElementById('task-modal-title-input')?.focus();
       return;
     }
@@ -100,18 +114,35 @@ export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, taskToEdit, defaul
       <form id="task-editor-form" noValidate onSubmit={submit} className="kte-scroll">
         <fieldset disabled={saving || !loaded}>
           <label className="kte-field" htmlFor="task-modal-title-input"><span>عنوان کار *</span><input id="task-modal-title-input" type="text" required value={draft.title} onChange={event => field('title', event.target.value)} aria-invalid={Boolean(errors.title)} aria-describedby={errors.title ? 'task-error-title' : undefined} placeholder="چه کاری می‌خواهی انجام بدهی؟" /></label>{errorText('title')}
-          {nlp?.hasExtractedTokens && <div className="kte-nlp" data-testid="nlp-extraction-preview"><p><Sparkles className="w-4 h-4" /> از متن، {nlp.extractedDateDetected ? 'تاریخ، ' : ''}{nlp.extractedDurationDetected ? 'مدت، ' : ''}{nlp.extractedPriorityDetected ? 'اولویت، ' : ''}{nlp.extractedReminderDetected ? 'یادآور، ' : ''}پیشنهاد شده است؛ پیش از ثبت بررسی کن.</p><button type="button" onClick={applyNlp}>اعمال مقادیر استخراج‌شده</button></div>}
-          <label className="kte-field" htmlFor="task-editor-date"><span>تاریخ انجام (اختیاری؛ پیش‌فرض امروز)</span><input id="task-editor-date" type="date" value={draft.targetDate} onChange={event => field('targetDate', event.target.value)} aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? 'task-error-date' : undefined} /></label>{errorText('date')}
-          <label className="kte-check"><input type="checkbox" checked={priorityVisible} onChange={event => setPriorityVisible(event.target.checked)} /> اولویت مشخص کنم</label>
-          {priorityVisible && <><label className="kte-field" htmlFor="task-editor-priority"><span>شمارهٔ اولویت</span><input id="task-editor-priority" inputMode="numeric" value={draft.priority} onChange={event => field('priority', event.target.value)} aria-invalid={Boolean(errors.priority)} aria-describedby={errors.priority ? 'task-error-priority' : undefined} /></label>{errorText('priority')}</>}
+          {nlp?.hasExtractedTokens && (nlp.extractedDateDetected || nlp.extractedPriorityDetected || nlp.extractedReminderDetected) && <div className="kte-nlp" data-testid="nlp-extraction-preview"><p><Sparkles className="w-4 h-4" /> از متن، {nlp.extractedDateDetected ? 'تاریخ، ' : ''}{nlp.extractedPriorityDetected ? 'اولویت، ' : ''}{nlp.extractedReminderDetected ? 'یادآور، ' : ''}پیشنهاد شده است؛ پیش از ثبت بررسی کن.</p><button type="button" onClick={applyNlp}>اعمال مقادیر استخراج‌شده</button></div>}
+          <div className="kte-field"><label htmlFor="task-editor-date">تاریخ انجام</label>
+            <JalaliDate required id="task-editor-date" value={draft.targetDate || today} onChange={date=>field('targetDate',date)}/>
+          </div>{errorText('date')}
+          <div className="vr-priority">
+            <div className="valorost-work-tabs">
+              <button type="button" aria-pressed={!byMatrix} onClick={()=>setQuadrant()}>اولویت عددی</button>
+              <button type="button" aria-pressed={byMatrix} onClick={()=>setQuadrant(draft.planning.quadrant ?? 1)}>ماتریس</button>
+            </div>
+            {byMatrix ? <select aria-label="اهمیت و فوریت" value={draft.planning.quadrant} onChange={e=>setQuadrant(Number(e.target.value))}>
+              {quadrants.map(({title},i)=><option key={i} value={i+1}>{title}</option>)}
+            </select> : <select id="task-editor-priority" aria-label="شمارهٔ اولویت" value={draft.priority} onChange={e=>field('priority',e.target.value)}>
+              {Array.from({length:20},(_,i)=><option key={i} value={i+1}>اولویت {i+1}</option>)}
+            </select>}
+          </div>{errorText('priority')}
           <ReminderFields task value={draft.planning.reminder} timing={taskReminderTiming(draft.targetDate,draft.dueAt)}
-            onChange={reminder=>setDraft(current=>({...current,planning:{...current.planning,reminder},
-              reminderTime:reminder || current.planning.reminder ? '' : current.reminderTime}))}
+            onChange={reminder=>{if(reminder?.mode==='before')setExpanded(current=>({...current,advanced:true}));setDraft(current=>({...current,planning:{...current.planning,reminder},
+              reminderTime:reminder || current.planning.reminder ? '' : current.reminderTime}));}}
             notice={reminderNotice} canRequest={canRequestReminder} request={requestReminder}/>
           {errorText('nativeReminder')}
-          <details open={expanded.project} onToggle={event => { const open = event.currentTarget.open; setExpanded(current => ({ ...current, project: open })); }}><summary>پروژه و مرحله{draft.projectId ? ' · انتخاب شده' : ''}</summary><TaskPlanningFields {...planningProps} section="project" /></details>
-          <details open={expanded.time} onToggle={event => { const open = event.currentTarget.open; setExpanded(current => ({ ...current, time: open })); }}><summary>زمان‌بندی و تخمین</summary><label className="kte-field" htmlFor="task-editor-duration"><span>مدت کار / تایمر (دقیقه)</span><input id="task-editor-duration" inputMode="numeric" value={draft.duration} onChange={event => { const value = event.target.value; setDraft(current => ({ ...current, duration: value, durationExplicit: true })); }} aria-invalid={Boolean(errors.duration)} aria-describedby="task-duration-hint" /></label><p id="task-duration-hint" className="kte-hint">برای ثبت سریع، تنظیم این بخش لازم نیست. مقدار اولیهٔ تایمر ۴۵ دقیقه است.</p>{errorText('duration')}<TaskPlanningFields {...planningProps} section="time" />{errorText('due')}{errorText('planning')}</details>
-          <details open={expanded.advanced} onToggle={event => { const open = event.currentTarget.open; setExpanded(current => ({ ...current, advanced: open })); }}><summary>جزئیات پیشرفته</summary><label className="kte-field" htmlFor="task-editor-description"><span>توضیحات و جزئیات (اختیاری)</span><textarea id="task-editor-description" rows={3} value={draft.description} onChange={event => field('description', event.target.value)} /></label><label className="kte-field" htmlFor="task-editor-reminder"><span>ساعت یادآور داخل برنامه</span><input id="task-editor-reminder" type="time" value={draft.reminderTime} onChange={event => field('reminderTime', event.target.value)} aria-invalid={Boolean(errors.reminder)} /></label>{errorText('reminder')}<TaskPlanningFields {...planningProps} section="advanced" /></details>
+          <details open={expanded.project} onToggle={event => { const open = event.currentTarget.open; setExpanded(current => ({ ...current, project: open })); }}><summary>پروژه و مرحله{draft.projectId ? ' · انتخاب شده' : ''}</summary><TaskPlanningFields projectId={draft.projectId} planning={draft.planning}
+              onProject={id=>field('projectId',id)} onChange={p=>field('planning',p)} /></details>
+          <details open={expanded.advanced} onToggle={event => { const open = event.currentTarget.open; setExpanded(current => ({ ...current, advanced: open })); }}><summary>توضیحات بیشتر</summary><label className="kte-field" htmlFor="task-editor-description"><span>توضیحات و جزئیات (اختیاری)</span><textarea id="task-editor-description" rows={3} value={draft.description} onChange={event => field('description', event.target.value)} /></label><label className="kte-field" htmlFor="task-editor-reminder"><span>ساعت یادآور داخل برنامه</span><input id="task-editor-reminder" type="time" value={draft.reminderTime} onChange={event => field('reminderTime', event.target.value)} aria-invalid={Boolean(errors.reminder)} /></label>{errorText('reminder')}<label className="kte-field">از اینجا ادامه بده<textarea rows={2} value={draft.planning.resume??''} onChange={e=>field('planning',{...draft.planning,resume:e.target.value})}/></label>
+            {(draft.dueAt || draft.planning.reminder?.mode==='before') && <div className="kte-field">
+              <span>موعد یادآوری</span>
+              <JalaliDate value={draft.dueAt.slice(0,10)} onChange={day=>setDraft(d=>({...d,dueEdited:true,dueAt:day?day+'T'+(d.dueAt.slice(11)||'12:00'):''}))}/>
+              {draft.dueAt && <input type="time" aria-label="ساعت موعد" value={draft.dueAt.slice(11)} onChange={e=>{const time=e.target.value;setDraft(d=>({...d,dueEdited:true,dueAt:d.dueAt.slice(0,11)+time}));}}/>}
+            </div>}
+            {errorText('due')}{errorText('planning')}{errorText('duration')}</details>
         </fieldset>
       </form>
       <footer className="kte-footer">{errorText('save')}<div><button type="button" disabled={saving} onClick={closeEditor}>انصراف</button><button className="kte-save" type="submit" form="task-editor-form" disabled={saving || !loaded}>{saving ? 'در حال ذخیره…' : 'ذخیرهٔ کار'}</button></div></footer>

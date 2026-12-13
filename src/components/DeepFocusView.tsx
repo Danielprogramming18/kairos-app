@@ -97,14 +97,6 @@ export const DeepFocusView: React.FC<DeepFocusViewProps> = ({
             )}
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenNewTaskModal}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 text-token-primary border border-token-subtle hover:opacity-90 transition cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>کار جدید</span>
-          </button>
         </div>
       </div>
 
@@ -151,7 +143,7 @@ export const DeepFocusView: React.FC<DeepFocusViewProps> = ({
             )}
           </div>
 
-          {/* Subtasks inside Priority #1 */}
+          <details className="vr-fold" key={theOneThing.id}><summary>بیشتر</summary>
           <div className="p-4 rounded-xl bg-surface-2/60 border border-token-subtle space-y-3">
             <div className="flex items-center justify-between text-xs font-bold text-token-secondary">
               <span className="flex items-center gap-1.5">
@@ -220,7 +212,7 @@ export const DeepFocusView: React.FC<DeepFocusViewProps> = ({
                 افزودن گام
               </button>
             </form>
-          </div>
+          </div></details>
 
           <div className="pt-1 flex items-center justify-end">
             <button
@@ -249,16 +241,7 @@ export const DeepFocusView: React.FC<DeepFocusViewProps> = ({
 
       {/* Next Priorities Queue (Hidden when Single-Task Mode is ON) */}
       {!singleTaskMode && secondaryTasks.length > 0 && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between px-1">
-            <h3 className="text-xs font-bold text-token-secondary">
-              اولویت‌های بعدی امروز (پس از اتمام اولویت شماره ۱)
-            </h3>
-            <span className="text-[11px] text-token-muted tabular-nums">
-              {toPersianNum(secondaryTasks.length)} کار در نوبت
-            </span>
-          </div>
-
+        <details className="vr-fold"><summary>کارهای بعدی ({secondaryTasks.length})</summary>
           <div className="space-y-2">
             {secondaryTasks.map((task) => (
               <div
@@ -298,16 +281,12 @@ export const DeepFocusView: React.FC<DeepFocusViewProps> = ({
               </div>
             ))}
           </div>
-        </div>
+        </details>
       )}
 
       {/* Completed Today Summary */}
       {completedTodayTasks.length > 0 && (
-        <div className="bg-surface-2/40 p-4 rounded-2xl border border-token-subtle space-y-2">
-          <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4" />
-            <span>کارهای تکمیل‌شدهٔ امروز ({toPersianNum(completedTodayTasks.length)})</span>
-          </div>
+        <details className="vr-fold"><summary>انجام‌شده‌های امروز ({completedTodayTasks.length})</summary>
           <div className="flex flex-wrap gap-2">
             {completedTodayTasks.map((t) => (
               <span
@@ -319,7 +298,7 @@ export const DeepFocusView: React.FC<DeepFocusViewProps> = ({
               </span>
             ))}
           </div>
-        </div>
+        </details>
       )}
     </div>
   );

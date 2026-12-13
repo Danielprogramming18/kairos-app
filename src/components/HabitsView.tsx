@@ -234,7 +234,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-44 pt-6 px-2 border-b border-slate-100 dark:border-slate-800/80">
+          <div className="vr-habit-week grid grid-cols-7 gap-1 sm:gap-4 items-end pt-8 pb-4 border-b border-slate-100 dark:border-slate-800/80">
             {weekDays.map((day) => {
               const dayProgress = computeDailyHabitProgress(habits, day.key, todayKey);
               const doneCount = dayProgress.doneCount;
@@ -245,7 +245,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
               if (percent >= 80) barColor = 'bg-emerald-500 shadow-md shadow-emerald-500/20';
               else if (percent === 0) barColor = 'bg-slate-200 dark:bg-slate-800';
 
-              const heightPercent = eligibleCount > 0 ? Math.max(percent, 8) : 0;
+              const heightPercent = eligibleCount > 0 ? percent ? Math.max(percent, 8) : 0 : 0;
 
               return (
                 <div
@@ -281,7 +281,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
                           : 'text-slate-600 dark:text-slate-300'
                       }`}
                     >
-                      {day.weekdayName}
+                      {day.weekdayFull.slice(0,1)}
                     </span>
                     <span className="block text-[10px] text-slate-400">
                       {day.dayNumber} {day.monthName}
@@ -292,11 +292,11 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
             })}
           </div>
 
-          <div className="flex items-center justify-between pt-4 text-xs text-slate-400">
+          <div className="vr-habit-key">
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" />
-                تکمیل عالی (+۸۰٪)
+                از 80٪ به بالا
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-sm bg-indigo-500 inline-block" />

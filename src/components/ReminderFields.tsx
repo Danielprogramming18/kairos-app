@@ -1,3 +1,4 @@
+import {JalaliDate} from './JalaliDate';
 import React, {useId} from 'react';
 import {formatReminderTime, reminderProblem, resolveReminder, type ReminderRule, type ReminderTiming} from '../domain/reminders';
 
@@ -21,7 +22,7 @@ export function ReminderFields({value,onChange,timing,notice,canRequest,request,
       <option value="">خاموش</option>
       <option value="before">{task ? 'سر موعد یا چند دقیقه قبل' : 'سر ساعت رویداد یا چند دقیقه قبل'}</option>
       {!task && <option value="day">ساعت دلخواه در همان روز یا روزهای قبل</option>}
-      {!timing.repeat && <option value="custom">تاریخ و ساعت دلخواه (میلادی)</option>}
+      {!timing.repeat && <option value="custom">تاریخ و ساعت دلخواه</option>}
     </select></div>
     {value?.mode==='before' && <label className={mainClass}>فاصله تا موعد (دقیقه، صفر یعنی سر موعد)
       <input type="number" min="0" max="525600" value={value.minutes<0?'':value.minutes} onChange={e=>onChange({...value,minutes:e.target.value===''?-1:Number(e.target.value)})}/>
@@ -29,8 +30,8 @@ export function ReminderFields({value,onChange,timing,notice,canRequest,request,
     {value?.mode==='day' && <label className={mainClass}>چند روز قبل؟ (صفر یعنی همان روز)
       <input type="number" min="0" max="365" value={value.days<0?'':value.days} onChange={e=>onChange({...value,days:e.target.value===''?-1:Number(e.target.value)})}/>
     </label>}
-    {value?.mode==='custom' && <label className={mainClass}>تاریخ یادآوری (میلادی)
-      <input type="date" value={value.date} onChange={e=>onChange({...value,date:e.target.value})}/>
+    {value?.mode==='custom' && <label className={mainClass}>تاریخ یادآوری
+      <JalaliDate value={value.date} onChange={day=>onChange({...value,date:day})}/>
     </label>}
     {value && value.mode!=='before' && <label className={mainClass}>ساعت یادآوری
       <input type="time" value={value.time} onChange={e=>onChange({...value,time:e.target.value})}/>

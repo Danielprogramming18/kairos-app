@@ -98,6 +98,7 @@ export function useModalFocusTrap<T extends HTMLElement = HTMLDivElement>(
     const rafId = window.requestAnimationFrame(focusInitialElement);
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();

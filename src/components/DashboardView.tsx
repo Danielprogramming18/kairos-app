@@ -1,3 +1,4 @@
+import {JalaliDate} from './JalaliDate';
 import { HabitIcon } from './HabitIcon';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
@@ -195,13 +196,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <Calendar className="w-3 h-3" />
                     <span>تاریخ</span>
                   </label>
-                  <input
-                    type="date"
-                    aria-label="ویرایش تاریخ پیشنهادی"
-                    value={overrideDate}
-                    onChange={(e) => e.target.value && setOverrideDate(e.target.value)}
-                    className="w-full px-2 py-1.5 rounded-lg bg-surface-1 border border-token-subtle text-xs text-token-primary tabular-nums"
-                  />
+                  <JalaliDate required label="ویرایش تاریخ پیشنهادی" value={overrideDate} onChange={setOverrideDate}/>
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-[10px] text-token-muted mb-0.5 flex items-center gap-1">

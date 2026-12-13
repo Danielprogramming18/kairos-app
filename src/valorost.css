@@ -371,3 +371,109 @@ body:has(.vr-picker[open]) {overflow:hidden}
  border-radius:24px;background:var(--accent-primary);color:var(--bg-app);font-size:14px;
  font-weight:700;box-shadow:0 6px 24px #1113;cursor:pointer
 }
+
+/* Edge-to-edge backgrounds and protected controls */
+:root {--bg-app:#f3f1ef;--bg-surface-1:rgba(255,255,255,.82);--bg-surface-2:#f6f4f8;--accent-primary:#6844ac}
+.dark {--bg-app:#151e30;--bg-surface-1:rgba(37,47,68,.93);--bg-surface-2:#192339;--accent-primary:#c5abfc}
+html,body,#root,.valorost-app {min-height:100dvh}
+html {background:var(--bg-app)}
+.valorost-app {padding-inline:env(safe-area-inset-right,0px) env(safe-area-inset-left,0px)}
+.valorost-app .valorost-header {padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.valorost-app :is(h3,h4,p,summary) {overflow-wrap:anywhere}
+.valorost-app .kte-backdrop {padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+@media(max-width:1023px) {
+ .valorost-app {padding-bottom:calc(106px + env(safe-area-inset-bottom))}
+ .valorost-app[data-page=dashboard] .valorost-mobile-nav {inset-inline:max(7px,env(safe-area-inset-left),env(safe-area-inset-right));grid-template-columns:1fr 46px 1fr}
+ .valorost-app[data-page=dashboard] .vr-mobile-item {font-size:clamp(10px,2.7vw,12px);padding-inline:0}
+ .valorost-app[data-page=dashboard] .vr-mobile-item[aria-current] svg {padding-inline:6px}
+}
+.vr-between,.vr-year,.vr-more,.vr-date,.vr-mini footer,.kp .kp-link,.kp .vr-child,.vr-check {
+ display:flex;align-items:center;gap:10px
+}
+.vr-between,.vr-mini footer {justify-content:space-between;flex-wrap:wrap}
+.vr-between {margin-block:8px 14px}
+.vr-icon,.vr-year button,.vr-month>.vr-between button,.kp .vr-icon {
+ display:grid;place-items:center;width:42px;height:42px;padding:0;border:none;color:var(--accent-primary);border-radius:50%
+}
+.vr-icon,.kp .vr-icon {background:var(--accent-subtle)}
+.vr-more,.kp .kp-link {background:none;border:none;padding:6px;min-height:42px;color:var(--accent-primary);font-size:13px;font-weight:650}
+.vr-task-tools button {min-width:40px;min-height:40px;display:grid;place-items:center}
+.vr-task-tools>button:first-child {display:flex;justify-content:center}
+.vr-priority {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0}
+.vr-priority select {min-width:110px;flex:1;background:var(--bg-surface-2);border:1px solid var(--border-subtle);border-radius:12px;padding:10px;font-size:14px}
+.valorost-app .valorost-work-tabs {gap:3px;border-radius:16px;padding:3px;background:var(--bg-surface-2);width:fit-content;max-width:100%}
+.valorost-app .valorost-work-tabs button {padding:8px 14px;border:0;border-radius:13px;min-height:38px;background:none;color:var(--text-secondary);font-size:13px;font-weight:650}
+.valorost-app .valorost-work-tabs button[aria-pressed=true] {color:var(--accent-primary);background:var(--bg-surface-1-solid);box-shadow:0 2px 6px #2410381a}
+.kp .valorost-work-tabs {margin:auto}
+.kp .vr-project-menu svg,.kp .kp-link svg,.kp .vr-icon svg,.kp .vr-child svg,.kp .vr-date svg {width:18px;flex:none}
+.kp .vr-project-menu .vr-options button {justify-content:flex-start;gap:14px;background:transparent;border:0}
+.kp .vr-project-menu button[type=submit] {width:100%;margin-top:12px;color:var(--bg-app);background:var(--accent-primary)}
+.kp .vr-project-menu input {margin:0}
+.kp .vr-project-menu header button {padding:0}
+.valorost-app[data-page=projects] .kp>h2,.valorost-app .vr-menu-title {display:none}
+.valorost-app[data-page=projects] main>.kp {max-width:880px;margin:auto}
+.vr-fold,.vr-month,.vr-stats {
+ border-radius:18px;border:1px solid var(--border-glass);background:var(--bg-surface-1);
+ padding:0 16px;box-shadow:var(--shadow-card);margin-block:10px;overflow-wrap:anywhere
+}
+.vr-fold>summary {display:flex;align-items:center;gap:10px;cursor:pointer;min-height:54px;font-size:14px;font-weight:700}
+.vr-fold>summary::after {content:"";width:8px;height:8px;border:solid var(--text-secondary);border-width:0 0 1.5px 1.5px;transform:rotate(-45deg);margin-inline-start:auto}
+.vr-fold[open]>summary::after {transform:rotate(135deg)}
+.vr-fold>summary span,.vr-check small {color:var(--text-secondary);font-size:12px}
+.vr-fold[open] {padding-bottom:12px}
+.vr-fold>p {font-size:14px;line-height:2;color:var(--text-secondary)}
+.vr-check,.kp .vr-child {min-height:52px;font-size:14px}
+.vr-check,.kp button.vr-child {border-top:1px solid var(--border-subtle)}
+.vr-check input[type=checkbox] {width:20px;height:20px;accent-color:var(--accent-primary);flex-shrink:0;cursor:pointer}
+.vr-check input:checked+* {text-decoration:line-through;color:var(--text-secondary)}
+.kp .vr-child,.kp .vr-check button {background:none;border-radius:0;text-align:right;padding:8px 0;overflow-wrap:anywhere;width:100%;border:0}
+.vr-check small {display:block}
+.vr-check>span,.vr-child span {flex:1}
+.vr-child bdi {color:var(--accent-primary)}
+.vr-lit {transition:stroke-dashoffset .55s ease,opacity .28s}
+@media(prefers-reduced-motion:reduce){.vr-lit {transition:none}}
+.vr-calendar,.vr-analytics {max-width:980px;margin:auto}
+.vr-analytics {max-width:700px}
+.vr-month {padding:12px;margin:0}
+.vr-month .vr-fold {background:none;box-shadow:none;padding-inline:0;border:none;margin-bottom:0}
+.vr-month>.vr-between,.vr-year {margin:0;gap:2px}
+.vr-year button {width:34px}
+.vr-mini {width:min(380px,calc(100vw - 20px))}
+.vr-mini header {gap:0;white-space:nowrap;justify-content:space-between}
+.vr-mini header button,.vr-mini footer button {background:none;min-height:40px;width:36px;color:var(--accent-primary)}
+.vr-mini footer button {width:auto;padding:8px}
+.vr-mini svg {width:18px}
+.vr-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;padding:10px 0;font-size:14px}
+.vr-days>span {padding-block:6px;color:var(--text-muted);font-size:12px}
+.vr-days button {min-height:42px;position:relative;border-radius:13px;font-variant-numeric:tabular-nums}
+.vr-days button:is(:hover,[aria-current=date]) {background:var(--accent-subtle);color:var(--accent-primary)}
+.vr-days button[aria-pressed=true] {background:var(--accent-primary);color:var(--bg-app);font-weight:750}
+.vr-days i {position:absolute;bottom:4px;left:calc(50% - 2px);border-radius:50%;width:5px;height:5px;background:#11b497}
+.vr-days .pending {background:#ed944e}
+.vr-mini footer {border-top:1px solid var(--border-subtle);font-size:14px}
+.vr-mini footer button:last-child {margin-inline-start:auto}
+.vr-habit-key,.vr-habit-key>div {display:flex;gap:12px 20px;flex-wrap:wrap;color:var(--text-secondary);font-size:12px}
+.vr-habit-key {padding-top:18px;justify-content:space-between}
+.vr-habit-week>div {min-width:0}
+.vr-habit-week>div:first-child>div:first-child {right:0}
+.vr-habit-week>div:last-child>div:first-child {left:0}
+.vr-stats {display:grid;grid-template-columns:repeat(3,1fr);padding:16px 4px;text-align:center;font-size:12px;color:var(--text-secondary)}
+.vr-stats b {display:block;color:var(--text-primary);font-size:22px}
+.vr-stats>div+div {border-inline-start:1px solid var(--border-subtle)}
+@media(max-width:420px) {
+ .vr-metrics button,.valorost-app .valorost-work-tabs button {padding-inline:10px;font-size:12px}
+ .vr-report,.vr-journey {padding:12px}
+ .vr-year button {width:30px}
+ .vr-elevation {font-size:11px;gap:1px}
+ .vr-habit-week span {font-size:10px}
+}
+
+.vr-scope {background:var(--bg-surface-2);border:1px solid var(--border-subtle);font-size:13px;border-radius:12px;padding:10px 12px}
+.valorost-app[data-page=workspace] main .space-y-3>div:has(.vr-more) {opacity:1}
+.vr-project-sections .vr-check button {min-width:0}
+.vr-mini header strong {font-size:14px}
+@media(max-width:360px) {
+ .vr-mini>div {padding:8px}
+ .vr-month {padding:8px}
+ .vr-calendar .valorost-work-tabs button {padding-inline:7px}
+}

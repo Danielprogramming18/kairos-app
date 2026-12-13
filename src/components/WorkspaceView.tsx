@@ -1,4 +1,4 @@
-import { PriorityMatrix } from './PriorityMatrix';
+import { PriorityMatrix, quadrants } from './PriorityMatrix';
 import React, { useEffect, useState } from 'react';
 import {
   CheckSquare,
@@ -32,7 +32,8 @@ interface WorkspaceViewProps {
   onToggleTask: (id: string) => void;
   onDeleteTask: (id: string) => void;
   onEditTask: (task: Task) => void;
-  onOpenNewTaskModal: (defaultDateKey?: string) => void;
+  addRef: React.Ref<() => void>;
+  onOpenNewTaskModal: (defaultDateKey?: string, quadrant?:number) => void;
   onStartFocusOnTask: (taskId: string, taskTitle: string, duration: number) => void;
   onToggleSubtask: (taskId: string, subtaskId: string) => void;
   onAddSubtask: (taskId: string, title: string) => void;
@@ -47,7 +48,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   onToggleTask,
   onDeleteTask,
   onEditTask,
-  onOpenNewTaskModal,
+  addRef, onOpenNewTaskModal,
   onStartFocusOnTask,
   onToggleSubtask,
   onAddSubtask,
@@ -75,6 +76,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [filter, setFilter] = useState<
     'all' | 'today' | 'overdue' | 'tomorrow' | 'custom' | 'completed'
   >(() => computeFilterForDate(effectiveContextDate));
+  const [scope,setScope] = useState<'all'|'projects'|'personal'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [subtaskInputs, setSubtaskInputs] = useState<Record<string, string>>({});
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
@@ -99,8 +101,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
       ? effectiveContextDate
       : effectiveContextDate || todayKey;
 
+  React.useImperativeHandle(addRef,()=>()=>onOpenNewTaskModal(activeContextDateForNewTask));
   const filteredTasks = tasks
     .filter((t) => {
+      if (scope==='personal' && t.projectId || scope==='projects' && !t.projectId) return false;
       if (filter === 'today') return t.targetDate === todayKey;
       if (filter === 'overdue') return !t.completed && t.targetDate < todayKey;
       if (filter === 'tomorrow') return t.targetDate === tomorrowKey;
@@ -165,7 +169,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   return (
     <div className="max-w-4xl mx-auto space-y-5">
       <div className="valorost-work-tabs"><button aria-pressed={!showPriorities} onClick={()=>setShowPriorities(false)}>فهرست کارها</button><button aria-pressed={showPriorities} onClick={()=>setShowPriorities(true)}>ماتریس اولویت‌ها</button></div>
-      {showPriorities && <PriorityMatrix tasks={tasks} onEdit={onEditTask}/>}
+      {showPriorities ? <PriorityMatrix tasks={tasks} onEdit={onEditTask} onAdd={q=>onOpenNewTaskModal(activeContextDateForNewTask,q)}/> : <>
       {/* Header & Progress Bar */}
       <div className="bg-surface-1 p-5 sm:p-6 rounded-2xl border border-token-subtle shadow-2xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -177,21 +181,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               <CheckSquare className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
               <span>{currentHeadingLabel}</span>
             </h2>
-            <p className="text-xs text-token-secondary mt-1">
-              مدیریت کارها بر پایهٔ اولویت، تاریخ انجام و زمان تخمینی
-            </p>
           </div>
-
-          <button
-            type="button"
-            onClick={() => onOpenNewTaskModal(activeContextDateForNewTask)}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs transition cursor-pointer shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>کار جدید</span>
-          </button>
         </div>
-
         {/* Active Calendar Date Context Banner */}
         {effectiveContextDate && (
           <div
@@ -234,8 +225,11 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         </div>
 
         {/* Search & Filters */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
-          <div className="relative flex-1">
+        <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 pt-1">
+          {tasks.some(t=>t.projectId) && <select className="vr-scope" aria-label="نوع فهرست" value={scope} onChange={e=>setScope(e.target.value as typeof scope)}>
+            <option value="all">همهٔ کارها</option><option value="personal">مستقل</option><option value="projects">کارهای پروژه‌ها</option>
+          </select>}
+          <div className="relative flex-1 min-w-0">
             <Search className="w-4 h-4 text-token-muted absolute right-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -290,17 +284,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             <p className="text-sm font-bold text-token-primary">
               کاری در این بخش وجود ندارد
             </p>
-            <p className="text-xs text-token-secondary">
-              برای شروع برنامه‌ریزی، دکمهٔ «کار جدید» را بزنید.
-            </p>
-            <button
-              type="button"
-              onClick={() => onOpenNewTaskModal(activeContextDateForNewTask)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>افزودن کار برای این بخش</span>
-            </button>
           </div>
         ) : (
           filteredTasks.slice(0, visibleCount).map((task, idx) => {
@@ -341,6 +324,23 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     </button>
 
                     <div className="flex-1 min-w-0 space-y-1.5">
+                      <h4
+                        className={`text-sm sm:text-base font-bold leading-snug ${
+                          task.completed
+                            ? 'line-through text-token-muted'
+                            : 'text-token-primary'
+                        }`}
+                      >
+                        {task.title}
+                      </h4>
+
+                      <small className="text-token-secondary">{task.planning?.quadrant ? quadrants[task.planning.quadrant-1].title : 'اولویت '+task.priority}{isOverdue?' · عقب‌افتاده':isToday?' · امروز':isTomorrow?' · فردا':''}</small>
+                    </div>
+                  </div>
+                  <button type="button" className="vr-more" aria-expanded={isExpanded} aria-label={'بیشتر · '+task.title} onClick={()=>setExpandedTaskId(isExpanded?null:task.id)}>بیشتر</button>
+                </div>
+                {isExpanded && (
+                  <div className="mt-3 pt-3 border-t border-token-subtle space-y-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {/* Priority Badge */}
                         <span
@@ -395,26 +395,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         )}
                       </div>
 
-                      <h4
-                        className={`text-sm sm:text-base font-bold leading-snug ${
-                          task.completed
-                            ? 'line-through text-token-muted'
-                            : 'text-token-primary'
-                        }`}
-                      >
-                        {task.title}
-                      </h4>
-
                       {task.description && (
                         <p className="text-xs text-token-secondary leading-relaxed">
                           {task.description}
                         </p>
                       )}
-                    </div>
-                  </div>
-
                   {/* Action Buttons */}
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="vr-task-tools flex flex-wrap items-center gap-1">
                     {!task.completed && (
                       <button
                         type="button"
@@ -454,20 +441,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => setExpandedTaskId(isExpanded ? null : task.id)}
-                      title="مدیریت زیرکارها (چک‌لیست)"
-                      aria-label="مدیریت زیرکارها"
-                      className={`p-1.5 rounded-lg transition cursor-pointer ${
-                        isExpanded
-                          ? 'bg-indigo-600 text-white'
-                          : 'hover:bg-surface-2 text-token-muted'
-                      }`}
-                    >
-                      <ListChecks className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      type="button"
                       onClick={() => onEditTask(task)}
                       title="ویرایش"
                       aria-label={`ویرایش کار ${task.title}`}
@@ -485,13 +458,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-                </div>
-
-                {/* Expandable Subtasks Checklist */}
-                {isExpanded && (
-                  <div className="mt-4 pt-3 border-t border-token-subtle space-y-2.5">
                     <div className="text-xs font-bold text-token-secondary flex items-center justify-between">
-                      <span>گام‌های اجرایی کوچک (Subtasks):</span>
+                      <span>گام‌ها</span>
                       <span className="text-[11px] text-indigo-600 dark:text-indigo-400 tabular-nums">
                         {toPersianNum(doneSubtasks)} از {toPersianNum(subtasks.length)} تکمیل شده
                       </span>
@@ -567,6 +535,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           </div>
         )}
       </div>
+    </>}
     </div>
   );
 };

@@ -2,6 +2,7 @@ import type { Task } from '../types';
 import {validateReminder, type ReminderRule, type EventKind, type RepeatFrequency} from './reminders';
 export interface TaskPlanning {
   reminder?: ReminderRule;
+  quadrant?: number;
   stageId?: string;
   resume?: string;
   templateId?: string;
@@ -188,6 +189,7 @@ function collection(v: unknown, name: string): any[] {
 }
 export function validateTaskPlanning(value: unknown): TaskPlanning {
   requireValid(obj(value), 'اطلاعات تکمیلی کار نامعتبر است.');
+  if (value.quadrant !== undefined) requireValid(number(value.quadrant) && [1,2,3,4].includes(value.quadrant), 'اولویت ماتریس نامعتبر است.');
   if (value.reminder !== undefined) validateReminder(value.reminder);
   requireValid(value.durationSource === undefined || ['history','timer'].includes(value.durationSource), 'منشأ مدت کار نامعتبر است.');
   for (const k of ['stageId', 'resume', 'templateId', 'templateItemId', 'workType', 'unitName', 'timerCoverageFingerprint']) if (value[k] !== undefined) requireValid(str(value[k]), `فیلد ${k} نامعتبر است.`);

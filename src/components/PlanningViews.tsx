@@ -1,3 +1,4 @@
+import {JalaliDate} from './JalaliDate';
 import React,{useEffect,useRef,useState} from 'react';
 import {usePlanning} from '../app/PlanningContext';
 import {createEntityId} from '../domain/models';
@@ -51,13 +52,13 @@ export function EventsView({openId,onOpenHandled,reminders}: {
     })) {setDraft(blankEvent());setError('');}
   };
   return <PlanningShell title="رویدادها و امتحان‌ها">
-    <p>تاریخ ورودی میلادی است و در فهرست شمسی نمایش داده می‌شود.</p>
+
     <form ref={form} tabIndex={-1} className="kp-card" onSubmit={save}>
       <div className="kp-grid">
         <Field label="عنوان رویداد"><input required value={draft.title} onChange={e=>update({title:e.target.value})}/></Field>
         <Field label="نوع رویداد"><select value={draft.kind??'event'} onChange={e=>update({kind:e.target.value as EventKind})}>
           {Object.entries(eventNames).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></Field>
-        <Field label="تاریخ"><input required type="date" value={draft.date} onChange={e=>update({date:e.target.value})}/></Field>
+        <Field label="تاریخ"><JalaliDate required value={draft.date} onChange={day=>update({date:day})}/></Field>
         <Field label="ساعت اختیاری"><input type="time" value={draft.time??''} onChange={e=>update({time:e.target.value})}/></Field>
         <Field label="پروژهٔ مرتبط"><select value={draft.projectId??''} onChange={e=>update({projectId:e.target.value||undefined})}>
           <option value="">بدون پروژه</option>{state.projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></Field>
@@ -198,7 +199,7 @@ export function TrackingView() {
     {metric && <><button onClick={() => {
         setDraft(structuredClone(metric));
         setEditorOpen(true);
-      }}>ویرایش مشخصات شاخص</button><form className="kp-card" onSubmit={record}><div className="kp-grid"><Field label={`مقدار (${metric.unit})`}><input required inputMode="decimal" value={value} onChange={e => setValue(e.target.value)} /></Field><Field label="تاریخ میلادی"><input required type="date" value={date} onChange={e => setDate(e.target.value)} /></Field><Field label="یادداشت اختیاری"><input value={note} onChange={e => setNote(e.target.value)} /></Field></div><button>{entryId ? 'ذخیرهٔ ویرایش' : 'ثبت مقدار'}</button>{error && <p role="alert">{error}</p>}</form><div className="kp-grid"><Field label="از تاریخ"><input type="date" value={from} onChange={e => setFrom(e.target.value)} /></Field><Field label="تا تاریخ"><input type="date" value={to} onChange={e => setTo(e.target.value)} /></Field></div><p>{metric.aggregate === 'sum' ? 'جمع' : metric.aggregate === 'mean' ? 'میانگین' : 'آخرین مقدار'}: {metricSummary(metric, from, to || '9999-12-31')?.toLocaleString('fa-IR') ?? 'داده‌ای ثبت نشده'} {metric.unit}</p>
+      }}>ویرایش مشخصات شاخص</button><form className="kp-card" onSubmit={record}><div className="kp-grid"><Field label={`مقدار (${metric.unit})`}><input required inputMode="decimal" value={value} onChange={e => setValue(e.target.value)} /></Field><Field label="تاریخ"><JalaliDate required value={date} onChange={day=>setDate(day)}/></Field><Field label="یادداشت اختیاری"><input value={note} onChange={e => setNote(e.target.value)} /></Field></div><button>{entryId ? 'ذخیرهٔ ویرایش' : 'ثبت مقدار'}</button>{error && <p role="alert">{error}</p>}</form><div className="kp-grid"><Field label="از تاریخ"><JalaliDate value={from} onChange={day=>setFrom(day)}/></Field><Field label="تا تاریخ"><JalaliDate value={to} onChange={day=>setTo(day)}/></Field></div><p>{metric.aggregate === 'sum' ? 'جمع' : metric.aggregate === 'mean' ? 'میانگین' : 'آخرین مقدار'}: {metricSummary(metric, from, to || '9999-12-31')?.toLocaleString('fa-IR') ?? 'داده‌ای ثبت نشده'} {metric.unit}</p>
       {rows.length > 0 && <figure className="kp-card"><svg viewBox="0 0 600 200" role="img" aria-label={`نمودار مقادیر ${metric.title}؛ جزئیات در جدول زیر`}><line x1="35" y1="165" x2="580" y2="165" stroke="currentColor" opacity=".4" />{rows.map((r, i) => <circle key={r.id} cx={end === start ? 300 : 35 + (stamps[i] - start) / (end - start) * 545} cy={max === min ? 90 : 155 - (r.value - min) / (max - min) * 125} r="5" fill="var(--accent-primary, #6366f1)"><title>{formatDate(r.date)}: {r.value} {metric.unit}</title></circle>)}</svg><figcaption>هر نقطه یک ثبت است؛ فاصلهٔ افقی متناسب با تاریخ است. روز بدون داده صفر حساب نمی‌شود.</figcaption></figure>}
       <div className="kp-table"><table><thead><tr><th>تاریخ</th><th>مقدار</th><th>یادداشت</th><th>عملیات</th></tr></thead><tbody>{rows.map(r => <tr key={r.id}><td>{formatDate(r.date)}</td><td>{r.value} {metric.unit}</td><td>{r.note}</td><td><button onClick={() => {
                   setEntryId(r.id);

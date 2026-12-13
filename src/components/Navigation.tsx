@@ -30,7 +30,11 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
   const desktop = normalizeMenuLayout(state.layout.desktop, 'desktop');
   const mobile = normalizeMenuLayout(state.layout.mobile, 'mobile');
   const desktopMain = orderedMain(desktop).filter(isVisibleFeature);
-  const mobileMain = orderedMain(mobile).filter(isVisibleFeature);
+  const shortcuts = orderedMain(mobile).filter(isVisibleFeature);
+  // Fill the two extra home slots without reordering pinned items or exposing hidden features.
+  const mobileMain = activeTab === 'dashboard'
+    ? [...new Set([...shortcuts, ...mobile.order.filter(id => isVisibleFeature(id) && !mobile.hidden.includes(id)) as FeatureId[]])].slice(0,5)
+    : shortcuts;
   const splitIndex = Math.ceil(mobileMain.length / 2);
   const active = activeTab === 'deep_focus' ? 'pomodoro' : activeTab === 'ideas' ? 'useful_info' : activeTab;
   const badge = (id: FeatureId) => id === 'workspace' ? pendingTasksCount : id === 'useful_info' ? ideasCount + usefulInfoCount : 0;

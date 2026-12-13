@@ -33,6 +33,7 @@ const fs=require('node:fs');
   }
   await page.goto(base+'#/projects');await page.locator('.kp').waitFor();
   assert.equal(await page.locator('#project-templates').count(),0);
+  await checkPlanningFlow(page,base);
   await page.goto(base+'#/customize');await page.locator('.km-menu-row').first().waitFor();
   await page.locator('.km-menu-row summary').first().click();
   await page.locator('.km-menu-row[open] select').selectOption('more');
@@ -54,3 +55,74 @@ const fs=require('node:fs');
   console.log('PASS menu search/navigation, retired routes, templates removal, customization save, habit icon save/reload, responsive touch targets, both themes');
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
+
+async function checkPlanningFlow(page,base) {
+ const nav=page.locator('.valorost-mobile-nav');
+ const add=()=>nav.locator('.valorost-nav-add').click();
+ const button=name=>page.getByRole('button',{name,exact:true});
+ const title=page.locator('#task-modal-title-input');
+ const save=async name=>{
+   await title.fill(name);
+   await button('ذخیرهٔ کار').click();
+   await title.waitFor({state:'hidden'});
+ };
+ const percent=async value=>{
+   await page.locator('.vr-elevation strong').filter({hasText:new RegExp('^'+value+'%$')}).waitFor();
+   assert.equal(Number(await page.locator('.vr-lit').getAttribute('stroke-dashoffset')),1-value/100);
+ };
+ await page.goto(base+'#/today');
+ await page.locator('.valorost-home').waitFor();
+ assert.deepEqual(await nav.locator('.valorost-nav-side').evaluateAll(sides=>sides.map(s=>s.children.length)),[3,3]);
+ await page.goto(base+'#/projects');
+ await page.locator('.vr-journey').waitFor();
+ await add();
+ await button('پروژهٔ جدید').click();
+ await page.getByLabel('نام پروژه',{exact:true}).fill('مسیر یادگیری');
+ await button('ساخت پروژه').click();
+ await page.locator('.vr-journey h3').filter({hasText:'مسیر یادگیری'}).waitFor();
+ for(const task of ['مقدمه','تمرین']){
+   await add();
+   await button('کار در همین پروژه').click();
+   if(task==='مقدمه'){
+     await page.locator('#task-editor-date').click();
+     const mini=page.locator('dialog.vr-mini');
+     await mini.getByLabel('ماه بعد',{exact:true}).click();
+     await mini.getByRole('button',{name:'امروز',exact:true}).click();
+     await button('ماتریس').click();
+     await page.getByLabel('اهمیت و فوریت').selectOption('2');
+   }
+   await save(task);
+   await page.getByLabel('انجام '+task,{exact:true}).waitFor();
+ }
+ await percent(0);
+ await page.getByLabel('انجام تمرین',{exact:true}).click();
+ await percent(50);
+ await page.getByLabel('انجام مقدمه',{exact:true}).click();
+ await percent(100);
+ await page.getByLabel('انجام مقدمه',{exact:true}).click();
+ await percent(50);
+ await add();
+ await button('افزودن زیرپروژه').click();
+ await page.getByLabel('نام زیرپروژه',{exact:true}).fill('درس دوم');
+ await button('ساخت زیرپروژه').click();
+ await page.locator('.vr-journey h3').filter({hasText:'درس دوم'}).waitFor();
+ await page.goto(base+'#/tasks?view=priorities');
+ await page.locator('.quadrant-1').click();
+ await page.locator('.valorost-matrix-list').getByText('مقدمه').waitFor();
+ await button('افزودن کار در ماتریس').click();
+ await title.waitFor();
+ await page.waitForSelector('select[aria-label="اهمیت و فوریت"]');
+ assert.equal(await page.getByLabel('اهمیت و فوریت').inputValue(),'2');
+ await button('بستن پنجره').click();
+ await page.goto(base+'#/calendar');
+ await page.locator('.vr-calendar').waitFor();
+ for(const width of [320,390,428,1280]){
+   await page.setViewportSize({width,height:844});
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ }
+ await page.goto(base+'#/insights');
+ await page.locator('.vr-analytics summary').click();
+ await page.locator('.vr-analytics .vr-more').waitFor();
+ await page.setViewportSize({width:390,height:844});
+ console.log('PASS home layout, Jalali date picker, project tasks, reversible 0/50/100% trail, subproject, explicit matrix choice, calendar and weekly report');
+}

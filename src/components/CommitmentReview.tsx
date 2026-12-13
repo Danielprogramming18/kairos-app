@@ -1,3 +1,4 @@
+import {JalaliDate} from './JalaliDate';
 import React, {useEffect, useRef, useState} from 'react';
 import type {Task, FocusSession} from '../types';
 import {createEntityId} from '../domain/models';
@@ -124,7 +125,7 @@ export function CommitmentReview({tasks,sessions,timerMinutes,onReload}:{
       <Field label="مدت دستی (دقیقه)"><input type="number" min="1" max="100000" value={draft.minutes} onChange={e=>updateDraft({minutes:e.target.value})}/></Field>
       <Field label="نوع کار برای یافتن سابقهٔ مشابه"><input value={draft.workType} onChange={e=>updateDraft({workType:e.target.value})}/></Field>
       <p>با خالی گذاشتن مدت، سابقهٔ همین نوع کار بررسی می‌شود. پیش‌فرض فعلی تایمر {timerMinutes} دقیقه است.</p>
-      <Field label="موعد کار فرضی"><input type="datetime-local" value={draft.due} onChange={e=>updateDraft({due:e.target.value})}/></Field>
+      <Field label="موعد کار فرضی"><JalaliDate value={draft.due.slice(0,10)} onChange={day=>updateDraft({due:day?day+"T"+(draft.due.slice(11)||"12:00"):""})}/></Field><Field label="ساعت موعد"><input type="time" disabled={!draft.due} value={draft.due.slice(11)} onChange={e=>updateDraft({due:draft.due.slice(0,11)+e.target.value})}/></Field>
       <Field label="پروژهٔ کار فرضی"><select value={draft.projectId} onChange={e=>updateDraft({projectId:e.target.value})}><option value="">بدون پروژه</option>{state.projects.filter(p=>!p.archived).map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></Field>
       <label><input type="checkbox" checked={draft.splittable} onChange={e=>updateDraft({splittable:e.target.checked})}/> قابل تقسیم به چند جلسه (حداقل هر بخش ۱۵ دقیقه)</label>
     </> : <>

@@ -85,7 +85,7 @@ export function CustomizeView({ onNavigate }: FeatureViewProps) {
   const { layout, message, setMessage, perform, replacementDialog } = useMenuActions(mode);
   const [query, setQuery] = useState('');
   const [dragged, setDragged] = useState<FeatureId | null>(null);
-  const [clearFeedback, setClearFeedback] = useState(false);
+
   const canDrag = mode === 'desktop' && (typeof matchMedia === 'undefined' || matchMedia('(pointer:fine)').matches);
   const reorder = async (id: FeatureId, direction: -1 | 1) => {
     const next = reorderFeature(state.layout[mode], mode, id, direction);
@@ -121,6 +121,5 @@ export function CustomizeView({ onNavigate }: FeatureViewProps) {
     })}
     <div className="kp-actions"><button type="button" onClick={async () => { if (await change(draft => { draft.layout[mode] = defaultMenuLayout(mode); })) setMessage('چیدمان پیش‌فرض این دستگاه بازگردانده شد. داده‌های برنامه حفظ شدند.'); }}>بازگرداندن چیدمان پیش‌فرض {mode === 'mobile' ? 'موبایل' : 'دسکتاپ'}</button></div>
     <p role="status">{message}</p>{replacementDialog}
-    <details className="kp-card"><summary>بازخورد کمک‌یار</summary><p>بازخوردها فقط روی همین دستگاه و در پشتیبان نگهداری می‌شوند.</p><p>{state.feedback.filter(item => item.answer === 'helped').length} پاسخ «کمک کرد» از {state.feedback.filter(item => item.answer !== 'untried').length} بازخورد معتبر</p><button type="button" onClick={() => setClearFeedback(true)}>پاک‌کردن سابقهٔ شخصی‌سازی کمک‌یار</button>{clearFeedback && <div className="kp-actions"><span>سابقهٔ بازخورد کمک‌یار پاک شود؟</span><button type="button" onClick={async () => { if (await change(draft => { draft.feedback = []; })) setClearFeedback(false); }}>تأیید پاک‌کردن سابقهٔ کمک‌یار</button><button type="button" onClick={() => setClearFeedback(false)}>انصراف</button></div>}</details>
   </PlanningShell>;
 }

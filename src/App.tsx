@@ -20,7 +20,7 @@ import { CalendarView } from './components/CalendarView';
 import { HabitsView } from './components/HabitsView';
 import { WorkspaceView } from './components/WorkspaceView';
 import { UsefulInfoView } from './components/UsefulInfoView';
-import { AIAssistantView } from './components/AIAssistantView';
+
 import { FocusTimerView } from './components/FocusTimerView';
 import { AnalyticsView } from './components/AnalyticsView';
 import { BackupAndSyncView, DeletedTrashItem } from './components/BackupAndSyncView';
@@ -119,7 +119,7 @@ const TAB_TO_HASH: Record<NavTabId, string> = {
 
 function parseHashRoute(rawHash: string): { tab: NavTabId; dateParam: string | null; projectId: string } {
   const [baseHash, queryPart] = rawHash.split('?');
-  const mapped = baseHash === '#/capacity' || baseHash === '#/tracking' ? 'more' : (HASH_TO_TAB[baseHash] || 'dashboard');
+  const mapped = baseHash === '#/planner' || baseHash === '#/capacity' || baseHash === '#/tracking' ? 'more' : (HASH_TO_TAB[baseHash] || 'dashboard');
   const params = new URLSearchParams(queryPart);
   const date = params.get('date');
   return {
@@ -156,7 +156,7 @@ export default function App() {
   );
 
   const setActiveTab = useCallback((tab: NavTabId, customHash?: string) => {
-    if (tab === 'tracking' || tab === 'capacity') { tab = 'more'; customHash = '#/more'; }
+    if (tab === 'planner' || tab === 'tracking' || tab === 'capacity') { tab = 'more'; customHash = '#/more'; }
     setActiveTabState(tab);
     if (typeof window !== 'undefined') {
       const targetHash = customHash || TAB_TO_HASH[tab] || '#/today';
@@ -233,6 +233,7 @@ export default function App() {
   useEffect(() => {
     persistThemePreferenceToStorage(themePreference);
     applyThemeToDocument(resolvedTheme, themePreference);
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content',resolvedTheme==='dark'?'#151e30':'#f3f1ef');
   }, [themePreference, resolvedTheme]);
 
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(() => {
@@ -547,6 +548,8 @@ export default function App() {
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
   const [taskModalDefaultDateKey, setTaskModalDefaultDateKey] = useState<string>(() => getTodayKey());
+  const addContext = useRef<() => void>(null);
+  const [taskQuadrant,setTaskQuadrant]=useState<number>();
   const [taskModalProjectId, setTaskModalProjectId] = useState('');
 
   const [deleteModalState, setDeleteModalState] = useState<{
@@ -657,7 +660,7 @@ export default function App() {
         e.preventDefault();
         setTaskToEdit(null);
         setTaskModalDefaultDateKey(getTodayKey());
-        setTaskModalProjectId('');
+        setTaskQuadrant(undefined);setTaskModalProjectId('');
         setIsTaskModalOpen(true);
       } else if (key === 'h') {
         e.preventDefault();
@@ -912,33 +915,8 @@ export default function App() {
     return res !== null;
   };
 
-  const handleAddTasksBatch = (newTasks: Array<Omit<Task, 'id' | 'completed'>>) => {
-    const validTasks = newTasks
-      .filter((t) => t.title && t.title.trim())
-      .map((t) =>
-        taskToDomainEntity({
-          ...t,
-          title: t.title.trim(),
-          id: createEntityId('t'),
-          completed: false,
-          status: 'todo',
-        })
-      );
-    if (validTasks.length === 0) return;
-
-    executeStorageMutation(
-      'افزودن دسته‌ای کارها',
-      () => container.tasks.upsertTasksBatch(validTasks),
-      () => {
-        showToast(
-          `${toPersianNum(validTasks.length)} کار پیشنهادی به فهرست کارها اضافه شد.`,
-          'success'
-        );
-      }
-    );
-  };
-
-  const handleOpenTaskModal = (taskId?: string, explicitDateKey?: string, projectId = '') => {
+  const handleOpenTaskModal = (taskId?: string, explicitDateKey?: string, projectId = '', quadrant?:number) => {
+    setTaskQuadrant(quadrant);
     setTaskModalProjectId(projectId);
     if (taskId) {
       const t = tasks.find((item) => item.id === taskId);
@@ -1113,7 +1091,7 @@ export default function App() {
         ? Math.max(1, (existing.priority || 1) - 1)
         : Math.min(20, (existing.priority || 1) + 1);
     if (nextPriority === existing.priority) return;
-    const updated: Task = { ...existing, priority: nextPriority };
+    const updated: Task = { ...existing, priority: nextPriority, planning: {...existing.planning,quadrant:undefined} };
     executeStorageMutation(
       'تغییر اولویت کار',
       () =>
@@ -1494,6 +1472,11 @@ export default function App() {
     usefulInfos.length === 0 &&
     deletedTrashItems.length === 0;
 
+  const openAdd = () => {
+    if (addContext.current) return addContext.current();
+    handleOpenTaskModal(undefined,activeTab==='calendar' ? selectedDateKey : getTodayKey());
+  };
+
   const PAGE_TITLES: Record<NavTabId, string> = {
     more: 'بیشتر',
     projects: 'پروژه‌ها', events: 'رویدادها', tracking: 'پیگیری‌ها', capacity: 'قبل از قول‌دادن', customize: 'همهٔ ابزارها و چیدمان',
@@ -1505,7 +1488,7 @@ export default function App() {
     deep_focus: 'تمرکز',
     useful_info: 'یادداشت‌ها',
     ideas: 'یادداشت‌ها',
-    planner: 'کمک به برنامه‌ریزی',
+    planner: 'بیشتر',
     analytics: 'گزارش‌ها',
     sync: 'تنظیمات',
   };
@@ -1530,7 +1513,7 @@ export default function App() {
         onChangeThemePreference={handleChangeThemePreference}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
-        onOpenNewTaskModal={() => handleOpenTaskModal(undefined, getTodayKey())}
+        onOpenNewTaskModal={openAdd}
         isStorageReady={isHydrated}
         storageStatus={storageStatus}
         activeTimerSummary={
@@ -1649,7 +1632,7 @@ export default function App() {
       {/* Workspace Shell: RTL Desktop Sidebar + Main Content Canvas */}
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 lg:pt-6 flex flex-col lg:flex-row items-start gap-6">
         <Navigation
-          onAdd={() => handleOpenTaskModal(undefined, getTodayKey())}
+          onAdd={openAdd}
           canAdd={isHydrated}
           activeTab={activeTab}
           onSelectTab={(tab: NavTabId) => {
@@ -1671,16 +1654,13 @@ export default function App() {
         >
           <ChoiceMenu />
           {activeTab === 'dashboard' && <ValorostHome tasks={tasks} controller={pomodoroController} onNavigate={tab=>{if(tab==='workspace')setWorkspaceDateFilter(null);setActiveTab(tab);}} />}
-          {activeTab === 'projects' && <ProjectsView
+          {activeTab === 'projects' && <ProjectsView addRef={addContext}
             tasks={tasks}
             selectedProjectId={selectedProjectId}
             onSelectProject={id => setActiveTab('projects', id ? '#/projects?project=' + encodeURIComponent(id) : undefined)}
             onEdit={handleOpenTaskModal}
             onAdd={id => handleOpenTaskModal(undefined, getTodayKey(), id)}
-            onToggle={handleToggleTask} onUpdateTask={async task=>{const saved=await executeStorageMutation('انتقال کار بین مرحله‌ها',()=>container.tasks.upsertTask(taskToDomainEntity(task),{expectedRevision:task.revision??taskRevisionsRef.current.get(task.id)}));return saved!==null;}} onSaveTasks={async newTasks => {
-            const saved = await executeStorageMutation('کپی کار', () => container.tasks.upsertTasksBatch(newTasks.map(taskToDomainEntity)));
-            return saved !== null;
-          }} />}
+            onToggle={handleToggleTask} onUpdateTask={async task=>{const saved=await executeStorageMutation('انتقال کار بین مرحله‌ها',()=>container.tasks.upsertTask(taskToDomainEntity(task),{expectedRevision:task.revision??taskRevisionsRef.current.get(task.id)}));return saved!==null;}} />}
           {reminders.summary && <p className="mb-3 text-sm" role="status">{reminders.summary}</p>}
           {activeTab === 'events' && <EventsView openId={openReminderEvent} onOpenHandled={() => setOpenReminderEvent(undefined)} reminders={reminders} />}
 
@@ -1722,7 +1702,7 @@ export default function App() {
               habits={habits}
               selectedDateKey={selectedDateKey}
               onSelectDateKey={setSelectedDateKey}
-              onOpenNewTaskForDate={(dateKey: string) => handleOpenTaskModal(undefined, dateKey)}
+
               onToggleTask={handleToggleTask}
               onStartFocusOnTask={handleStartFocusOnTask}
               onEnterDayInTab={(dateKey: string, targetTab: NavTabId) => {
@@ -1749,7 +1729,7 @@ export default function App() {
           )}
 
           {activeTab === 'workspace' && (
-            <WorkspaceView
+            <WorkspaceView addRef={addContext}
               tasks={tasks}
               selectedDateKey={selectedDateKey}
               activeDateFilter={workspaceDateFilter}
@@ -1763,8 +1743,8 @@ export default function App() {
                 handleOpenDeleteModal('task', id, t?.title || 'این کار');
               }}
               onEditTask={(task: Task) => handleOpenTaskModal(task.id, task.targetDate)}
-              onOpenNewTaskModal={(defaultDateKey?: string) =>
-                handleOpenTaskModal(undefined, defaultDateKey || workspaceDateFilter || getTodayKey())
+              onOpenNewTaskModal={(defaultDateKey?: string, quadrant?:number) =>
+                handleOpenTaskModal(undefined, defaultDateKey || workspaceDateFilter || getTodayKey(), '', quadrant)
               }
               onStartFocusOnTask={handleStartFocusOnTask}
               onToggleSubtask={handleToggleSubtask}
@@ -1792,15 +1772,6 @@ export default function App() {
                 handleOpenDeleteModal('idea', id, i?.title || 'این ایده');
               }}
               initialSubTab={activeTab === 'ideas' ? 'ideas' : 'notes'}
-            />
-          )}
-
-          {activeTab === 'planner' && (
-            <AIAssistantView
-              tasks={tasks}
-              habits={habits}
-              onAddTasksBatch={handleAddTasksBatch}
-              onSwitchTab={setActiveTab}
             />
           )}
 
@@ -1878,7 +1849,7 @@ export default function App() {
         isOpen={isTaskModalOpen}
         taskToEdit={taskToEdit}
         defaultDateKey={taskModalDefaultDateKey}
-        defaultProjectId={taskModalProjectId}
+        defaultQuadrant={taskQuadrant} defaultProjectId={taskModalProjectId}
         onClose={() => setIsTaskModalOpen(false)}
         onSave={handleSaveTask}
         reminderNotice={taskToEdit && reminders.notice(reminderId('task',taskToEdit.id)) || undefined}

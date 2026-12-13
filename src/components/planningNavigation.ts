@@ -31,4 +31,4 @@ export const NAV_LABELS: Record<string, string> = Object.fromEntries([
 ]);
 
 // Presentation-only switch; do not strip existing records, templates, or layout preferences.
-export const isVisibleFeature = (id: string) => id !== 'tracking' && id !== 'capacity';
+export const isVisibleFeature = (id: string) => id !== 'planner' && id !== 'tracking' && id !== 'capacity';

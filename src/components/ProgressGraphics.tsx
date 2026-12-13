@@ -28,7 +28,7 @@ export function ProjectPath({project, tasks, onStage, stageFilter}: {
   const id = useId();
   const {completed, total, percent} = taskProgress(tasks);
   const fraction = total ? completed / total : 0;
-  const [x,y] = point(fraction);
+
   const next = project && tasks.find(t => t.id === project.nextTaskId && !t.completed && !t.deletedAt && t.status !== 'archived');
   return <section className="vr-journey" aria-label="مسیر پروژه">
     <h3>{project?.title ?? 'مسیر پروژه‌ها'}</h3>
@@ -45,25 +45,17 @@ export function ProjectPath({project, tasks, onStage, stageFilter}: {
             <stop stopColor="currentColor" stopOpacity=".24"/>
             <stop offset="1" stopColor="currentColor" stopOpacity="0"/>
           </linearGradient>
-          <clipPath id={id+'-clip'}><rect width={x} height="225"/></clipPath>
+
         </defs>
         <path d={contours[0]+' L400 225 H0 Z'} fill={'url(#'+id+')'}/>
         {contours.map((line,i) => <path key={i} d={line} fill="none" stroke="currentColor"
           strokeOpacity={(i % 5 === 0 ? .65 : .26) * (1 - i / 35)} strokeWidth={i % 5 === 0 ? 1.15 : .7}/>)}
         <path d="M338 34V2" stroke="var(--text-secondary)" strokeWidth="2"/>
         <path d="M339 2l23 8-23 8Z" fill="#efb741"/>
-        <polyline points={trail} stroke="var(--text-secondary)" strokeDasharray="4 4" fill="none"/>
-        <polyline points={trail} className="vr-lit" strokeWidth="3" fill="none" clipPath={'url(#'+id+'-clip)'}/>
-        {[.2,.4,.6,.8,1].map(step => {
-          const [cx,cy] = point(step);
-          if (Math.abs(cx-x) < 19 && fraction < 1) return null;
-          return <g key={step} transform={`translate(${cx} ${cy})`}>
-            <circle r="10" stroke={step <= fraction ? 'white' : 'var(--text-secondary)'} strokeWidth="1.5"
-              fill={step <= fraction ? 'var(--trail)' : 'var(--bg-surface-1-solid)'}/>
-            {step <= fraction && <path d="M-4 0l3 3 6-7" fill="none" stroke="#063b38" strokeWidth="2"/>}
-          </g>;
-        })}
-        {fraction < 1 && <circle cx={x} cy={y} r="7" className="vr-marker" stroke="white" strokeWidth="2" fill="#efb741"/>}
+        <polyline points={trail} stroke="var(--text-secondary)" strokeOpacity=".4" strokeWidth="2" fill="none"/>
+        <polyline points={trail} pathLength="1" className="vr-lit" strokeWidth="4" fill="none"
+          strokeLinecap="round" strokeDasharray="1" strokeDashoffset={1-fraction}
+          opacity={fraction ? 1 : 0}/>
       </svg>
     </div>
     {project && !!project.stages.length && <div className="vr-stages" aria-label="مرحله‌ها">

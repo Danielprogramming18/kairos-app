@@ -1,3 +1,4 @@
+import {JalaliDate} from './JalaliDate';
 import React,{useState} from 'react';
 import type {Task,FocusSession} from '../types';
 import {usePlanning} from '../app/PlanningContext';
@@ -75,11 +76,11 @@ export function CapacityView({
     } catch (error) {setMessage((error as Error).message);}
     finally {setCalculating(false);}
   };
-  return <PlanningShell title="قبل از قول‌دادن" disabled={calculating}><p>وقت آزاد، تعهد ثابت و مدت باقی‌مانده را وارد کن. ساعت یادآوری، زمان شروع قطعی کار فرض نمی‌شود.</p><form className="kp-card" onSubmit={addWindow}><div className="kp-grid"><Field label="نوع بازه"><select value={kind} onChange={e => setKind(e.target.value as typeof kind)}><option value="availability">وقت آزاد</option><option value="commitments">تعهد ثابت</option></select></Field><Field label="روز هفته"><select disabled={!!date} value={weekday} onChange={e => setWeekday(e.target.value)}>{['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'].map((d, i) => <option key={i} value={i}>{d}</option>)}</select></Field><Field label="تاریخ خاص (جایگزین برنامهٔ هفتگی وقت آزاد)"><input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field><Field label="شروع"><input required type="time" value={start} onChange={e => setStart(e.target.value)} /></Field><Field label="پایان"><input required type="time" value={end} onChange={e => setEnd(e.target.value)} /></Field></div><button>افزودن بازه</button></form>
+  return <PlanningShell title="قبل از قول‌دادن" disabled={calculating}><p>وقت آزاد، تعهد ثابت و مدت باقی‌مانده را وارد کن. ساعت یادآوری، زمان شروع قطعی کار فرض نمی‌شود.</p><form className="kp-card" onSubmit={addWindow}><div className="kp-grid"><Field label="نوع بازه"><select value={kind} onChange={e => setKind(e.target.value as typeof kind)}><option value="availability">وقت آزاد</option><option value="commitments">تعهد ثابت</option></select></Field><Field label="روز هفته"><select disabled={!!date} value={weekday} onChange={e => setWeekday(e.target.value)}>{['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'].map((d, i) => <option key={i} value={i}>{d}</option>)}</select></Field><Field label="تاریخ خاص (جایگزین برنامهٔ هفتگی وقت آزاد)"><JalaliDate value={date} onChange={day=>setDate(day)}/></Field><Field label="شروع"><input required type="time" value={start} onChange={e => setStart(e.target.value)} /></Field><Field label="پایان"><input required type="time" value={end} onChange={e => setEnd(e.target.value)} /></Field></div><button>افزودن بازه</button></form>
     {(['availability', 'commitments'] as const).map(k => <div key={k} className="kp-card"><h3>{k === 'availability' ? 'وقت‌های آزاد' : 'تعهدات ثابت'}</h3>{state[k].map(w => <div className="kp-actions" key={w.id}><span>{w.date ? formatDate(w.date) : ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'][w.weekday!]} · {w.start} تا {w.end}</span><button onClick={() => void change(s => {
           s[k] = s[k].filter(x => x.id !== w.id);
         })}>برداشتن بازه</button></div>)}</div>)}
-    <div className="kp-card"><Field label="روز بدون وقت آزاد"><input type="date" value={exclude} onChange={e => setExclude(e.target.value)} /></Field><button disabled={!exclude} onClick={() => void change(s => {
+    <div className="kp-card"><Field label="روز بدون وقت آزاد"><JalaliDate value={exclude} onChange={day=>setExclude(day)}/></Field><button disabled={!exclude} onClick={() => void change(s => {
         s.excludedDates = [...new Set([...s.excludedDates, exclude])];
       })}>ثبت روز استثنا</button>{state.excludedDates.map(d => <button key={d} onClick={() => void change(s => {
         s.excludedDates = s.excludedDates.filter(x => x !== d);

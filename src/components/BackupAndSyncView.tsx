@@ -1,3 +1,4 @@
+import {detectHostCapabilities} from '../utils/hostCapabilities';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Download,
@@ -10,13 +11,10 @@ import {
   Lock,
   RotateCcw,
   FileCheck2,
-  ChevronDown,
-  ChevronUp,
   History,
   Volume2,
   VolumeX,
   Bell,
-  Wrench,
   Sun,
   Moon,
   Monitor,
@@ -40,12 +38,6 @@ import {
   validateAndPreviewBackupPayload,
   BackupPreviewSummary,
 } from '../utils/backupCrypto';
-import { detectHostCapabilities } from '../utils/hostCapabilities';
-import {
-  runSubsystemSelfDiagnostics,
-  getPlatformHandoffSnippets,
-  SelfDiagnosticSummary,
-} from '../utils/releaseReadiness';
 import {
   getResolvedThemeLabelFa,
   getThemePreferenceLabelFa,
@@ -152,27 +144,7 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
     createdAt?: string;
   }>({ exists: false });
 
-  // Collapsible Developer & Diagnostic Accordion (§15.7 & §18)
-  const [showDeveloperTools, setShowDeveloperTools] = useState(false);
-
   const hostCaps = detectHostCapabilities();
-  const handoffSnippets = getPlatformHandoffSnippets();
-  const [diagnosticSummary, setDiagnosticSummary] = useState<SelfDiagnosticSummary | null>(null);
-  const [isRunningDiagnostics, setIsRunningDiagnostics] = useState(false);
-  const [showHandoffSnippets, setShowHandoffSnippets] = useState(false);
-
-  const handleRunDiagnostics = async () => {
-    setIsRunningDiagnostics(true);
-    try {
-      const summary = await runSubsystemSelfDiagnostics({
-        verifyStorageHealth: () => container.lifecycle.getStorageHealth(),
-      });
-      setDiagnosticSummary(summary);
-    } finally {
-      setIsRunningDiagnostics(false);
-    }
-  };
-
   const refreshPreRestoreSnapshotState = async () => {
     try {
       if (container.backup.hasPreRestoreSnapshot) {
@@ -896,239 +868,6 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
         )}
       </section>
 
-      {/* 3. Collapsible Technical & Developer Diagnostics Section (§15.7 & §18) */}
-      <section className="bg-surface-1 p-6 rounded-[18px] border border-token-subtle space-y-4">
-        <button
-          type="button"
-          data-testid="toggle-developer-tools-btn"
-          aria-expanded={showDeveloperTools}
-          onClick={() => setShowDeveloperTools((prev) => !prev)}
-          className="w-full flex items-center justify-between text-right cursor-pointer"
-        >
-          <div className="flex items-center gap-2.5">
-            <Wrench className="w-5 h-5 text-slate-500 shrink-0" />
-            <div>
-              <h3 className="text-sm font-black text-slate-800 dark:text-white">
-                اطلاعات فنی و ابزار توسعه‌دهنده
-              </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                بررسی قابلیت‌های محیط اجرا، خودآزمایی زیرسیستم‌های مرورگر و راهنمای فنی WebView / دسکتاپ
-              </p>
-            </div>
-          </div>
-          {showDeveloperTools ? (
-            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
-          ) : (
-            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
-          )}
-        </button>
-
-        {showDeveloperTools && (
-          <div
-            data-testid="host-capabilities-card"
-            className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                <span className="text-xs font-black text-slate-700 dark:text-slate-200">
-                  وضعیت محیط اجرا در این دستگاه
-                </span>
-              </div>
-              <span
-                data-testid="host-offline-badge"
-                className={`text-[11px] font-bold px-3 py-1 rounded-full self-start sm:self-center ${
-                  hostCaps.isOfflineReady
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                    : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
-                }`}
-              >
-                {hostCaps.isOfflineReady
-                  ? 'ذخیره‌سازی آفلاین فعال است'
-                  : 'نیازمند فعال‌سازی ذخیره‌سازی در میزبان'}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">محیط اجرای شناسایی‌شده:</div>
-                <div data-testid="host-kind-label" className="font-black text-slate-800 dark:text-white mt-1">
-                  {hostCaps.hostLabelFa}
-                </div>
-              </div>
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">موتور ذخیره‌سازی فعال:</div>
-                <div data-testid="host-storage-label" className="font-black text-slate-800 dark:text-white mt-1">
-                  {hostCaps.storageEngineLabelFa}
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between">
-                <span className="text-slate-600 dark:text-slate-300 font-bold">IndexedDB محلی</span>
-                <span className={hostCaps.hasIndexedDB ? 'text-emerald-600 dark:text-emerald-400 font-black' : 'text-rose-500 font-bold'}>
-                  {hostCaps.hasIndexedDB ? 'فعال' : 'غیرفعال'}
-                </span>
-              </div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between">
-                <span className="text-slate-600 dark:text-slate-300 font-bold">پل بومی SQLite</span>
-                <span className={hostCaps.hasNativeAndroidBridge || hostCaps.hasNativeDesktopBridge ? 'text-emerald-600 dark:text-emerald-400 font-black' : 'text-slate-400 font-bold'}>
-                  {hostCaps.hasNativeAndroidBridge || hostCaps.hasNativeDesktopBridge ? 'متصل' : 'غیرمتصل (وب)'}
-                </span>
-              </div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between">
-                <span className="text-slate-600 dark:text-slate-300 font-bold">رمزنگاری AES-GCM</span>
-                <span className={hostCaps.hasWebCryptoSubtle ? 'text-emerald-600 dark:text-emerald-400 font-black' : 'text-amber-500 font-bold'}>
-                  {hostCaps.hasWebCryptoSubtle ? 'فعال' : 'محدود'}
-                </span>
-              </div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between">
-                <span className="text-slate-600 dark:text-slate-300 font-bold">همگام‌سازی تب‌ها</span>
-                <span className={hostCaps.hasBroadcastChannel ? 'text-emerald-600 dark:text-emerald-400 font-black' : 'text-slate-400 font-bold'}>
-                  {hostCaps.hasBroadcastChannel ? 'فعال' : 'تک‌پنجره'}
-                </span>
-              </div>
-            </div>
-
-            {/* Subsystem Self-Diagnostic & Handoff Kit */}
-            <div
-              data-testid="self-diagnostic-card"
-              className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h4 className="text-xs sm:text-sm font-black text-slate-800 dark:text-white">
-                    خودآزمایی غیرمخرب زیرسیستم‌های مرورگر
-                  </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    توجه: این آزمون فقط زیرسیستم‌های داخل مرورگر فعلی را بررسی می‌کند و جایگزین تست روی دستگاه واقعی اندروید یا ویندوز نیست.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    data-testid="toggle-handoff-snippets-btn"
-                    aria-expanded={showHandoffSnippets}
-                    onClick={() => setShowHandoffSnippets((prev) => !prev)}
-                    className="py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
-                  >
-                    راهنمای فنی میزبان بومی
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="run-self-diagnostic-btn"
-                    disabled={isRunningDiagnostics}
-                    onClick={handleRunDiagnostics}
-                    className="py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer disabled:opacity-50"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isRunningDiagnostics ? 'animate-spin' : ''}`} />
-                    <span>اجرای خودآزمایی</span>
-                  </button>
-                </div>
-              </div>
-
-              {diagnosticSummary && (
-                <div
-                  data-testid="self-diagnostic-results"
-                  className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-3"
-                >
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-2 text-xs font-black">
-                      <CheckCircle2
-                        className={`w-4 h-4 ${
-                          diagnosticSummary.allPassed ? 'text-emerald-500' : 'text-amber-500'
-                        }`}
-                      />
-                      <span
-                        data-testid="self-diagnostic-overall-status"
-                        className={
-                          diagnosticSummary.allPassed
-                            ? 'text-emerald-700 dark:text-emerald-300'
-                            : 'text-amber-700 dark:text-amber-300'
-                        }
-                      >
-                        {diagnosticSummary.allPassed
-                          ? 'تمام آزمون‌های محیط فعلی با موفقیت اجرا شدند'
-                          : 'برخی زیرسیستم‌ها نیازمند بررسی هستند'}
-                      </span>
-                    </div>
-                    <span className="text-[11px] text-slate-500 font-bold tabular-nums">
-                      زمان اجرا: {toPersianNum(diagnosticSummary.totalDurationMs)} میلی‌ثانیه
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {diagnosticSummary.checks.map((chk) => (
-                      <div
-                        key={chk.id}
-                        data-testid={`diag-item-${chk.id}`}
-                        className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 space-y-1"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-black text-slate-800 dark:text-white">
-                            {chk.titleFa}
-                          </span>
-                          <span
-                            className={`text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 ${
-                              chk.status === 'passed'
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                : chk.status === 'unsupported'
-                                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                                : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                            }`}
-                          >
-                            {chk.status === 'passed'
-                              ? 'تأیید شد'
-                              : chk.status === 'unsupported'
-                              ? 'پشتیبانی‌نشده در این محیط'
-                              : chk.status === 'not_run'
-                              ? 'اجرانشده'
-                              : 'ناموفق'}
-                          </span>
-                        </div>
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                          {chk.detailFa}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {showHandoffSnippets && (
-                <div
-                  data-testid="platform-handoff-snippets"
-                  className="p-4 rounded-xl bg-slate-900 text-slate-100 text-xs space-y-3 border border-slate-800"
-                >
-                  <div className="space-y-1">
-                    <div className="font-bold text-indigo-300">
-                      ۱. تنظیمات امن WebView در میزبان اندروید:
-                    </div>
-                    <pre
-                      dir="ltr"
-                      className="p-3 rounded-xl bg-slate-950 text-[11px] text-emerald-300 overflow-x-auto font-mono leading-relaxed"
-                    >
-                      {handoffSnippets.sketchwareWebSettingsJava}
-                    </pre>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="font-bold text-indigo-300">
-                      ۲. دستورات ساخت بستهٔ استاتیک و نصاب ویندوز (Tauri):
-                    </div>
-                    <pre
-                      dir="ltr"
-                      className="p-3 rounded-xl bg-slate-950 text-[11px] text-sky-300 overflow-x-auto font-mono leading-relaxed"
-                    >
-                      {handoffSnippets.windowsBuildCommands}
-                    </pre>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </section>
     </div>
   );
 };
