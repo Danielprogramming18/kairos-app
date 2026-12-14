@@ -4,6 +4,7 @@ import type {DailyAnalyticsPoint} from '../utils/analyticsCalculator';
 import type {Task} from '../types';
 import type {Project} from '../domain/planning';
 import {taskProgress} from '../utils/projectStages';
+import {MountainTrail} from './MountainTrail';
 
 // Each contour follows the same summit and shifts gently toward the foothills.
 const contours = Array.from({length: 34}, (_, layer) => {
@@ -17,10 +18,6 @@ const contours = Array.from({length: 34}, (_, layer) => {
     return (i ? 'L' : 'M') + x + ' ' + y.toFixed(1);
   }).join(' ');
 });
-function point(fraction: number) {
-  return [60 + 278 * fraction, 190 - 157 * fraction + 10 * Math.sin(fraction * Math.PI) + 4 * Math.sin(6 * Math.PI * fraction)];
-}
-const trail = Array.from({length:101}, (_, i) => point(i / 100).join(',')).join(' ');
 
 export function ProjectPath({project, tasks, onStage, stageFilter}: {
   project?: Project; tasks: Task[]; onStage: (id:string) => void; stageFilter:string;
@@ -38,7 +35,7 @@ export function ProjectPath({project, tasks, onStage, stageFilter}: {
         <progress value={completed} max={total || 1} aria-label="پیشرفت پروژه" />
         <span>{total ? completed + ' از ' + total + ' کار' : 'هنوز کاری ثبت نشده'}</span>
       </div>
-      <svg viewBox="0 0 400 225" aria-hidden="true">
+      <svg viewBox="0 -22 400 247" aria-hidden="true">
         <defs>
           <linearGradient id={id} x2="0" y2="1">
             <stop stopColor="currentColor" stopOpacity=".24"/>
@@ -49,12 +46,7 @@ export function ProjectPath({project, tasks, onStage, stageFilter}: {
         <path d={contours[0]+' L400 225 H0 Z'} fill={'url(#'+id+')'}/>
         {contours.map((line,i) => <path key={i} d={line} fill="none" stroke="currentColor"
           strokeOpacity={(i % 5 === 0 ? .65 : .26) * (1 - i / 35)} strokeWidth={i % 5 === 0 ? 1.15 : .7}/>)}
-        <path d="M338 34V2" stroke="var(--text-secondary)" strokeWidth="2"/>
-        <path d="M339 2l23 8-23 8Z" fill="#efb741"/>
-        <polyline points={trail} stroke="var(--text-secondary)" strokeOpacity=".4" strokeWidth="2" fill="none"/>
-        <polyline points={trail} pathLength="1" className="vr-lit" strokeWidth="4" fill="none"
-          strokeLinecap="butt" strokeDasharray="1" strokeDashoffset={1-fraction}
-          opacity={fraction ? 1 : 0}/>
+        <MountainTrail key={project?.id ?? 'overview'} fraction={fraction}/>
       </svg>
     </div>
     {project && !!project.stages.length && <div className="vr-stages" aria-label="مرحله‌ها">

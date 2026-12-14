@@ -14,6 +14,7 @@ test('the mountain uses equal shares for arbitrary project sizes without roundin
       if (done) tasks[done-1].completed=true;
       const {fraction,percent} = taskProgress(tasks);
       assert.equal(fraction,done/total);
+      assert.ok(Number.isInteger(percent));
       assert.equal(percent===100,done===total);
       assert.equal(percent===0,done===0);
     }
@@ -23,19 +24,19 @@ test('adding, removing and reopening tasks recomputes the original shares',()=>{
   const tasks=[task('a',{completed:true}), task('b')];
   assert.equal(taskProgress(tasks).percent,50);
   tasks.push(task('c'));
-  assert.equal(taskProgress(tasks).percent,33.33);
+  assert.equal(taskProgress(tasks).percent,33);
   tasks[2].completed=true;
-  assert.equal(taskProgress(tasks).percent,66.67);
+  assert.equal(taskProgress(tasks).percent,67);
   tasks[2].completed=false;
   tasks.pop();
   assert.equal(taskProgress(tasks).percent,50);
   while (tasks.length<16) tasks.push(task(String(tasks.length)));
-  assert.equal(taskProgress(tasks).percent,6.25);
+  assert.equal(taskProgress(tasks).percent,6);
 });
 test('a remaining task cannot round up to the summit',()=>{
   for (const total of [250,30000]) {
     const tasks=Array.from({length:total},(_,i)=>task(String(i),{completed:i>0}));
-    assert.ok(taskProgress(tasks).percent!<100);
+    assert.equal(taskProgress(tasks).percent,99);
     tasks[0].completed=true;
     assert.equal(taskProgress(tasks).percent,100);
   }

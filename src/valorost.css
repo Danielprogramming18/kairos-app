@@ -329,7 +329,11 @@ body:has(.vr-picker[open]) {overflow:hidden}
 .dark .vr-elevation strong {color:#6af9db}
 .kp .vr-elevation progress {width:88px}
 .vr-lit {stroke:var(--trail);filter:drop-shadow(0 0 4px #00e9be)}
-.vr-marker {filter:drop-shadow(0 0 6px #ffc14d)}
+.vr-climber {filter:drop-shadow(0 1px 1.3px #1c254c44)}
+.dark .vr-climber {filter:drop-shadow(0 0 2px #adf8ee88)}
+.vr-flag {stroke:var(--text-secondary);stroke-width:2;stroke-linecap:round}
+.vr-flag-cloth {fill:#efb741}
+.vr-summit .vr-flag-cloth {fill:#ffb824;filter:drop-shadow(0 0 3px #f7bd4ca8)}
 .kp :is(.vr-elevation,.valorost-project-progress) progress {appearance:none;height:6px;border-radius:8px;overflow:hidden;background:var(--border-subtle);accent-color:#11cba6}
 .kp progress::-webkit-progress-bar {background:var(--border-subtle)}
 .kp progress::-webkit-progress-value {background:linear-gradient(90deg,#00b79b,#44efd4);border-radius:8px}
@@ -432,8 +436,7 @@ html {background:var(--bg-app)}
 .vr-check small {display:block}
 .vr-check>span,.vr-child span {flex:1}
 .vr-child bdi {color:var(--accent-primary)}
-.vr-lit {transition:stroke-dashoffset .55s ease,opacity .28s}
-@media(prefers-reduced-motion:reduce){.vr-lit {transition:none}}
+
 .vr-calendar,.vr-analytics {max-width:980px;margin:auto}
 .vr-analytics {max-width:700px}
 .vr-month {padding:12px;margin:0}

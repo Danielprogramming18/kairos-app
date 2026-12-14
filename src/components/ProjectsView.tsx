@@ -15,7 +15,7 @@ import {Field,PlanningShell} from './PlanningShared';
 const uid=()=>createEntityId('plan');
 function Progress({tasks}:{tasks:Task[]}) {
  const p=taskProgress(tasks);
- return p.total?<><progress value={p.completed} max={p.total}/><p>{p.completed.toLocaleString('fa-IR')} از {p.total.toLocaleString('fa-IR')} کار — {p.percent?.toLocaleString('fa-IR')}٪</p></>:<p>هنوز کاری ثبت نشده است.</p>;
+ return p.total?<><progress value={p.completed} max={p.total}/><p>{p.completed} از {p.total} کار — <bdi dir="ltr">{p.percent}%</bdi></p></>:<p>هنوز کاری ثبت نشده است.</p>;
 }
 function StageEditor({project,stage,index,tasks,onRemove,onMove,onRename,busy}:{project:Project;stage:Project['stages'][number];index:number;tasks:Task[];onRemove:(destination:string)=>Promise<void>;onMove:(direction:number)=>void;onRename:(title:string)=>Promise<boolean>;busy:boolean}) {
  const [title,setTitle]=useState(stage.title),[confirm,setConfirm]=useState(false),[destination,setDestination]=useState('');

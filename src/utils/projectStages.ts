@@ -11,10 +11,10 @@ export function taskProgress(tasks: readonly Task[]) {
   }
   if (!total) return {completed, total, fraction: 0, percent: null};
 
-  // Draw from the exact ratio. For labels, keep at least enough precision
-  // to distinguish individual tasks, even in projects over 10,000 tasks.
-  const scale = 10 ** Math.max(2, Math.ceil(Math.log10(total)) - 2);
-  const percent = Math.round(completed * 100 * scale / total) / scale;
+  // The label is a whole number. Reserve the endpoints for actual start
+  // and completion, even when one task represents less than half a percent.
+  const percent = completed === 0 ? 0 : completed === total ? 100
+    : Math.max(1, Math.min(99, Math.round(completed * 100 / total)));
   return {completed, total, fraction: completed / total, percent};
 }
 export function projectStageGroups(project:Project,tasks:Task[]) {

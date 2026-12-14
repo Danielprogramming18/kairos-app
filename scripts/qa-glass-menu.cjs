@@ -74,7 +74,12 @@ async function checkPlanningFlow(page,base) {
  };
  const percent=async (value,fraction=value/100)=>{
    await page.locator('.vr-elevation strong').and(page.getByText(value+'%',{exact:true})).waitFor();
-   assert.equal(Number(await page.locator('.vr-lit').getAttribute('stroke-dashoffset')),1-fraction);
+   await page.waitForFunction(ratio=>{
+     const trail=document.querySelector('.vr-lit');
+     return trail&&Number(trail.getAttribute('stroke-dashoffset'))===1-ratio;
+   },fraction,{timeout:6000});
+   await checkClimber(page);
+   assert.equal(await page.locator('.vr-summit').count(),fraction===1?1:0);
  };
  await page.goto(base+'#/today');
  await page.locator('.valorost-home').waitFor();
@@ -102,6 +107,11 @@ async function checkPlanningFlow(page,base) {
  }
  await percent(0);
  await page.getByLabel('انجام تمرین',{exact:true}).click();
+ await page.waitForFunction(()=>{
+   const offset=Number(document.querySelector('.vr-lit').getAttribute('stroke-dashoffset'));
+   return offset>.5&&offset<1;
+ },null,{timeout:4000});
+ await checkClimber(page);
  await percent(50);
  await page.getByLabel('انجام مقدمه',{exact:true}).click();
  await percent(100);
@@ -110,11 +120,21 @@ async function checkPlanningFlow(page,base) {
  await add();
  await button('کار در همین پروژه').click();
  await save('مرور درس');
- await percent(33.33,1/3);
+ await percent(33,1/3);
  await page.getByLabel('انجام مرور درس',{exact:true}).click();
- await percent(66.67,2/3);
+ await percent(67,2/3);
+ await page.emulateMedia({reducedMotion:'reduce'});
  await page.reload();
- await percent(66.67,2/3);
+ await percent(67,2/3);
+ const summary=page.locator('.vr-project-sections > details > summary').filter({hasText:'کارهای پروژه'});
+ if(!await summary.evaluate(el=>el.parentElement.open)) await summary.click();
+ await page.getByLabel('انجام مرور درس',{exact:true}).click();
+ await page.locator('.vr-elevation strong').and(page.getByText('33%',{exact:true})).waitFor();
+ assert.equal(Number(await page.locator('.vr-lit').getAttribute('stroke-dashoffset')),1-1/3);
+ await page.getByLabel('انجام مرور درس',{exact:true}).click();
+ await percent(67,2/3);
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ console.log('PASS animated hiker at exact path distance, summit, undo and reduced motion with whole percentages');
  await add();
  await button('افزودن زیرپروژه').click();
  await page.getByLabel('نام زیرپروژه',{exact:true}).fill('درس دوم');
@@ -221,4 +241,16 @@ async function checkMobilePages(page,base) {
  assert.equal(await row.locator('.vr-task-tools').count(),0);
  await page.setViewportSize({width:390,height:844});
  console.log('PASS consistent 3+3 navigation, scrolling transparent headers, feathered mountains and compact expandable tasks');
+}
+
+
+async function checkClimber(page) {
+ const drift=await page.locator('.vr-terrain').evaluate(el=>{
+   const line=el.querySelector('.vr-lit');
+   const fraction=1-Number(line.getAttribute('stroke-dashoffset'));
+   const tip=line.getPointAtLength(fraction*line.getTotalLength());
+   const matrix=el.querySelector('.vr-climber').transform.baseVal.getItem(0).matrix;
+   return Math.hypot(matrix.e-tip.x,matrix.f-tip.y);
+ });
+ assert.ok(drift<0.05,'climber must follow the exact illuminated arc, drift '+drift);
 }
