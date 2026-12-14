@@ -78,6 +78,7 @@ async function checkPlanningFlow(page,base) {
      const trail=document.querySelector('.vr-lit');
      return trail&&Number(trail.getAttribute('stroke-dashoffset'))===1-ratio;
    },fraction,{timeout:6000});
+   if(fraction===1) await page.locator('.vr-summit').waitFor({state:'attached',timeout:3000});
    await checkClimber(page);
    assert.equal(await page.locator('.vr-summit').count(),fraction===1?1:0);
  };
@@ -106,6 +107,8 @@ async function checkPlanningFlow(page,base) {
    await page.getByLabel('انجام '+task,{exact:true}).waitFor();
  }
  await percent(0);
+ assert.equal(await page.locator('.vr-terrain polyline').count(),1,'no preview line ahead of the hiker');
+ assert.equal(await page.locator('.vr-lit').getAttribute('opacity'),'0');
  await page.getByLabel('انجام تمرین',{exact:true}).click();
  await page.waitForFunction(()=>{
    const offset=Number(document.querySelector('.vr-lit').getAttribute('stroke-dashoffset'));
@@ -114,6 +117,19 @@ async function checkPlanningFlow(page,base) {
  await checkClimber(page);
  await percent(50);
  await page.getByLabel('انجام مقدمه',{exact:true}).click();
+ // At the summit, the glove must descend to the handle before it rises.
+ await page.waitForFunction(()=>{
+   const line=document.querySelector('.vr-lit');
+   if(line?.getAttribute('stroke-dashoffset')!=='0') return false;
+   const climber=document.querySelector('.vr-climber').transform.baseVal.getItem(0).matrix;
+   const hand=document.querySelector('.vr-glove').getPointAtLength(0).matrixTransform(climber);
+   const flag=document.querySelector('.vr-pennant').transform.baseVal.getItem(0).matrix;
+   return flag.f>34&&Math.hypot(flag.e-hand.x,flag.f-hand.y)<.2;
+ },null,{timeout:6000});
+ await page.waitForFunction(()=>{
+   const flag=document.querySelector('.vr-pennant').transform.baseVal.getItem(0).matrix;
+   return flag.f<32&&flag.f>0;
+ },null,{timeout:3000});
  await percent(100);
  await page.getByLabel('انجام مقدمه',{exact:true}).click();
  await percent(50);
@@ -133,8 +149,12 @@ async function checkPlanningFlow(page,base) {
  assert.equal(Number(await page.locator('.vr-lit').getAttribute('stroke-dashoffset')),1-1/3);
  await page.getByLabel('انجام مرور درس',{exact:true}).click();
  await percent(67,2/3);
+ await page.getByLabel('انجام مقدمه',{exact:true}).click();
+ await percent(100);
+ await page.getByLabel('انجام مقدمه',{exact:true}).click();
+ await percent(67,2/3);
  await page.emulateMedia({reducedMotion:'no-preference'});
- console.log('PASS animated hiker at exact path distance, summit, undo and reduced motion with whole percentages');
+ console.log('PASS hidden untraveled path, exact distance, crouch, flag pickup, overhead lift, undo and reduced motion');
  await add();
  await button('افزودن زیرپروژه').click();
  await page.getByLabel('نام زیرپروژه',{exact:true}).fill('درس دوم');
@@ -254,17 +274,21 @@ async function checkClimber(page) {
    const climber=el.querySelector('.vr-climber');
    const matrix=climber.transform.baseVal.getItem(0).matrix;
    const box=climber.getBBox();
-   const flag=el.querySelector('.vr-flag').getPointAtLength(0);
+   const hand=el.querySelector('.vr-glove').getPointAtLength(0).matrixTransform(matrix);
+   const flag=el.querySelector('.vr-pennant').transform.baseVal.getItem(0).matrix;
+   const cloth=el.querySelector('.vr-flag-cloth').getBoundingClientRect();
+   const terrain=line.ownerSVGElement.getBoundingClientRect();
    return {
      drift:Math.hypot(matrix.e-tip.x,matrix.f-tip.y),
      startsAtBase:start.x<svg.x+svg.width*.05&&start.y>svg.y+svg.height*.96,
      inside:matrix.e+box.x>=svg.x&&matrix.f+box.y>=svg.y&&
        matrix.e+box.x+box.width<=svg.x+svg.width&&matrix.f+box.y+box.height<=svg.y+svg.height,
-     gripsFlag:fraction!==1||Math.abs(matrix.e+box.x+box.width-flag.x)<4,
+     gripsFlag:cloth.top>=terrain.top && cloth.right<=terrain.right &&
+       (fraction===1 ? flag.f<tip.y-54 && Math.hypot(flag.e-hand.x,flag.f-hand.y)<.05 : flag.f>35),
    };
  });
  assert.ok(startsAtBase,'start at the bottom left foot of the mountain');
  assert.ok(inside,'boots, pack and poles must stay inside the terrain');
- assert.ok(gripsFlag,'the climber reaches the summit flag at completion');
+ assert.ok(gripsFlag,'flag rests on the ridge until the climber lifts it overhead');
  assert.ok(drift<0.05,'climber must follow the exact illuminated arc, drift '+drift);
 }

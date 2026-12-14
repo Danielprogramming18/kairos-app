@@ -35,7 +35,7 @@ export function ProjectPath({project, tasks, onStage, stageFilter}: {
         <progress value={completed} max={total || 1} aria-label="پیشرفت پروژه" />
         <span>{total ? completed + ' از ' + total + ' کار' : 'هنوز کاری ثبت نشده'}</span>
       </div>
-      <svg viewBox="0 -22 400 247" aria-hidden="true">
+      <svg viewBox="0 -48 400 273" aria-hidden="true">
         <defs>
           <linearGradient id={id} x2="0" y2="1">
             <stop stopColor="currentColor" stopOpacity=".24"/>

@@ -43,38 +43,54 @@ function onTrail(distance: number) {
   return {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t};
 }
 
+type Pose = {fraction: number; stride: number; finish: number};
+const startPose: Pose = {fraction: 0, stride: 0, finish: 0};
+
 function useClimb(target: number) {
-  const current = useRef(0);
-  const [pose, setPose] = useState({fraction: 0, stride: 0});
+  const current = useRef(startPose);
+  const [pose, setPose] = useState(startPose);
   useLayoutEffect(() => {
     const start = current.current;
-    const distance = Math.abs(target - start);
+    const distance = Math.abs(target - start.fraction);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const duration = 280 + 3090 * Math.pow(distance, .9);
+    // On undo, put the flag back before walking away. A quick second tap
+    // resumes the current pose, even midway through the lift.
+    const lowerMs = target < 1 ? start.finish * 540 : 0;
+    const walkMs = distance ? 280 + 3090 * Math.pow(distance, .9) : 0;
+    const liftMs = target === 1 ? (1 - start.finish) * 1480 : 0;
     let frame = 0;
+    function draw(next: Pose) {
+      current.current = next;
+      setPose(next);
+    }
     const settle = () => {
       cancelAnimationFrame(frame);
-      current.current = target;
-      setPose({fraction: target, stride: 0});
+      draw({fraction: target, stride: 0, finish: target === 1 ? 1 : 0});
     };
-    if (reduced.matches || !distance) {
+    if (reduced.matches || !(lowerMs + walkMs + liftMs)) {
       settle();
       return;
     }
     const began = performance.now();
     function step(now: number) {
-      const t = Math.max(0, (now - began) / duration);
-      if (t >= 1) return settle();
-      // Short acceleration and braking ramps keep the middle of a long
-      // climb at a walking pace instead of sprinting on the steep section.
-      const ramp = .16;
-      const eased = (t < ramp ? t * t / (2 * ramp)
-        : t > 1 - ramp ? 1 - ramp - (1 - t) ** 2 / (2 * ramp)
-        : t - ramp / 2) / (1 - ramp);
-      current.current = start + (target - start) * eased;
-      // Ease into a planted stance even for a fractional step.
-      const stride = Math.min(1, distance * length / 10, t * 7, (1 - t) * 7);
-      setPose({fraction: current.current, stride});
+      const elapsed = Math.max(0, now - began);
+      if (elapsed < lowerMs) {
+        draw({fraction: 1, stride: 0, finish: start.finish * (1 - elapsed / lowerMs)});
+      } else if (elapsed < lowerMs + walkMs) {
+        const t = (elapsed - lowerMs) / walkMs;
+        // Accelerate and brake briefly, with an even pace in between.
+        const ramp = .16;
+        const eased = (t < ramp ? t * t / (2 * ramp)
+          : t > 1 - ramp ? 1 - ramp - (1 - t) ** 2 / (2 * ramp)
+          : t - ramp / 2) / (1 - ramp);
+        const stride = Math.min(1, distance * length / 10, t * 7, (1 - t) * 7);
+        draw({fraction: start.fraction + (target - start.fraction) * eased, stride, finish: 0});
+      } else if (elapsed < lowerMs + walkMs + liftMs) {
+        const t = (elapsed - lowerMs - walkMs) / liftMs;
+        draw({fraction: 1, stride: 0, finish: start.finish + (1 - start.finish) * t});
+      } else {
+        return settle();
+      }
       frame = requestAnimationFrame(step);
     }
     frame = requestAnimationFrame(step);
@@ -87,7 +103,38 @@ function useClimb(target: number) {
   return pose;
 }
 
-function Climber({distance, stride, summit}: {distance: number; stride: number; summit: boolean}) {
+function ease(t: number) {
+  const x = Math.max(0, Math.min(1, t));
+  return x * x * (3 - 2 * x);
+}
+
+// The flag rests on the ridge until the glove reaches its handle. Both
+// then share a pivot, swinging out past the climber's face on the way up.
+function summitPose(finish: number) {
+  const reach = ease(finish / .35);
+  const lift = ease((finish - .42) / .55);
+  const arc = Math.sin(lift * Math.PI);
+  return {
+    reach, lift,
+    crouch: reach * (1 - lift),
+    x: 20 - 6 * lift + 8 * arc,
+    y: -4 - 51.5 * lift,
+    angle: 78 * (1 - lift),
+    ripple: 3 * arc * Math.sin(lift * 3 * Math.PI),
+  };
+}
+type SummitPose = ReturnType<typeof summitPose>;
+
+function Flag({pose}: {pose: SummitPose}) {
+  const {x, y, angle, ripple} = pose;
+  return <g className="vr-pennant" transform={`translate(${peakX + x} ${peakY + y}) rotate(${angle})`}>
+    <path d="M0 8V-24" className="vr-flag"/>
+    <path className="vr-flag-cloth"
+      d={`M1-23Q8 ${-26 + ripple} 14-22T27 ${-21 - ripple}L21-14L27 ${-7 - ripple}Q20-5 14-8T1-8Z`}/>
+  </g>;
+}
+
+function Climber({distance, stride, summit}: {distance: number; stride: number; summit: SummitPose}) {
   const origin = onTrail(distance);
   const strideLength = 42;
   const cycle = distance / strideLength;
@@ -99,7 +146,8 @@ function Climber({distance, stride, summit}: {distance: number; stride: number; 
     return {offset: offset * strideLength, lift: Math.max(0, -side * Math.sin(phase)) * stride};
   }
   const slope = (onTrail(distance - 9).y - onTrail(distance + 9).y) / 18;
-  const lean = summit ? 4 : 9 + slope * 13 + 1.6 * Math.sin(2 * phase) * stride;
+  const hikingLean = 9 + slope * 13 + 1.6 * Math.sin(2 * phase) * stride;
+  const lean = hikingLean * (1 - summit.reach) + 60 * summit.crouch - 7 * summit.lift;
 
   function boot(side: 1 | -1) {
     const {offset, lift} = gait(side);
@@ -113,7 +161,8 @@ function Climber({distance, stride, summit}: {distance: number; stride: number; 
   const front = boot(1), back = boot(-1);
   // Limit hip height by leg reach, particularly for the downhill boot.
   const reach = (foot: typeof front) => foot.y - Math.sqrt(27 ** 2 - foot.x ** 2);
-  const hip = Math.max(reach(front), reach(back), -25 - .8 * stride * Math.sin(phase) ** 2);
+  const hip = Math.max(reach(front), reach(back), -25 - .8 * stride * Math.sin(phase) ** 2)
+    + 10.5 * summit.crouch;
 
   function leg(foot: typeof front, near: boolean) {
     const {x, y, angle} = foot;
@@ -137,23 +186,26 @@ function Climber({distance, stride, summit}: {distance: number; stride: number; 
     const {offset, lift} = gait(near ? -1 : 1);
     const rest = near ? 1 : -1;
     const forward = rest * (1 - stride) + offset * 4 / strideLength * stride;
-    const grab = near && summit;
-    const sx = lean * .29, sy = hip - 15.5;
-    const hx = grab ? 16 : 6 + 10 * forward;
-    const hy = hip + (grab ? -22 : -7.5 - 4.5 * forward);
-    const elbowX = (sx + hx) / 2 - 2.2, elbowY = (sy + hy) / 2 + 5.5;
+    const grip = near ? summit.reach : 0;
+    const tilt = lean * Math.PI / 180;
+    const sx = 15.5 * Math.sin(tilt), sy = hip - 15.5 * Math.cos(tilt);
+    const hx = (6 + 10 * forward) * (1 - grip) + summit.x * grip;
+    const hy = (hip - 7.5 - 4.5 * forward) * (1 - grip) + summit.y * grip;
+    const raised = near ? ease((summit.lift - .68) / .32) : 0;
+    const elbowX = (sx + hx) / 2 - 2.2 - grip * 1.8 + raised * 6.8;
+    const elbowY = (sy + hy) / 2 + 5.5 - grip * 4.5 + raised * 1.6;
     const plant = (near ? 21 : -19) * (1 - stride) + (offset - 3) * stride;
     const pole = onTrail(Math.min(length + 14, Math.max(-12, distance + plant)));
     const d = `M${sx} ${sy}L${elbowX} ${elbowY}L${hx} ${hy}`;
     return <g>
-      {!grab && <g>
+      {grip < 1 && <g opacity={1 - grip}>
         <line x1={hx} y1={hy-2} x2={pole.x-origin.x} y2={pole.y-origin.y-5*lift} className="vr-trekking-pole" strokeWidth="1.55"/>
         <path d={`M${hx} ${hy-3}v6`} stroke="#182738" strokeWidth="2.6"/>
       </g>}
       <path d={d} stroke="#772d1e" strokeWidth="5.4" fill="none"/>
       <path d={d} stroke={near ? '#ff773c' : '#ad3821'} strokeWidth="4.3" fill="none"/>
       {near && <path d={`M${sx+1} ${sy-1}L${elbowX+1} ${elbowY-1}L${hx-1} ${hy-1}`} stroke="#ffba72" strokeWidth="1.1" fill="none"/>}
-      <path d={`M${hx} ${hy}l${(elbowX-hx)*.2} ${(elbowY-hy)*.2}`} stroke="#152336" strokeWidth="4.8"/>
+      <path className={near ? 'vr-glove' : undefined} d={`M${hx} ${hy}l${(elbowX-hx)*.2} ${(elbowY-hy)*.2}`} stroke="#152336" strokeWidth="4.8"/>
     </g>;
   }
 
@@ -188,11 +240,9 @@ function Climber({distance, stride, summit}: {distance: number; stride: number; 
 
 export function MountainTrail({fraction}: {fraction: number}) {
   const pose = useClimb(fraction);
-  const summit = pose.fraction === 1;
-  return <g className={summit ? 'vr-summit' : undefined}>
-    <path d="M340 40V-11" className="vr-flag"/>
-    <path d="M341-11Q348-14 355-10T367-8L361-1L367 6Q360 8 353 4T341 5Z" className="vr-flag-cloth"/>
-    <polyline points={points} stroke="var(--text-secondary)" strokeOpacity=".4" strokeWidth="2" fill="none"/>
+  const summit = summitPose(pose.finish);
+  return <g className={pose.finish === 1 ? 'vr-summit' : undefined}>
+    <Flag pose={summit}/>
     <polyline points={points} pathLength="1" className="vr-lit" strokeWidth="4" fill="none"
       strokeLinecap="butt" strokeDasharray="1" strokeDashoffset={1-pose.fraction}
       opacity={pose.fraction ? 1 : 0}/>
