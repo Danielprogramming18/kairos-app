@@ -245,12 +245,26 @@ async function checkMobilePages(page,base) {
 
 
 async function checkClimber(page) {
- const drift=await page.locator('.vr-terrain').evaluate(el=>{
+ const {drift,startsAtBase,inside,gripsFlag}=await page.locator('.vr-terrain').evaluate(el=>{
    const line=el.querySelector('.vr-lit');
+   const svg=line.ownerSVGElement.viewBox.baseVal;
+   const start=line.getPointAtLength(0);
    const fraction=1-Number(line.getAttribute('stroke-dashoffset'));
    const tip=line.getPointAtLength(fraction*line.getTotalLength());
-   const matrix=el.querySelector('.vr-climber').transform.baseVal.getItem(0).matrix;
-   return Math.hypot(matrix.e-tip.x,matrix.f-tip.y);
+   const climber=el.querySelector('.vr-climber');
+   const matrix=climber.transform.baseVal.getItem(0).matrix;
+   const box=climber.getBBox();
+   const flag=el.querySelector('.vr-flag').getPointAtLength(0);
+   return {
+     drift:Math.hypot(matrix.e-tip.x,matrix.f-tip.y),
+     startsAtBase:start.x<svg.x+svg.width*.05&&start.y>svg.y+svg.height*.96,
+     inside:matrix.e+box.x>=svg.x&&matrix.f+box.y>=svg.y&&
+       matrix.e+box.x+box.width<=svg.x+svg.width&&matrix.f+box.y+box.height<=svg.y+svg.height,
+     gripsFlag:fraction!==1||Math.abs(matrix.e+box.x+box.width-flag.x)<4,
+   };
  });
+ assert.ok(startsAtBase,'start at the bottom left foot of the mountain');
+ assert.ok(inside,'boots, pack and poles must stay inside the terrain');
+ assert.ok(gripsFlag,'the climber reaches the summit flag at completion');
  assert.ok(drift<0.05,'climber must follow the exact illuminated arc, drift '+drift);
 }

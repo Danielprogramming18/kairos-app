@@ -329,8 +329,10 @@ body:has(.vr-picker[open]) {overflow:hidden}
 .dark .vr-elevation strong {color:#6af9db}
 .kp .vr-elevation progress {width:88px}
 .vr-lit {stroke:var(--trail);filter:drop-shadow(0 0 4px #00e9be)}
-.vr-climber {filter:drop-shadow(0 1px 1.3px #1c254c44)}
-.dark .vr-climber {filter:drop-shadow(0 0 2px #adf8ee88)}
+.vr-climber {filter:drop-shadow(0 1px 1px #1c254c44)}
+.vr-trekking-pole {stroke:#263649}
+.dark .vr-climber {filter:drop-shadow(0 0 1px #d4efefb3)}
+.dark .vr-trekking-pole {stroke:#bfd7df}
 .vr-flag {stroke:var(--text-secondary);stroke-width:2;stroke-linecap:round}
 .vr-flag-cloth {fill:#efb741}
 .vr-summit .vr-flag-cloth {fill:#ffb824;filter:drop-shadow(0 0 3px #f7bd4ca8)}
