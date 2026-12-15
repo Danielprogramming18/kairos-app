@@ -61,7 +61,7 @@ export function ProjectsView({
    return grouped;
  }, [tasks]);
  const own = tasksByProject.get(selected) ?? [];
- const progressTasks = [...own, ...subprojects.flatMap(child => tasksByProject.get(child.id) ?? [])];
+ const progressTasks = [...own, ...subprojects.filter(child => projectTab === 'all' || child.archived === project?.archived).flatMap(child => tasksByProject.get(child.id) ?? [])];
  const filtered = own.filter(t => t.status !== 'archived' && (stageFilter==='all'||t.planning?.stageId===stageFilter));
  useEffect(()=>{
    setStageFilter('all');
@@ -186,7 +186,7 @@ export function ProjectsView({
        <div className="valorost-project-list">{visibleProjects.filter(p=>
          query ? normalizeText(p.title).includes(normalizeText(query)) : !p.parentProjectId || !visibleIds.has(p.parentProjectId)
        ).map(p=>{
-         const children=state.projects.filter(c=>c.parentProjectId===p.id);
+         const children=visibleProjects.filter(c=>c.parentProjectId===p.id);
          const progress=taskProgress([...(tasksByProject.get(p.id)??[]),...children.flatMap(c=>tasksByProject.get(c.id)??[])]);
          return <button key={p.id} className="valorost-project-summary" onClick={()=>onSelectProject(p.id)}>
            <span className="valorost-project-symbol"><Folder/></span>

@@ -2,9 +2,9 @@ import {JalaliDate} from './JalaliDate';
 import React, {useId} from 'react';
 import {formatReminderTime, reminderProblem, resolveReminder, type ReminderRule, type ReminderTiming} from '../domain/reminders';
 
-export function ReminderFields({value,onChange,timing,notice,canRequest,request,task=false}: {
+export function ReminderFields({value,onChange,timing,notice,canRequest,request,task=false, foregroundTime, onForegroundChange}: {
   value?: ReminderRule; onChange:(rule?:ReminderRule)=>void; timing:ReminderTiming;
-  notice?:string; canRequest?:boolean; request?:()=>void; task?:boolean;
+  notice?:string; canRequest?:boolean; request?:()=>void; task?:boolean; foregroundTime?:string; onForegroundChange?:(value:string)=>void;
 }) {
   const id=useId();
   const now=Date.now();
@@ -18,12 +18,14 @@ export function ReminderFields({value,onChange,timing,notice,canRequest,request,
   const mainClass = task ? 'kte-field' : 'kp-field';
   return <div>
     <div className={mainClass}><label htmlFor={id}>یادآوری</label>
-    <select id={id} value={value?.mode ?? ''} onChange={e=>onChange(defaults[e.target.value as ReminderRule['mode']])}>
+    <select id={id} value={value?.mode ?? (foregroundTime ? 'foreground' : '')} onChange={e=>e.target.value==='foreground' ? onForegroundChange?.(foregroundTime || '08:00') : onChange(defaults[e.target.value as ReminderRule['mode']])}>
       <option value="">خاموش</option>
+      {task && <option value="foreground">زنگ هنگام باز بودن برنامه</option>}
       <option value="before">{task ? 'سر موعد یا چند دقیقه قبل' : 'سر ساعت رویداد یا چند دقیقه قبل'}</option>
-      {!task && <option value="day">ساعت دلخواه در همان روز یا روزهای قبل</option>}
+      <option value="day">ساعت دلخواه در همان روز یا روزهای قبل</option>
       {!timing.repeat && <option value="custom">تاریخ و ساعت دلخواه</option>}
     </select></div>
+    {!value && foregroundTime && <label className={mainClass}>ساعت زنگ داخل برنامه<input type="time" value={foregroundTime} onChange={e=>onForegroundChange?.(e.target.value)}/></label>}
     {value?.mode==='before' && <label className={mainClass}>فاصله تا موعد (دقیقه، صفر یعنی سر موعد)
       <input type="number" min="0" max="525600" value={value.minutes<0?'':value.minutes} onChange={e=>onChange({...value,minutes:e.target.value===''?-1:Number(e.target.value)})}/>
     </label>}

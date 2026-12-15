@@ -10,7 +10,7 @@ import {
   Coffee,
 } from 'lucide-react';
 import { Task } from '../types';
-import { toPersianNum } from '../utils/persianDate';
+import { displayNumber } from '../utils/persianDate';
 import {
   formatTimerClockLatin,
   isFloatingTimerSessionActive,
@@ -317,7 +317,7 @@ export const GlobalMiniTimer: React.FC<GlobalMiniTimerProps> = ({
                     className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Check className="w-3 h-3" />
-                    <span>ثبت و پایان ({toPersianNum(elapsedMinutes)} دقیقه)</span>
+                    <span>ثبت و پایان ({displayNumber(elapsedMinutes)} دقیقه)</span>
                   </button>
                 ) : (
                   <span className="text-[10px] text-token-muted">کنترل جلسه</span>
@@ -340,7 +340,7 @@ export const GlobalMiniTimer: React.FC<GlobalMiniTimerProps> = ({
               >
                 <span className="font-bold text-token-primary truncate">
                   {confirmingAction === 'finish'
-                    ? `ثبت ${toPersianNum(elapsedMinutes)} دقیقه و پایان؟`
+                    ? `ثبت ${displayNumber(elapsedMinutes)} دقیقه و پایان؟`
                     : 'تایمر بازنشانی شود؟'}
                 </span>
                 <div className="flex items-center gap-1.5 shrink-0">

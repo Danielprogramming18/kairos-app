@@ -15,7 +15,7 @@ const newDraft = (): ScenarioDraft => ({id:createEntityId('task'),title:'',minut
 type Snapshot = {state:PlanningState; tasks:Task[]; sessions:FocusSession[]};
 type Scope = ReturnType<typeof commitmentInputs>;
 type Review = {result:ScheduleResult; baseline?:ScheduleResult; scope:Scope; source:Snapshot; target?:Task};
-const displayTime = (s:string) => new Date(s).toLocaleString('fa-IR');
+const displayTime = (s:string) => new Date(s).toLocaleString('fa-IR-u-nu-latn');
 const basisKey = (scope:Scope) => JSON.stringify(scope.rows.map(({task,basis,minutes})=>[task.id,basis,minutes]).sort());
 const revisionKey = (tasks:Task[]) => JSON.stringify(Object.entries(taskRevisionSnapshot(tasks)).sort());
 function periods(slots:Allocation[], id:string) {

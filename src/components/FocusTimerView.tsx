@@ -19,7 +19,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { Task, FocusSession } from '../types';
-import { toPersianNum, getTodayKey } from '../utils/persianDate';
+import { displayNumber, getTodayKey } from '../utils/persianDate';
 import { formatTimerClockLatin, getBreakDurationMinutes } from '../utils/pomodoroEngine';
 import { GlobalPomodoroController } from '../app/useGlobalPomodoro';
 import { DeepFocusView } from './DeepFocusView';
@@ -73,6 +73,12 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
 
   const [focusViewMode, setFocusViewMode] = useState<'timer' | 'focus_list'>(initialMode);
   const [isZenMode, setIsZenMode] = useState(false);
+  React.useEffect(() => {
+    if (!isZenMode) return;
+    const escape = (event: KeyboardEvent) => {if (event.key === 'Escape') setIsZenMode(false);};
+    window.addEventListener('keydown',escape);
+    return () => window.removeEventListener('keydown',escape);
+  }, [isZenMode]);
   const [customMinutesInput, setCustomMinutesInput] = useState<string>(() =>
     String(timerState.selectedPresetMinutes || 45)
   );
@@ -228,7 +234,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                   className="flex items-center gap-1.5 px-3.5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer tabular-nums"
                 >
                   <Check className="w-4 h-4" />
-                  <span>ثبت زمان واقعی ({toPersianNum(elapsedMinutes)} دقیقه)</span>
+                  <span>ثبت زمان واقعی ({displayNumber(elapsedMinutes)} دقیقه)</span>
                 </button>
               )}
 
@@ -256,7 +262,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                 {timerState.phase === 'work' ? (
                   <>
                     <Flame className="w-4 h-4" />
-                    <span>جلسهٔ تمرکز ({toPersianNum(timerState.selectedPresetMinutes)} دقیقه)</span>
+                    <span>جلسهٔ تمرکز ({displayNumber(timerState.selectedPresetMinutes)} دقیقه)</span>
                   </>
                 ) : timerState.phase === 'long_break' ? (
                   <>
@@ -268,7 +274,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                     <Coffee className="w-4 h-4" />
                     <span>
                       استراحت کوتاه (
-                      {toPersianNum(
+                      {displayNumber(
                         getBreakDurationMinutes(timerState.selectedPresetMinutes, 'short_break')
                       )}{' '}
                       دقیقه)
@@ -314,8 +320,8 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                     <div className="font-bold text-token-primary">
                       جلسهٔ تمرکز فعلی در جریان است (
                       {pendingConfirmation.elapsedMinutes > 0
-                        ? `${toPersianNum(pendingConfirmation.elapsedMinutes)} دقیقه`
-                        : `${toPersianNum(pendingConfirmation.elapsedSeconds)} ثانیه`}{' '}
+                        ? `${displayNumber(pendingConfirmation.elapsedMinutes)} دقیقه`
+                        : `${displayNumber(pendingConfirmation.elapsedSeconds)} ثانیه`}{' '}
                       سپری شده)
                     </div>
                     <p className="text-token-secondary leading-relaxed">
@@ -384,7 +390,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                         : 'text-token-secondary hover:text-token-primary'
                     }`}
                   >
-                    {toPersianNum(mins)} دقیقه
+                    {displayNumber(mins)} دقیقه
                   </button>
                 ))}
 
@@ -404,7 +410,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span>
                     {isCustomPresetActive
-                      ? `${toPersianNum(timerState.selectedPresetMinutes)} دقیقه (دلخواه)`
+                      ? `${displayNumber(timerState.selectedPresetMinutes)} دقیقه (دلخواه)`
                       : 'زمان دلخواه'}
                   </span>
                 </button>
@@ -455,7 +461,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                   <option value="">تمرکز آزاد</option>
                   {pendingTasks.map((t) => (
                     <option key={t.id} value={t.id}>
-                      اولویت {toPersianNum(t.priority)}: {t.title} ({toPersianNum(t.duration)} دقیقه)
+                      اولویت {displayNumber(t.priority)}: {t.title} ({displayNumber(t.duration)} دقیقه)
                     </option>
                   ))}
                 </select>
@@ -475,9 +481,9 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                 <p className="text-xs text-token-secondary mt-1">
                   مجموع زمان تمرکز امروز:{' '}
                   <strong className="text-indigo-600 dark:text-indigo-400 tabular-nums">
-                    {toPersianNum(todayTotalFocusMins)} دقیقه
+                    {displayNumber(todayTotalFocusMins)} دقیقه
                   </strong>{' '}
-                  در {toPersianNum(todaySessions.length)} نوبت
+                  در {displayNumber(todaySessions.length)} نوبت
                 </p>
               </div>
 
@@ -487,7 +493,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                     هنوز جلسهٔ تمرکزی در امروز ثبت نشده است.
                   </p>
                   <p className="text-[11px] text-token-muted">
-                    یک کار را انتخاب کنید و دکمهٔ «شروع تمرکز» را بزنید.
+                    {timerState.isRunning ? 'جلسه در جریان است.' : elapsedSeconds > 0 ? 'جلسه متوقف است. می‌توانی ادامه بدهی.' : 'برای ثبت اولین جلسه، تمرکز را شروع کن.'}
                   </p>
                 </div>
               ) : (
@@ -502,14 +508,14 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                           {s.taskTitle || 'تمرکز آزاد'}
                         </h4>
                         <span className="text-[11px] text-token-muted tabular-nums">
-                          {new Date(s.timestamp).toLocaleTimeString('fa-IR', {
+                          {new Date(s.timestamp).toLocaleTimeString('fa-IR-u-nu-latn', {
                             hour: '2-digit',
                             minute: '2-digit',
                           })}
                         </span>
                       </div>
                       <span className="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-bold shrink-0 tabular-nums">
-                        {toPersianNum(s.durationMinutes)} دقیقه
+                        {displayNumber(s.durationMinutes)} دقیقه
                       </span>
                     </div>
                   ))}

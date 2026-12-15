@@ -47,6 +47,8 @@ export const toEnglishNum = (str: string): string => {
   return res;
 };
 
+export const displayNumber = (value: number | string | null | undefined) => toEnglishNum(String(value ?? ''));
+
 export const getDateKey = (date: Date = new Date()): string => {
   const d = new Date(date);
   const year = d.getFullYear();
@@ -68,6 +70,12 @@ export const addDays = (date: Date, days: number): Date => {
   result.setDate(result.getDate() + days);
   return result;
 };
+
+export function displayTimestamp(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(value)) return toEnglishNum(value);
+  const instant = new Date(value);
+  return Number.isFinite(+instant) ? instant.toLocaleString('fa-IR-u-nu-latn', {dateStyle:'medium',timeStyle:'short'}) : value;
+}
 
 export const getTodayKey = (): string => getDateKey(new Date());
 
@@ -100,10 +108,10 @@ export const getWeekDays = (offset = 0, referenceDate: Date = new Date()): WeekD
     days.push({
       date: d,
       key: getDateKey(d),
-      weekdayName: new Intl.DateTimeFormat('fa-IR', { weekday: 'short' }).format(d),
-      weekdayFull: new Intl.DateTimeFormat('fa-IR', { weekday: 'long' }).format(d),
-      dayNumber: new Intl.DateTimeFormat('fa-IR', { day: 'numeric' }).format(d),
-      monthName: new Intl.DateTimeFormat('fa-IR', { month: 'short' }).format(d),
+      weekdayName: new Intl.DateTimeFormat('fa-IR-u-nu-latn', { weekday: 'short' }).format(d),
+      weekdayFull: new Intl.DateTimeFormat('fa-IR-u-nu-latn', { weekday: 'long' }).format(d),
+      dayNumber: new Intl.DateTimeFormat('fa-IR-u-nu-latn', { day: 'numeric' }).format(d),
+      monthName: new Intl.DateTimeFormat('fa-IR-u-nu-latn', { month: 'short' }).format(d),
       isToday: getDateKey(d) === getDateKey(today),
       isFuture: d.getTime() > today.getTime(),
     });
@@ -126,10 +134,10 @@ export const getRollingLastNDays = (
     days.push({
       date: d,
       key: getDateKey(d),
-      weekdayName: new Intl.DateTimeFormat('fa-IR', { weekday: 'short' }).format(d),
-      weekdayFull: new Intl.DateTimeFormat('fa-IR', { weekday: 'long' }).format(d),
-      dayNumber: new Intl.DateTimeFormat('fa-IR', { day: 'numeric' }).format(d),
-      monthName: new Intl.DateTimeFormat('fa-IR', { month: 'short' }).format(d),
+      weekdayName: new Intl.DateTimeFormat('fa-IR-u-nu-latn', { weekday: 'short' }).format(d),
+      weekdayFull: new Intl.DateTimeFormat('fa-IR-u-nu-latn', { weekday: 'long' }).format(d),
+      dayNumber: new Intl.DateTimeFormat('fa-IR-u-nu-latn', { day: 'numeric' }).format(d),
+      monthName: new Intl.DateTimeFormat('fa-IR-u-nu-latn', { month: 'short' }).format(d),
       isToday: getDateKey(d) === todayKey,
       isFuture: false,
     });
@@ -138,7 +146,7 @@ export const getRollingLastNDays = (
 };
 
 export const formatPersianDateFull = (date: Date = new Date()): string => {
-  return new Intl.DateTimeFormat('fa-IR', {
+  return new Intl.DateTimeFormat('fa-IR-u-nu-latn', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

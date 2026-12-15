@@ -186,7 +186,7 @@ export function domainNoteToIdea(note: NoteEntity): Idea {
     : 'project';
   const fallbackLabel = (() => {
     try {
-      return new Intl.DateTimeFormat('fa-IR', {
+      return new Intl.DateTimeFormat('fa-IR-u-nu-latn', {
         month: 'short',
         day: 'numeric',
       }).format(new Date(note.createdAt));
@@ -235,7 +235,7 @@ export function domainNoteToUsefulInfo(note: NoteEntity): UsefulInfoItem {
     : 'work';
   const fallbackLabel = (() => {
     try {
-      return new Intl.DateTimeFormat('fa-IR', {
+      return new Intl.DateTimeFormat('fa-IR-u-nu-latn', {
         month: 'short',
         day: 'numeric',
       }).format(new Date(note.createdAt));

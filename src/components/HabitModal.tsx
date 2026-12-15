@@ -8,14 +8,14 @@ import { getTodayKey } from '../utils/persianDate';
 export const EMOJIS = HABIT_SYMBOLS.map(symbol => symbol.value);
 
 export const COLORS = [
-  { name: 'indigo', hex: '#6366f1' },
-  { name: 'emerald', hex: '#10b981' },
-  { name: 'rose', hex: '#f43f5e' },
-  { name: 'amber', hex: '#f59e0b' },
-  { name: 'sky', hex: '#0ea5e9' },
-  { name: 'violet', hex: '#8b5cf6' },
-  { name: 'pink', hex: '#ec4899' },
-  { name: 'teal', hex: '#14b8a6' },
+  { name: 'indigo', label: 'نیلی', hex: '#6366f1' },
+  { name: 'emerald', label: 'زمردی', hex: '#10b981' },
+  { name: 'rose', label: 'سرخ', hex: '#f43f5e' },
+  { name: 'amber', label: 'کهربایی', hex: '#f59e0b' },
+  { name: 'sky', label: 'آسمانی', hex: '#0ea5e9' },
+  { name: 'violet', label: 'بنفش', hex: '#8b5cf6' },
+  { name: 'pink', label: 'صورتی', hex: '#ec4899' },
+  { name: 'teal', label: 'سبزآبی', hex: '#14b8a6' },
 ];
 
 interface HabitModalProps {
@@ -215,11 +215,13 @@ export const HabitModal: React.FC<HabitModalProps> = ({
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
               رنگ شاخص
             </label>
-            <div className="flex items-center gap-2.5 pt-1">
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
               {COLORS.map((c) => (
                 <button
                   key={c.name}
                   type="button"
+                  aria-label={c.label}
+                  aria-pressed={selectedColor === c.hex}
                   onClick={() => setSelectedColor(c.hex)}
                   className={`w-7 h-7 rounded-full transition-transform cursor-pointer ${
                     selectedColor === c.hex
@@ -227,7 +229,7 @@ export const HabitModal: React.FC<HabitModalProps> = ({
                       : 'opacity-75 hover:opacity-100'
                   }`}
                   style={{ backgroundColor: c.hex }}
-                />
+                >{selectedColor === c.hex && <span aria-hidden="true">✓</span>}</button>
               ))}
             </div>
           </div>

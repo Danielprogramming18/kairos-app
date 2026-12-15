@@ -30,7 +30,7 @@ import { BackupEnvelopeV2 } from '../domain/models';
 import { usePlatform } from '../app/PlatformContext';
 import { usePlanning } from '../app/PlanningContext';
 import {hasPlanningContent} from '../infrastructure/planningRecords';
-import { toPersianNum } from '../utils/persianDate';
+import { displayNumber } from '../utils/persianDate';
 import {
   createEncryptedBackupEnvelope,
   validExportPassphrase, MAX_BACKUP_BYTES, PASSPHRASE_HINT,
@@ -458,9 +458,9 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
               <span>پشتیبان‌گیری و بازیابی آفلاین</span>
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-              داده‌های شما روی همین دستگاه ذخیره می‌شوند: {toPersianNum(tasks.length)} کار،{' '}
-              {toPersianNum(habits.length)} عادت، {toPersianNum(ideas.length)} ایده،{' '}
-              {toPersianNum(usefulInfos.length)} یادداشت و {toPersianNum(focusSessions.length)} جلسهٔ تمرکز.
+              داده‌های شما روی همین دستگاه ذخیره می‌شوند: {displayNumber(tasks.length)} کار،{' '}
+              {displayNumber(habits.length)} عادت، {displayNumber(ideas.length)} ایده،{' '}
+              {displayNumber(usefulInfos.length)} یادداشت و {displayNumber(focusSessions.length)} جلسهٔ تمرکز.
             </p>
           </div>
           <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 self-start sm:self-center">
@@ -610,7 +610,7 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
                 </div>
                 <div className="flex items-center gap-2 flex-wrap text-[11px]">
                   <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-bold">
-                    نسخهٔ ساختار: {toPersianNum(importPreview.schemaVersion || 2)}
+                    نسخهٔ ساختار: {displayNumber(importPreview.schemaVersion || 2)}
                     {importPreview.migratedFromLegacy ? ' (مهاجرت از نسخهٔ ۱)' : ''}
                   </span>
                   {importPreview.exportedAt && (
@@ -624,44 +624,44 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-center">
                 <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
                   <div className="text-sm font-black text-slate-800 dark:text-white tabular-nums">
-                    {toPersianNum(importPreview.counts.tasks)}
+                    {displayNumber(importPreview.counts.tasks)}
                   </div>
                   <div className="text-[11px] text-slate-500">کار فعال</div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
                   <div className="text-sm font-black text-slate-800 dark:text-white tabular-nums">
-                    {toPersianNum(importPreview.counts.habits)}
+                    {displayNumber(importPreview.counts.habits)}
                   </div>
-                  <div className="text-[11px] text-slate-500">عادت ({toPersianNum(importPreview.counts.habitEntries)} ثبت)</div>
+                  <div className="text-[11px] text-slate-500">عادت ({displayNumber(importPreview.counts.habitEntries)} ثبت)</div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
                   <div className="text-sm font-black text-slate-800 dark:text-white tabular-nums">
-                    {toPersianNum(importPreview.counts.ideas)}
+                    {displayNumber(importPreview.counts.ideas)}
                   </div>
                   <div className="text-[11px] text-slate-500">ایده</div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
                   <div className="text-sm font-black text-slate-800 dark:text-white tabular-nums">
-                    {toPersianNum(importPreview.counts.usefulInfos)}
+                    {displayNumber(importPreview.counts.usefulInfos)}
                   </div>
                   <div className="text-[11px] text-slate-500">یادداشت</div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
                   <div className="text-sm font-black text-slate-800 dark:text-white tabular-nums">
-                    {toPersianNum(importPreview.counts.focusSessions)}
+                    {displayNumber(importPreview.counts.focusSessions)}
                   </div>
                   <div className="text-[11px] text-slate-500">جلسهٔ تمرکز</div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
                   <div className="text-sm font-black text-slate-800 dark:text-white tabular-nums">
-                    {toPersianNum(importPreview.counts.trashedItems)}
+                    {displayNumber(importPreview.counts.trashedItems)}
                   </div>
                   <div className="text-[11px] text-slate-500">در سطل زباله</div>
                 </div>
               </div>
 
               {importPlanning && <p className="text-xs text-token-secondary">
-                این فایل همچنین شامل {toPersianNum(importPlanning.projects.length)} پروژه، {toPersianNum(importPlanning.events.length)} رویداد و {toPersianNum(importPlanning.metrics.length)} شاخص است.
+                این فایل همچنین شامل {displayNumber(importPlanning.projects.length)} پروژه، {displayNumber(importPlanning.events.length)} رویداد و {displayNumber(importPlanning.metrics.length)} شاخص است.
               </p>}
               {planningMergeUnsupported && <p className="text-xs text-token-secondary">برای پشتیبان دارای پروژه و برنامه‌ریزی، فعلاً بازیابی با جایگزینی کامل انجام می‌شود. نسخهٔ پیش از بازیابی برای بازگرداندن نگهداری می‌شود.</p>}
               {/* Restore Strategy Selection */}
@@ -794,7 +794,7 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
               <Trash2 className="w-5 h-5 text-rose-500" />
               <span>سطل زباله و بازیابی موارد حذف‌شده</span>
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold tabular-nums">
-                {toPersianNum(deletedTrashItems.length)} مورد
+                {displayNumber(deletedTrashItems.length)} مورد
               </span>
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

@@ -1,3 +1,4 @@
+import {tasksForToday} from '../utils/dayTasks';
 import React, { useState } from 'react';
 import {
   Target,
@@ -13,7 +14,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { Task } from '../types';
-import { toPersianNum, getTodayKey, formatDateKeyToPersian } from '../utils/persianDate';
+import { displayNumber, getTodayKey, formatDateKeyToPersian } from '../utils/persianDate';
 
 interface DeepFocusViewProps {
   tasks: Task[];
@@ -38,8 +39,7 @@ export const DeepFocusView: React.FC<DeepFocusViewProps> = ({
   const todayKey = getTodayKey();
 
   // Only show tasks scheduled for today or overdue
-  const relevantTasks = tasks
-    .filter((t) => t.targetDate <= todayKey)
+  const relevantTasks = tasksForToday(tasks, todayKey)
     .sort((a, b) => (a.priority || 99) - (b.priority || 99));
 
   const pendingTasks = relevantTasks.filter((t) => !t.completed);
@@ -110,7 +110,7 @@ export const DeepFocusView: React.FC<DeepFocusViewProps> = ({
               </span>
               <span className="px-2.5 py-1 rounded-lg bg-surface-2 text-token-secondary text-xs font-semibold flex items-center gap-1 tabular-nums">
                 <Clock className="w-3.5 h-3.5 text-indigo-500" />
-                {toPersianNum(theOneThing.duration)} دقیقه
+                {displayNumber(theOneThing.duration)} دقیقه
               </span>
               {theOneThing.targetDate < todayKey && (
                 <span className="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-bold flex items-center gap-1">
@@ -128,7 +128,7 @@ export const DeepFocusView: React.FC<DeepFocusViewProps> = ({
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
             >
               <Timer className="w-4 h-4" />
-              <span>شروع تایمر ({toPersianNum(theOneThing.duration)} دقیقه)</span>
+              <span>شروع تایمر ({displayNumber(theOneThing.duration)} دقیقه)</span>
             </button>
           </div>
 
@@ -152,8 +152,8 @@ export const DeepFocusView: React.FC<DeepFocusViewProps> = ({
               </span>
               {theOneThing.subtasks && theOneThing.subtasks.length > 0 && (
                 <span className="text-indigo-600 dark:text-indigo-400 tabular-nums">
-                  {toPersianNum(theOneThing.subtasks.filter((s) => s.completed).length)} از{' '}
-                  {toPersianNum(theOneThing.subtasks.length)} انجام شده
+                  {displayNumber(theOneThing.subtasks.filter((s) => s.completed).length)} از{' '}
+                  {displayNumber(theOneThing.subtasks.length)} انجام شده
                 </span>
               )}
             </div>
@@ -258,11 +258,11 @@ export const DeepFocusView: React.FC<DeepFocusViewProps> = ({
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 mb-0.5 tabular-nums">
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-surface-2 text-token-secondary">
-                        اولویت {toPersianNum(task.priority)}
+                        اولویت {displayNumber(task.priority)}
                       </span>
                       <span className="text-[11px] text-token-muted flex items-center gap-1">
                         <Clock className="w-3 h-3" />
-                        {toPersianNum(task.duration)} دقیقه
+                        {displayNumber(task.duration)} دقیقه
                       </span>
                     </div>
                     <h4 className="text-xs sm:text-sm font-bold text-token-primary truncate">

@@ -13,7 +13,7 @@ import {
   Monitor,
   Check,
 } from 'lucide-react';
-import { formatPersianDateFull, toPersianNum } from '../utils/persianDate';
+import { formatPersianDateFull, displayNumber } from '../utils/persianDate';
 import {
   getResolvedThemeLabelFa,
   getThemePreferenceLabelFa,
@@ -170,11 +170,11 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             disabled={!isStorageReady}
             onClick={onOpenNewTaskModal}
-            aria-label="افزودن کار جدید"
+            aria-label={pageTitle ? `افزودن در ${pageTitle}` : 'افزودن'}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold transition cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" />
-            <span>کار جدید</span>
+            <span>افزودن</span>
           </button>}
 
           {/* Compact Accessible Theme Selector Popover ("انتخاب تم") */}

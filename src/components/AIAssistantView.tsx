@@ -11,7 +11,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { Task, Habit, ChatMessage } from '../types';
-import { toPersianNum, toEnglishNum, getTodayKey, getTomorrowKey } from '../utils/persianDate';
+import { displayNumber, toEnglishNum, getTodayKey, getTomorrowKey } from '../utils/persianDate';
 import { generateLocalCoachResponse } from '../utils/localCoach';
 
 interface AIAssistantViewProps {
@@ -117,7 +117,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
         ...prev,
         {
           sender: 'bot',
-          text: `ثبت شد به عنوان اولویت ${toPersianNum(priorityCounter)}.\nاگر توضیح یا جزئیاتی برای «${val}» دارید بنویسید یا دکمهٔ «رد شدن» را بزنید:`,
+          text: `ثبت شد به عنوان اولویت ${displayNumber(priorityCounter)}.\nاگر توضیح یا جزئیاتی برای «${val}» دارید بنویسید یا دکمهٔ «رد شدن» را بزنید:`,
         },
       ]);
     } else if (wizardStep === 'ASK_DESC') {
@@ -145,7 +145,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
       ...prev,
       {
         sender: 'bot',
-        text: `برای اولویت ${toPersianNum(priorityCounter)} («${draftTask.title}») چند دقیقه زمان در نظر بگیریم؟`,
+        text: `برای اولویت ${displayNumber(priorityCounter)} («${draftTask.title}») چند دقیقه زمان در نظر بگیریم؟`,
       },
     ]);
   };
@@ -163,7 +163,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
       ...prev,
       {
         sender: 'bot',
-        text: `اولویت ${toPersianNum(completedDraft.priority)}: ${completedDraft.title} (${toPersianNum(durationMin)} دقیقه) آماده شد.\nآیا کار دیگری هست که بخواهید به عنوان اولویت ${toPersianNum(priorityCounter + 1)} اضافه کنید؟`,
+        text: `اولویت ${displayNumber(completedDraft.priority)}: ${completedDraft.title} (${displayNumber(durationMin)} دقیقه) آماده شد.\nآیا کار دیگری هست که بخواهید به عنوان اولویت ${displayNumber(priorityCounter + 1)} اضافه کنید؟`,
       },
     ]);
   };
@@ -183,7 +183,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
       ...prev,
       {
         sender: 'bot',
-        text: `${toPersianNum(batch.length)} کار با موفقیت برای «${targetDay === 'tomorrow' ? 'فردا' : 'امروز'}» به فهرست کارها اضافه شد.`,
+        text: `${displayNumber(batch.length)} کار با موفقیت برای «${targetDay === 'tomorrow' ? 'فردا' : 'امروز'}» به فهرست کارها اضافه شد.`,
       },
     ]);
     setWizardStep('ASK_TITLE');
@@ -375,10 +375,10 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
                             className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between"
                           >
                             <span className="font-bold text-slate-700 dark:text-slate-200">
-                              اولویت {toPersianNum(t.priority || idx + 1)}: {t.title}
+                              اولویت {displayNumber(t.priority || idx + 1)}: {t.title}
                             </span>
                             <span className="text-[11px] text-indigo-500 font-semibold">
-                              {toPersianNum(t.duration)} دقیقه
+                              {displayNumber(t.duration)} دقیقه
                             </span>
                           </div>
                         ))}
@@ -492,7 +492,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
                   onClick={() => finishDraftTask(mins)}
                   className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-500 cursor-pointer"
                 >
-                  {toPersianNum(mins)} دقیقه
+                  {displayNumber(mins)} دقیقه
                 </button>
               ))}
             </div>
@@ -509,13 +509,13 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
                     ...prev,
                     {
                       sender: 'bot',
-                      text: `اولویت شمارهٔ ${toPersianNum(priorityCounter + 1)} شما چیست؟`,
+                      text: `اولویت شمارهٔ ${displayNumber(priorityCounter + 1)} شما چیست؟`,
                     },
                   ]);
                 }}
                 className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-500 cursor-pointer"
               >
-                ثبت اولویت {toPersianNum(priorityCounter + 1)}
+                ثبت اولویت {displayNumber(priorityCounter + 1)}
               </button>
               <button
                 type="button"
@@ -545,7 +545,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
               onChange={(e) => setWizardInput(e.target.value)}
               placeholder={
                 wizardStep === 'ASK_TITLE'
-                  ? `عنوان اولویت ${toPersianNum(priorityCounter)} را بنویسید...`
+                  ? `عنوان اولویت ${displayNumber(priorityCounter)} را بنویسید...`
                   : wizardStep === 'ASK_DESC'
                   ? 'توضیحات تکمیلی کار...'
                   : wizardStep === 'ASK_TIME'

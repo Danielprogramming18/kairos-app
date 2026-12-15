@@ -104,7 +104,7 @@ export function useReminders(host:ReminderHost|undefined, ready:boolean, tasks:T
         ? outcome.fallback ? reminderMessages[outcome.fallback] :
           desired.some(r=>outcome.statuses[r.id]==='unconfirmed' || outcome.statuses[r.id]==='unsupported') ? reminderMessages.unconfirmed :
             desired.some(r=>outcome.statuses[r.id]==='permission') ? reminderMessages.permission :
-              `اندروید زمان‌بندی ${desired.length.toLocaleString('fa-IR')} یادآوری را تأیید کرد.`
+              `اندروید زمان‌بندی ${desired.length.toLocaleString('fa-IR-u-nu-latn')} یادآوری را تأیید کرد.`
         : '',
   };
 }

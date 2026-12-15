@@ -1,3 +1,4 @@
+import {tasksForToday} from '../utils/dayTasks';
 import {JalaliDate} from './JalaliDate';
 import { HabitIcon } from './HabitIcon';
 import React, { useState, useMemo, useEffect } from 'react';
@@ -16,7 +17,7 @@ import {
   Flag,
 } from 'lucide-react';
 import { Habit, Task, Idea, NavTabId } from '../types';
-import { toPersianNum, getTodayKey, formatDateKeyToPersian } from '../utils/persianDate';
+import { displayNumber, getTodayKey, formatDateKeyToPersian } from '../utils/persianDate';
 import { parseNaturalTaskInput } from '../utils/nlpTaskParser';
 import { calculateStreaks, computeDailyHabitProgress } from '../utils/habitStreaks';
 
@@ -82,8 +83,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [rawNlpPreview, todayKey]);
 
   // Strictly today's scheduled tasks + overdue tasks
-  const todayTasks = tasks
-    .filter(t => !t.deletedAt && t.status !== 'archived' && (t.targetDate === todayKey || (!t.completed && t.targetDate < todayKey)))
+  const todayTasks = tasksForToday(tasks,todayKey)
     .sort((a, b) => (a.priority || 99) - (b.priority || 99));
 
   const pendingTasks = todayTasks.filter((t) => !t.completed);
@@ -103,7 +103,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const totalTodayCount = todayTasks.length;
   const tasksProgress =
     totalTodayCount > 0
-      ? Math.min(100, Math.round((completedTasks.length / totalTodayCount) * 100))
+      ? Math.min(completedTasks.length === totalTodayCount ? 100 : 99, Math.round((completedTasks.length / totalTodayCount) * 100))
       : 0;
 
   const totalPendingMinutes = pendingTasks.reduce(
@@ -234,7 +234,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div className="flex items-center gap-2 pt-1">
                   <span className="inline-flex items-center gap-1 text-violet-700 dark:text-violet-300 font-semibold">
                     <Bell className="w-3 h-3" />
-                    ساعت یادآور:
+                    زنگ هنگام باز بودن برنامه
                   </span>
                   <input
                     type="time"
@@ -258,12 +258,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </h2>
             <p className="text-xs text-token-secondary">
               {pendingTasks.length > 0
-                ? `${toPersianNum(pendingTasks.length)} کار در برنامهٔ امروز باقی مانده است (حدود ${toPersianNum(
+                ? `${displayNumber(pendingTasks.length)} کار در برنامهٔ امروز باقی مانده است (حدود ${displayNumber(
                     totalPendingMinutes
                   )} دقیقه).`
                 : completedTasks.length > 0
                 ? 'تمام کارهای برنامه‌ریزی‌شدهٔ امروز تکمیل شده‌اند.'
-                : 'هنوز کاری برای امروز ثبت نشده است. اولین کار امروز را در کادر زیر بنویسید.'}
+                : 'هنوز کاری برای امروز ثبت نشده است. اولین کار امروز را در کادر ثبت سریع بالای صفحه بنویسید.'}
             </p>
           </div>
 
@@ -274,10 +274,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="text-xs">
                 <span className="text-token-secondary ml-1.5">کارهای امروز:</span>
                 <span className="font-bold text-token-primary">
-                  {toPersianNum(completedTasks.length)} از {toPersianNum(totalTodayCount)}
+                  {displayNumber(completedTasks.length)} از {displayNumber(totalTodayCount)}
                 </span>
                 <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold mr-1.5">
-                  ({toPersianNum(tasksProgress)}٪)
+                  ({displayNumber(tasksProgress)}٪)
                 </span>
               </div>
             </div>
@@ -287,10 +287,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="text-xs">
                 <span className="text-token-secondary ml-1.5">عادت‌های امروز:</span>
                 <span className="font-bold text-token-primary">
-                  {toPersianNum(habitsCompletedToday)} از {toPersianNum(totalEligibleHabitsToday)}
+                  {displayNumber(habitsCompletedToday)} از {displayNumber(totalEligibleHabitsToday)}
                 </span>
                 <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mr-1.5">
-                  ({toPersianNum(habitsProgress)}٪)
+                  ({displayNumber(habitsProgress)}٪)
                 </span>
               </div>
             </div>
@@ -364,7 +364,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 : 'bg-surface-1 border border-token-subtle text-token-secondary'
                             }`}
                           >
-                            اولویت {toPersianNum(task.priority)}
+                            اولویت {displayNumber(task.priority)}
                           </span>
                           {isOverdue && (
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-red-500/10 text-red-600 dark:text-red-400">
@@ -385,12 +385,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         <div className="flex items-center gap-3 text-[11px] text-token-muted tabular-nums">
                           <span className="inline-flex items-center gap-1">
                             <Clock className="w-3 h-3" />
-                            {toPersianNum(task.duration)} دقیقه
+                            {displayNumber(task.duration)} دقیقه
                           </span>
                           {task.reminderTime && (
                             <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
                               <Bell className="w-3 h-3" />
-                              ساعت {toPersianNum(task.reminderTime)}
+                              ساعت {displayNumber(task.reminderTime)}
                             </span>
                           )}
                         </div>
@@ -413,7 +413,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {remainingTodayTasks.length > 0 && (
                 <div className="pt-2 flex items-center justify-between text-xs text-token-secondary px-1">
                   <span>
-                    + {toPersianNum(remainingTodayTasks.length)} کار دیگر در فهرست امروز
+                    + {displayNumber(remainingTodayTasks.length)} کار دیگر در فهرست امروز
                   </span>
                   <button
                     type="button"
@@ -431,7 +431,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {completedTasks.length > 0 && (
             <div className="pt-3 border-t border-token-subtle space-y-2">
               <div className="text-xs font-semibold text-token-muted">
-                انجام‌شده‌های امروز ({toPersianNum(completedTasks.length)})
+                انجام‌شده‌های امروز ({displayNumber(completedTasks.length)})
               </div>
               <div className="vr-task-queue">
                 {completedTasks.slice(0, 3).map((task) => (
@@ -448,7 +448,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <span className="line-through truncate">{task.title}</span>
                     </button>
                     <span className="text-[11px] tabular-nums shrink-0">
-                      {toPersianNum(task.duration)} دقیقه
+                      {displayNumber(task.duration)} دقیقه
                     </span>
                   </div>
                 ))}
@@ -533,10 +533,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           {habit.title}
                         </div>
                         <div className="text-[11px] text-token-muted tabular-nums flex items-center gap-2 mt-0.5">
-                          <span>هدف: {toPersianNum(habit.weeklyGoal)} روز در هفته</span>
+                          <span>هدف: {displayNumber(habit.weeklyGoal)} روز در هفته</span>
                           {streak.current > 0 && (
                             <span className="text-amber-600 dark:text-amber-400 font-semibold">
-                              • زنجیرهٔ فعلی: {toPersianNum(streak.current)} روز
+                              • زنجیرهٔ فعلی: {displayNumber(streak.current)} روز
                             </span>
                           )}
                         </div>

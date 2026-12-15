@@ -30,7 +30,10 @@ test('weekly recurrence finds the next local occurrence and monthly skips missin
   assert.equal(reminder.triggerAtMs,at('2031-02-26T08:00'));
   assert.equal(reminder.repeat?.frequency,'weekly');
   assert.equal(reminder.repeat?.anchorDate,timing.date);
-  assert.equal(resolveReminder(before,{date:'2031-01-31',time:'08:00',repeat:'monthly'},at('2031-02-01T08:00')),at('2031-03-31T07:45'));
+  // 23 Azar -> 23 Dey. A Gregorian month would land on 24 Dey.
+  assert.equal(resolveReminder(before,{date:'2026-12-14',time:'08:00',repeat:'monthly'},at('2026-12-15T08:00')),at('2027-01-13T07:45'));
+  // 30 Bahman 1404 -> 30 Farvardin 1405 (Esfand has only 29 days).
+  assert.equal(resolveReminder(before,{date:'2026-02-19',time:'08:00',repeat:'monthly'},at('2026-02-20T08:00')),at('2026-04-19T07:45'));
 });
 
 test('a task retains valid reminder settings and can change or turn them off',()=>{

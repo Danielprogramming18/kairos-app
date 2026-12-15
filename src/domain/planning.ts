@@ -104,6 +104,7 @@ export interface PlanningState {
   projects: Project[];
   templates: TaskTemplate[];
   events: PlanningEvent[];
+  deletedEvents?: PlanningEvent[];
   metrics: Metric[];
   layout: {
     desktop: LayoutPreference;
@@ -214,7 +215,7 @@ export function validatePlanning(value: unknown): PlanningState {
     }
     for (const stage of collection(p.stages, 'مراحل')) requireValid(str(stage.title) && !!stage.title.trim(), 'مرحله نامعتبر است.');
   }
-  for (const e of collection(value.events, 'رویدادها')) {
+  for (const e of [...collection(value.events, 'رویدادها'), ...collection(value.deletedEvents ?? [], 'رویدادهای حذف‌شده')]) {
     requireValid(str(e.title) && !!e.title.trim() && validDate(e.date) && (!e.time || validTime(e.time)) && (!e.projectId || projectsById.has(e.projectId)), 'رویداد نامعتبر است.');
     requireValid(e.kind === undefined || ['event','exam','appointment'].includes(e.kind), 'نوع رویداد نامعتبر است.');
     requireValid(e.repeat === undefined || ['daily','weekly','monthly'].includes(e.repeat), 'الگوی تکرار نامعتبر است.');

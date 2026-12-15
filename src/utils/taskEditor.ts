@@ -30,7 +30,7 @@ export function restoreTaskEditorDraft(raw: unknown, defaultDate: string): TaskE
   const saved = raw as Partial<TaskEditorDraft>;
   const initial = taskEditorDraft(null, defaultDate);
   const draft = { ...initial };
-  for (const key of ['title', 'description', 'targetDate', 'reminderTime', 'projectId', 'dueAt'] as const) {
+  for (const key of ['title', 'description', 'reminderTime', 'projectId', 'dueAt'] as const) {
     if (typeof saved[key] === 'string') draft[key] = saved[key];
   }
   if (typeof saved.priority === 'string' || typeof saved.priority === 'number') draft.priority = String(saved.priority);

@@ -48,7 +48,7 @@ import {
   getInitialUsefulInfos,
 } from './utils/initialData';
 import { soundManager } from './utils/soundEffects';
-import { getTodayKey, getTomorrowKey, toPersianNum } from './utils/persianDate';
+import { getTodayKey, getTomorrowKey, displayNumber } from './utils/persianDate';
 import {
   usePlatform,
   domainEntityToTask,
@@ -161,6 +161,7 @@ export default function App() {
     if (typeof window !== 'undefined') {
       const targetHash = customHash || TAB_TO_HASH[tab] || '#/today';
       setSelectedProjectId(parseHashRoute(targetHash).projectId);
+      setWorkspaceDateFilter(parseHashRoute(targetHash).dateParam);
       if (window.location.hash !== targetHash) {
         window.history.pushState(null, '', targetHash);
       }
@@ -172,9 +173,7 @@ export default function App() {
       const parsed = parseHashRoute(window.location.hash);
       setActiveTabState(parsed.tab);
       setSelectedProjectId(parsed.projectId);
-      if (parsed.dateParam) {
-        setWorkspaceDateFilter(parsed.dateParam);
-      }
+      setWorkspaceDateFilter(parsed.dateParam);
     };
     window.addEventListener('hashchange', onHashChange);
     window.addEventListener('popstate', onHashChange);
@@ -244,11 +243,13 @@ export default function App() {
   });
 
   // Active in-app reminder banner
-  const [activeReminderAlert, setActiveReminderAlert] = useState<{
-    taskId?: string;
-    title: string;
-    time: string;
-  } | null>(null);
+  type Alert = {taskId?: string; title: string; time: string};
+  const [alertQueue, setAlertQueue] = useState<Alert[]>([]);
+  const activeReminderAlert = alertQueue[0];
+  const setActiveReminderAlert = useCallback((alert: Alert | null) => {
+    setAlertQueue(queue => alert ? queue.some(item => item.taskId === alert.taskId && item.time === alert.time)
+      ? queue : [...queue, alert] : queue.slice(1));
+  }, []);
 
   // 2. Single Source of Truth State hydrated from Repository
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
@@ -605,7 +606,7 @@ export default function App() {
 
         if (
           !task.completed &&
-          !task.planning?.reminder &&
+          !task.deletedAt && task.status !== 'archived' && !task.planning?.reminder &&
           !task.reminded &&
           (isDueToday || isDueFromBefore)
         ) {
@@ -907,10 +908,10 @@ export default function App() {
       () => container.tasks.upsertTask(taskToDomainEntity(newTask)),
       () => {
         const remNote = newTask.reminderTime
-          ? ` (یادآور: ${toPersianNum(newTask.reminderTime)})`
+          ? ` (زنگ هنگام باز بودن برنامه، ساعت ${displayNumber(newTask.reminderTime)})`
           : '';
         showToast(
-          `کار با «اولویت ${toPersianNum(newTask.priority)}» ثبت شد${remNote}.`,
+          `کار با «اولویت ${displayNumber(newTask.priority)}» ثبت شد${remNote}.`,
           'success'
         );
       }
@@ -1023,7 +1024,7 @@ export default function App() {
       () => container.tasks.upsertTasksBatch(affected),
       () =>
         showToast(
-          `${toPersianNum(affected.length)} کار ناتمام به برنامهٔ فردا منتقل شد.`
+          `${displayNumber(affected.length)} کار ناتمام به برنامهٔ فردا منتقل شد.`
         )
     );
   };
@@ -1044,7 +1045,7 @@ export default function App() {
       'انتقال کارهای فردا به امروز',
       () => container.tasks.upsertTasksBatch(affected),
       () =>
-        showToast(`${toPersianNum(affected.length)} کار فردا به فهرست امروز منتقل شد.`)
+        showToast(`${displayNumber(affected.length)} کار فردا به فهرست امروز منتقل شد.`)
     );
   };
 
@@ -1111,7 +1112,7 @@ export default function App() {
         () => container.focus.logFocusSession(focusSessionToDomainEntity(session)),
         () =>
           showToast(
-            `جلسهٔ تمرکز ${toPersianNum(session.durationMinutes)} دقیقه‌ای ثبت شد!`,
+            `جلسهٔ تمرکز ${displayNumber(session.durationMinutes)} دقیقه‌ای ثبت شد!`,
             'success'
           )
       );
@@ -1132,7 +1133,7 @@ export default function App() {
     setActiveFocusTaskId(taskId);
     pomodoroController.handleStartFocusOnTask(taskId, taskTitle, duration);
     setActiveTab('pomodoro');
-    showToast(`تایمر تمرکز برای «${taskTitle}» (${toPersianNum(duration)} دقیقه) آماده شد.`);
+    showToast(`تایمر تمرکز برای «${taskTitle}» (${displayNumber(duration)} دقیقه) آماده شد.`);
   };
 
   // ================= USEFUL INFO / NOTES ACTIONS (Repository-First + Async Status) =================
@@ -1149,7 +1150,7 @@ export default function App() {
       ...data,
       title: trimmedTitle,
       id: createEntityId('info'),
-      createdAt: new Intl.DateTimeFormat('fa-IR', {
+      createdAt: new Intl.DateTimeFormat('fa-IR-u-nu-latn', {
         month: 'short',
         day: 'numeric',
       }).format(new Date()),
@@ -1202,7 +1203,7 @@ export default function App() {
       ...data,
       title: trimmedTitle,
       id: createEntityId('id'),
-      createdAt: new Intl.DateTimeFormat('fa-IR', {
+      createdAt: new Intl.DateTimeFormat('fa-IR-u-nu-latn', {
         month: 'short',
         day: 'numeric',
       }).format(new Date()),
@@ -1244,6 +1245,13 @@ export default function App() {
     const idea = ideas.find((i) => i.id === ideaId);
     if (!idea) return;
 
+    const previousTask = tasks.find(task => task.sourceId === idea.id);
+    if (previousTask && idea.linkedTaskId !== previousTask.id) {
+      void executeStorageMutation('تکمیل پیوند ایده', () => container.notes.upsertNote(
+        ideaToDomainNote({...idea,linkedTaskId:previousTask.id,updatedAt:nowIso()})
+      ), () => showToast('پیوند ایده به کار بازیابی شد.'));
+      return;
+    }
     const alreadyExists = tasks.some(
       (t) =>
         t.sourceId === idea.id ||
@@ -1261,7 +1269,7 @@ export default function App() {
       id: newTaskId,
       title: idea.title.trim(),
       description: idea.note || 'منتقل‌شده از بخش ایده‌ها',
-      priority: todayCount + 1,
+      priority: Math.min(20, todayCount + 1),
       duration: 45,
       targetDate: todayKey,
       category: 'work',
@@ -1285,7 +1293,7 @@ export default function App() {
       },
       () =>
         showToast(
-          `«${idea.title}» با اولویت ${toPersianNum(todayCount + 1)} به فهرست کارها اضافه شد.`,
+          `«${idea.title}» با اولویت ${displayNumber(newTask.priority)} به فهرست کارها اضافه شد.`,
           'success'
         )
     );
@@ -1546,7 +1554,7 @@ export default function App() {
                 {storageError && <p className="font-bold">{storageError}</p>}
                 {migrationReport && migrationReport.skippedInvalidRecords > 0 && (
                   <p className="font-medium">
-                    هشدار مهاجرت داده: {toPersianNum(migrationReport.skippedInvalidRecords)} رکورد
+                    هشدار مهاجرت داده: {displayNumber(migrationReport.skippedInvalidRecords)} رکورد
                     آسیب‌دیده در داده‌های قدیمی شناسایی شد. نسخهٔ خام اصلی در کلید{' '}
                     <code className="font-mono dir-ltr bg-black/20 px-1.5 py-0.5 rounded">
                       {migrationReport.recoverySnapshotKey}
@@ -1591,7 +1599,7 @@ export default function App() {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-black bg-white/20 px-2 py-0.5 rounded-md tabular-nums">
-                    یادآور والو روست • ساعت {toPersianNum(activeReminderAlert.time)}
+                    یادآور والو روست • ساعت {displayNumber(activeReminderAlert.time)}
                   </span>
                 </div>
                 <p className="text-sm font-black mt-1">{activeReminderAlert.title}</p>
@@ -1677,7 +1685,7 @@ export default function App() {
           )}
           {activeTab === 'dashboard' && (
             <DashboardView
-              schedule={<ScheduleBoard tasks={tasks} date="today" title="برنامهٔ تأییدشدهٔ امروز" onEdit={handleOpenTaskModal} />}
+              schedule={<ScheduleBoard hideWhenEmpty tasks={tasks} date="today" title="برنامهٔ تأییدشدهٔ امروز" onEdit={handleOpenTaskModal} />}
               tasks={tasks}
               habits={habits}
               ideas={ideas}

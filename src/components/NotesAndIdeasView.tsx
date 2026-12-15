@@ -1,7 +1,8 @@
+import {displayTimestamp} from '../utils/persianDate';
 import React, { useState, useRef, useEffect } from 'react';
 import { Lightbulb, Plus, Trash2, ArrowUpRight, Search, Edit3, X, Check } from 'lucide-react';
 import { Idea, IdeaCategory, Task } from '../types';
-import { toPersianNum } from '../utils/persianDate';
+import { displayNumber } from '../utils/persianDate';
 
 export const IDEA_CATEGORIES: Record<string, { label: string; color: string }> = {
   all: { label: 'همه ایده‌ها', color: '#6366f1' },
@@ -281,7 +282,7 @@ export const NotesAndIdeasView: React.FC<NotesAndIdeasViewProps> = ({
                       active ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700'
                     }`}
                   >
-                    {toPersianNum(count)}
+                    {displayNumber(count)}
                   </span>
                 </button>
               );
@@ -324,7 +325,7 @@ export const NotesAndIdeasView: React.FC<NotesAndIdeasViewProps> = ({
                     >
                       {cat.label}
                     </span>
-                    <span className="text-[10px] text-slate-400">{idea.createdAt}</span>
+                    <span className="text-[10px] text-slate-400">{displayTimestamp(idea.createdAt)}</span>
                   </div>
                   <h4 className="text-sm font-black text-slate-800 dark:text-white leading-snug">
                     {idea.title}
@@ -442,7 +443,7 @@ export const NotesAndIdeasView: React.FC<NotesAndIdeasViewProps> = ({
               onClick={() => setVisibleCount((prev) => prev + 50)}
               className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
             >
-              نمایش موارد بیشتر ({toPersianNum(filteredIdeas.length - visibleCount)} مورد دیگر)
+              نمایش موارد بیشتر ({displayNumber(filteredIdeas.length - visibleCount)} مورد دیگر)
             </button>
           </div>
         )}

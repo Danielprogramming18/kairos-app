@@ -15,7 +15,7 @@ export {TaskPlanningFields} from './TaskPlanningFields';
 export {CapacityView} from './CapacityView';
 const uid=()=>createEntityId('plan');
 const today=()=>localDate(new Date());
-const formatDate=(s:string)=>new Date(s+'T12:00:00').toLocaleDateString('fa-IR');
+const formatDate=(s:string)=>new Date(s+'T12:00:00').toLocaleDateString('fa-IR-u-nu-latn');
 const blankEvent=():PlanningEvent=>({id:uid(),title:'',date:today(),time:''});
 const repeatLabels: Record<RepeatFrequency,string> = {daily:'هر روز',weekly:'هر هفته',monthly:'هر ماه'};
 export function EventsView({openId,onOpenHandled,reminders}: {
@@ -74,6 +74,9 @@ export function EventsView({openId,onOpenHandled,reminders}: {
       {error && <p role="alert">{error}</p>}
       <div className="kp-actions"><button>ذخیرهٔ رویداد</button><button type="button" onClick={()=>{setDraft(blankEvent());setError('');}}>فرم جدید</button></div>
     </form>
+    {!!state.deletedEvents?.length && <details className="vr-fold"><summary>رویدادهای حذف‌شده</summary>{state.deletedEvents.map(event=><div key={event.id} className="vr-between"><span>{event.title}</span><button onClick={()=>void change(s=>{
+      s.events.push(event);s.deletedEvents=s.deletedEvents?.filter(item=>item.id!==event.id);
+    })}>بازگرداندن</button></div>)}</details>}
     {!state.events.length && <p>اولین امتحان یا قرار خودت را ثبت کن.</p>}
     {[...state.events].sort((a,b)=>(a.date+(a.time??'')).localeCompare(b.date+(b.time??''))).map(event=>{
       const next=event.repeat && resolveReminder({mode:'before',minutes:0},{...event,time:event.time||'23:59'},+now);
@@ -83,7 +86,7 @@ export function EventsView({openId,onOpenHandled,reminders}: {
         {event.reminder && <p>{reminders.notice(reminderId('event',event.id)) || 'تنظیم یادآوری ذخیره شده است.'}</p>}
         <div className="kp-actions"><button onClick={()=>edit(event)}>ویرایش</button>
           <button onClick={()=>setRemove(event.id)}>حذف</button>{remove===event.id && <><span>این رویداد حذف شود؟</span><button onClick={async()=>{
-            if (await change(s=>{s.events=s.events.filter(x=>x.id!==event.id);})) {
+            if (await change(s=>{(s.deletedEvents ??= []).push(event);s.events=s.events.filter(x=>x.id!==event.id);})) {
               setRemove('');if(draft.id===event.id) setDraft(blankEvent());
             }
           }}>تأیید حذف رویداد</button><button onClick={()=>setRemove('')}>انصراف</button></>}</div>
@@ -199,7 +202,7 @@ export function TrackingView() {
     {metric && <><button onClick={() => {
         setDraft(structuredClone(metric));
         setEditorOpen(true);
-      }}>ویرایش مشخصات شاخص</button><form className="kp-card" onSubmit={record}><div className="kp-grid"><Field label={`مقدار (${metric.unit})`}><input required inputMode="decimal" value={value} onChange={e => setValue(e.target.value)} /></Field><Field label="تاریخ"><JalaliDate required value={date} onChange={day=>setDate(day)}/></Field><Field label="یادداشت اختیاری"><input value={note} onChange={e => setNote(e.target.value)} /></Field></div><button>{entryId ? 'ذخیرهٔ ویرایش' : 'ثبت مقدار'}</button>{error && <p role="alert">{error}</p>}</form><div className="kp-grid"><Field label="از تاریخ"><JalaliDate value={from} onChange={day=>setFrom(day)}/></Field><Field label="تا تاریخ"><JalaliDate value={to} onChange={day=>setTo(day)}/></Field></div><p>{metric.aggregate === 'sum' ? 'جمع' : metric.aggregate === 'mean' ? 'میانگین' : 'آخرین مقدار'}: {metricSummary(metric, from, to || '9999-12-31')?.toLocaleString('fa-IR') ?? 'داده‌ای ثبت نشده'} {metric.unit}</p>
+      }}>ویرایش مشخصات شاخص</button><form className="kp-card" onSubmit={record}><div className="kp-grid"><Field label={`مقدار (${metric.unit})`}><input required inputMode="decimal" value={value} onChange={e => setValue(e.target.value)} /></Field><Field label="تاریخ"><JalaliDate required value={date} onChange={day=>setDate(day)}/></Field><Field label="یادداشت اختیاری"><input value={note} onChange={e => setNote(e.target.value)} /></Field></div><button>{entryId ? 'ذخیرهٔ ویرایش' : 'ثبت مقدار'}</button>{error && <p role="alert">{error}</p>}</form><div className="kp-grid"><Field label="از تاریخ"><JalaliDate value={from} onChange={day=>setFrom(day)}/></Field><Field label="تا تاریخ"><JalaliDate value={to} onChange={day=>setTo(day)}/></Field></div><p>{metric.aggregate === 'sum' ? 'جمع' : metric.aggregate === 'mean' ? 'میانگین' : 'آخرین مقدار'}: {metricSummary(metric, from, to || '9999-12-31')?.toLocaleString('fa-IR-u-nu-latn') ?? 'داده‌ای ثبت نشده'} {metric.unit}</p>
       {rows.length > 0 && <figure className="kp-card"><svg viewBox="0 0 600 200" role="img" aria-label={`نمودار مقادیر ${metric.title}؛ جزئیات در جدول زیر`}><line x1="35" y1="165" x2="580" y2="165" stroke="currentColor" opacity=".4" />{rows.map((r, i) => <circle key={r.id} cx={end === start ? 300 : 35 + (stamps[i] - start) / (end - start) * 545} cy={max === min ? 90 : 155 - (r.value - min) / (max - min) * 125} r="5" fill="var(--accent-primary, #6366f1)"><title>{formatDate(r.date)}: {r.value} {metric.unit}</title></circle>)}</svg><figcaption>هر نقطه یک ثبت است؛ فاصلهٔ افقی متناسب با تاریخ است. روز بدون داده صفر حساب نمی‌شود.</figcaption></figure>}
       <div className="kp-table"><table><thead><tr><th>تاریخ</th><th>مقدار</th><th>یادداشت</th><th>عملیات</th></tr></thead><tbody>{rows.map(r => <tr key={r.id}><td>{formatDate(r.date)}</td><td>{r.value} {metric.unit}</td><td>{r.note}</td><td><button onClick={() => {
                   setEntryId(r.id);

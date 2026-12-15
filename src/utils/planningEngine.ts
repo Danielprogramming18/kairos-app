@@ -249,7 +249,7 @@ export function planCapacity(state: ReviewCalendar, tasks: Task[], now = new Dat
       if (remaining > 0) {
         blocked.add('برای «' + t.title + '» ' + minutes + ' دقیقه' +
           (t.planning?.splittable ? ' با حداقل طول جلسهٔ تعیین‌شده' : ' پیوسته') +
-          (t.dueAt ? ' تا ' + new Date(t.dueAt).toLocaleString('fa-IR') : ' در افق بررسی') + ' پیدا نشد.');
+          (t.dueAt ? ' تا ' + new Date(t.dueAt).toLocaleString('fa-IR-u-nu-latn') : ' در افق بررسی') + ' پیدا نشد.');
         failed = true;
         break;
       }

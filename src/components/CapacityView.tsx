@@ -10,7 +10,7 @@ import {validateScheduleAllocations,withConfirmedScheduleDurations} from '../uti
 import {editableSchedule,replacePendingSchedule,taskRevisionSnapshot} from '../utils/scheduleView';
 import {ScheduleBoard} from './ScheduleBoard';
 const uid=()=>createEntityId('plan');
-const formatDate=(s:string)=>new Date(s+'T12:00:00').toLocaleDateString('fa-IR');
+const formatDate=(s:string)=>new Date(s+'T12:00:00').toLocaleDateString('fa-IR-u-nu-latn');
 export function CapacityView({
   tasks,
   sessions, timerMinutes,

@@ -60,3 +60,16 @@ test('BUG-23: parseNaturalTaskInput does not corrupt compound words containing �
   assert.equal(res.title, 'مطالعه کتاب فردوسی و فردااندیشی');
 });
 
+
+test('exact Persian time and compound duration preserve numbers in the title', () => {
+  for (const [input,title,time,minutes] of [
+    ['درس ۲ ساعت ١٠ فردا','درس ۲','10:00',45],
+    ['ساعت ۱۲ شب تماس','تماس','00:00',45],
+    ['ساعت 9:5 جلسه','جلسه','09:05',45],
+    ['مطالعه ۱٫۵ ساعت','مطالعه',undefined,90],
+    ['۲ ساعت و ۳۰ دقیقه تمرین','تمرین',undefined,150],
+  ] as const) {
+    const actual = parseNaturalTaskInput(input);
+    assert.deepEqual([actual.title,actual.reminderTime,actual.duration],[title,time,minutes]);
+  }
+});

@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { Task } from '../types';
 import {
-  toPersianNum,
+  displayNumber,
   getTodayKey,
   getTomorrowKey,
   formatDateKeyToPersian,
@@ -54,7 +54,19 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   onAddSubtask,
   onMovePriority,
 }) => {
-  const [showPriorities,setShowPriorities] = useState(()=>location.hash.includes('view=priorities'));
+  const [showPriorities,setPriorityTab] = useState(()=>location.hash.includes('view=priorities'));
+  useEffect(() => {
+    const sync = () => setPriorityTab(location.hash.includes('view=priorities'));
+    window.addEventListener('hashchange',sync);
+    window.addEventListener('popstate',sync);
+    return () => {window.removeEventListener('hashchange',sync);window.removeEventListener('popstate',sync);};
+  }, []);
+  const setShowPriorities = (matrix:boolean) => {
+    const query = new URLSearchParams(location.hash.split('?')[1]);
+    if (matrix) query.set('view','priorities'); else query.delete('view');
+    location.hash = '/tasks' + (query.size ? '?' + query : '');
+    setPriorityTab(matrix);
+  };
   const todayKey = getTodayKey();
   const tomorrowKey = getTomorrowKey();
 
@@ -84,9 +96,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
   // Sync filter whenever user navigates from Calendar with a specific date
   useEffect(() => {
-    if (effectiveContextDate) {
-      setFilter(computeFilterForDate(effectiveContextDate));
-    }
+    if (effectiveContextDate) setFilter(computeFilterForDate(effectiveContextDate));
+    else setFilter(previous => previous === 'custom' ? 'all' : previous);
   }, [effectiveContextDate, todayKey, tomorrowKey]);
 
   const overdueCount = tasks.filter((t) => !t.completed && t.targetDate < todayKey).length;
@@ -127,7 +138,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const scopedCompletedCount = filteredTasks.filter((t) => t.completed).length;
   const completionRate =
     filteredTasks.length > 0
-      ? Math.min(100, Math.round((scopedCompletedCount / filteredTasks.length) * 100))
+      ? Math.min(scopedCompletedCount === filteredTasks.length ? 100 : 99, Math.round((scopedCompletedCount / filteredTasks.length) * 100))
       : 0;
 
   const handleAddSubtaskSubmit = (e: React.FormEvent, taskId: string) => {
@@ -212,8 +223,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           <div className="flex justify-between text-xs font-semibold">
             <span className="text-token-secondary">پیشرفت فهرست فعلی</span>
             <span className="text-indigo-600 dark:text-indigo-400">
-              {toPersianNum(completionRate)}٪ ({toPersianNum(scopedCompletedCount)} از{' '}
-              {toPersianNum(filteredTasks.length)})
+              {displayNumber(completionRate)}٪ ({displayNumber(scopedCompletedCount)} از{' '}
+              {displayNumber(filteredTasks.length)})
             </span>
           </div>
           <div className="w-full h-2 bg-surface-2 rounded-full overflow-hidden">
@@ -246,7 +257,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               { id: 'all', label: 'همه' },
               { id: 'today', label: 'امروز' },
               ...(overdueCount > 0 || filter === 'overdue'
-                ? [{ id: 'overdue', label: `عقب‌افتاده (${toPersianNum(overdueCount)})` }]
+                ? [{ id: 'overdue', label: `عقب‌افتاده (${displayNumber(overdueCount)})` }]
                 : []),
               { id: 'tomorrow', label: 'فردا' },
               ...(hasCustomDate && effectiveContextDate
@@ -263,7 +274,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 key={f.id}
                 type="button"
                 data-testid={`workspace-filter-${f.id}`}
-                onClick={() => setFilter(f.id as any)}
+                onClick={() => { if (effectiveContextDate && f.id !== 'custom') onClearDateFilter?.(); setFilter(f.id as typeof filter); }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
                   filter === f.id
                     ? 'bg-indigo-600 text-white'
@@ -340,7 +351,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                             task.priority
                           )}`}
                         >
-                          اولویت {toPersianNum(task.priority)}
+                          اولویت {displayNumber(task.priority)}
                         </span>
 
                         {/* Date Badge */}
@@ -368,21 +379,21 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         {/* Duration Badge */}
                         <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-surface-2 text-token-secondary flex items-center gap-1 tabular-nums">
                           <Clock className="w-3 h-3 text-indigo-500" />
-                          {toPersianNum(task.duration)} دقیقه
+                          {displayNumber(task.duration)} دقیقه
                         </span>
 
                         {/* Reminder Time Badge */}
                         {task.reminderTime && (
                           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center gap-1 tabular-nums">
                             <Bell className="w-3 h-3" />
-                            ساعت {toPersianNum(task.reminderTime)}
+                            ساعت {displayNumber(task.reminderTime)}
                           </span>
                         )}
 
                         {subtasks.length > 0 && (
                           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center gap-1 tabular-nums">
                             <ListChecks className="w-3 h-3" />
-                            {toPersianNum(doneSubtasks)}/{toPersianNum(subtasks.length)} گام
+                            {displayNumber(doneSubtasks)}/{displayNumber(subtasks.length)} گام
                           </span>
                         )}
                       </div>
@@ -453,7 +464,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     <div className="text-xs font-bold text-token-secondary flex items-center justify-between">
                       <span>گام‌ها</span>
                       <span className="text-[11px] text-indigo-600 dark:text-indigo-400 tabular-nums">
-                        {toPersianNum(doneSubtasks)} از {toPersianNum(subtasks.length)} تکمیل شده
+                        {displayNumber(doneSubtasks)} از {displayNumber(subtasks.length)} تکمیل شده
                       </span>
                     </div>
 
@@ -522,7 +533,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               onClick={() => setVisibleCount((prev) => prev + 50)}
               className="px-5 py-2.5 rounded-xl bg-surface-2 text-token-primary text-xs font-semibold hover:opacity-90 transition cursor-pointer"
             >
-              نمایش موارد بیشتر ({toPersianNum(filteredTasks.length - visibleCount)} مورد باقی‌مانده)
+              نمایش موارد بیشتر ({displayNumber(filteredTasks.length - visibleCount)} مورد باقی‌مانده)
             </button>
           </div>
         )}

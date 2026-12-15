@@ -26,7 +26,7 @@ export const parseNaturalTaskInput = (
   input: string,
   referenceDate: Date = new Date()
 ): ParsedTaskResult => {
-  const normalized = toEnglishNum(input.trim());
+  const normalized = toEnglishNum(input.trim()).replaceAll('٫', '.');
   let targetDate = getDateKey(referenceDate);
   let duration = 45; // default 45 mins (Pomodoro block)
   let priority = 1; // default priority 1
@@ -59,14 +59,15 @@ export const parseNaturalTaskInput = (
 
   // 2. Detect Reminder Time (e.g. "ساعت 5 عصر", "ساعت 17:30", "ساعت 9 صبح")
   const timeMatch = normalized.match(
-    /ساعت\s*(\d{1,2})(?::(\d{2}))?(?:\s*(صبح|ظهر|عصر|شب|بعدازظهر|بعد از ظهر))?/
+    /ساعت\s*(\d{1,2})(?::(\d{1,2}))?(?![\d:])(?:\s*(صبح|ظهر|عصر|شب|بعدازظهر|بعد از ظهر))?/
   );
   if (timeMatch) {
     let hour = parseInt(timeMatch[1], 10);
     const minute = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
     const period = timeMatch[3];
 
-    if (period === 'عصر' || period === 'شب' || period === 'بعدازظهر' || period === 'بعد از ظهر') {
+    if (period === 'شب' && hour === 12) hour = 0;
+    else if (period === 'عصر' || period === 'شب' || period === 'بعدازظهر' || period === 'بعد از ظهر') {
       if (hour < 12) hour += 12;
     } else if (period === 'ظهر') {
       // In Persian usage, "ساعت ۱ ظهر" through "ساعت ۴ ظهر" means 13:00..16:00, while "ساعت ۱۲ ظهر" is 12:00
@@ -88,57 +89,28 @@ export const parseNaturalTaskInput = (
     extractedPriorityDetected = true;
   }
 
-  // 4. Detect Duration (e.g. "۴۵ دقیقه", "1 ساعت", "نیم ساعت", "۹۰ دقیقه", "۱.۵ ساعت")
-  const decimalHourMatch = normalized.match(/(\d+(?:\.\d+)?)\s*ساعت(?!\s*\d)/);
-  if (normalized.includes('نیم ساعت')) {
-    duration = 30;
+  // Mask recognized syntax at its original offsets so title digits survive verbatim.
+  const titleChars = input.trim().split('');
+  const mask = (match: RegExpMatchArray) => {
+    const start = match.index ?? 0;
+    titleChars.fill(' ', start, start + match[0].length);
+  };
+  if (timeMatch && extractedReminderDetected) mask(timeMatch);
+  if (priorityMatch) mask(priorityMatch);
+  const remaining = () => toEnglishNum(titleChars.join('')).replaceAll('٫', '.');
+  const durationText = remaining();
+  const amount = (word: string) => word === 'نیم' ? .5 : word === 'یک' ? 1 : word === 'دو' ? 2 : Number(word);
+  const span = durationText.match(/(?:\d+(?:\.\d+)?|یک|دو|نیم)\s*ساعت(?:\s+و\s+(?:نیم|\d+\s*دقیقه))?|\d+\s*دقیقه/);
+  if (span) {
+    const [main, extra] = span[0].split(/\s+و\s+/);
+    duration = main.includes('ساعت') ? amount(main.replace('ساعت', '').trim()) * 60 : parseInt(main, 10);
+    if (extra) duration += extra === 'نیم' ? 30 : parseInt(extra, 10);
+    duration = Math.round(duration);
     extractedDurationDetected = true;
-  } else if (normalized.includes('یک ساعت و نیم')) {
-    duration = 90;
-    extractedDurationDetected = true;
-  } else if (decimalHourMatch && (!timeMatch || normalized.includes('.'))) {
-    duration = Math.round(parseFloat(decimalHourMatch[1]) * 60);
-    extractedDurationDetected = true;
-  } else if (normalized.includes('دو ساعت')) {
-    duration = 120;
-    extractedDurationDetected = true;
-  } else if (normalized.includes('یک ساعت')) {
-    duration = 60;
-    extractedDurationDetected = true;
-  } else {
-    const minMatch = normalized.match(/(\d+)\s*دقیقه/);
-    if (minMatch) {
-      duration = parseInt(minMatch[1], 10);
-      extractedDurationDetected = true;
-    } else {
-      const durationHourMatch = normalized.match(/(\d+(?:\.\d+)?)\s+ساعت/);
-      if (durationHourMatch) {
-        duration = Math.round(parseFloat(durationHourMatch[1]) * 60);
-        extractedDurationDetected = true;
-      }
-    }
+    mask(span);
   }
-
-  // 5. Clean up title from extracted tokens (BUG-21: only strip reminder time when valid; BUG-23: boundary-safe relative date removal)
-  let cleanedTitle = input.replace(
-    /(^|[\s،,؛:])(پس‌فردا|پس فردا|فردا|امروز)(?=$|[\s،,؛:])/g,
-    '$1'
-  );
-  if (reminderTime !== undefined) {
-    cleanedTitle = cleanedTitle.replace(
-      /(?:ساعت\s*[\d۰-۹]{1,2}(?::[\d۰-۹]{2})?(?:\s*(?:عصر|صبح|ظهر|شب|بعدازظهر|بعد از ظهر))?)/g,
-      ''
-    );
-  }
-  cleanedTitle = cleanedTitle
-    .replace(/(?:[\d۰-۹]+(?:[./٫][\d۰-۹]+)?\s*ساعت)/g, '')
-    .replace(/(?:[\d۰-۹]+\s*دقیقه)/g, '')
-    .replace(/نیم ساعت|یک ساعت و نیم|دو ساعت|یک ساعت/g, '')
-    .replace(/(?:اولویت\s*[\d۰-۹]+|(?:^|\s)p[\d۰-۹]+(?=$|\s))/gi, '')
-    .replace(/،/g, ' ')
-    .replace(/,/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  let cleanedTitle = titleChars.join('').replace(/(^|[\s،,؛:])(پس‌فردا|پس فردا|فردا|امروز)(?=$|[\s،,؛:])/g, '$1')
+    .replace(/[،,]/g, ' ').replace(/\s+/g, ' ').trim();
 
   if (!cleanedTitle) {
     cleanedTitle = input.trim();

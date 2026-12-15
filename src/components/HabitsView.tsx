@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { Habit } from '../types';
 import {
-  toPersianNum,
+  displayNumber,
   getWeekDays,
   getTodayKey,
   formatDateKeyToPersian,
@@ -106,6 +106,8 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
     return matchesCat && matchesSearch;
   });
 
+  if (!habits.length) return <section className="kp-card" data-testid="habits-empty-state"><h2>عادت‌ها</h2><button onClick={()=>onOpenHabitModal()}>افزودن عادت جدید</button></section>;
+
   return (
     <div className="space-y-6">
       {/* 1. KPI Cards */}
@@ -118,10 +120,10 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
             </span>
             <div className="flex items-baseline gap-2">
               <h2 className="text-2xl font-black text-slate-800 dark:text-white tabular-nums">
-                {toPersianNum(completedToday)} از {toPersianNum(eligibleTodayCount)}
+                {displayNumber(completedToday)} از {displayNumber(eligibleTodayCount)}
               </h2>
               <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 tabular-nums">
-                {toPersianNum(todayPercent)}٪
+                {displayNumber(todayPercent)}٪
               </span>
             </div>
             <p className="text-[11px] text-slate-400">هدف روزانهٔ خود را کامل کنید</p>
@@ -157,7 +159,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
             </span>
             <div className="flex items-baseline gap-1.5">
               <h2 className="text-2xl font-black text-slate-800 dark:text-white tabular-nums">
-                {toPersianNum(maxCurrentStreak)}
+                {displayNumber(maxCurrentStreak)}
               </h2>
               <span className="text-xs font-semibold text-amber-500">روز متوالی</span>
             </div>
@@ -178,7 +180,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
             </span>
             <div className="flex items-baseline gap-1.5">
               <h2 className="text-2xl font-black text-slate-800 dark:text-white tabular-nums">
-                {toPersianNum(maxBestStreak)}
+                {displayNumber(maxBestStreak)}
               </h2>
               <span className="text-xs font-semibold text-indigo-500">روز</span>
             </div>
@@ -199,10 +201,10 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
             </span>
             <div className="flex items-baseline gap-1.5">
               <h2 className="text-2xl font-black text-slate-800 dark:text-white tabular-nums">
-                {toPersianNum(weeklyRate)}٪
+                {displayNumber(weeklyRate)}٪
               </h2>
               <span className="text-xs text-slate-400 tabular-nums">
-                ({toPersianNum(totalDoneWeek)} ثبت)
+                ({displayNumber(totalDoneWeek)} ثبت)
               </span>
             </div>
             <p className="text-[11px] text-slate-400">میانگین تحقق اهداف هفتگی</p>
@@ -255,7 +257,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
                 >
                   <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-7 bg-slate-800 text-white text-[10px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap pointer-events-none z-10">
                     {eligibleCount > 0
-                      ? `${toPersianNum(doneCount)} از ${toPersianNum(eligibleCount)} (${toPersianNum(percent)}٪)`
+                      ? `${displayNumber(doneCount)} از ${displayNumber(eligibleCount)} (${displayNumber(percent)}٪)`
                       : 'بدون عادت فعال'}
                   </div>
                   <span
@@ -263,7 +265,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
                       day.isToday ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'
                     }`}
                   >
-                    {eligibleCount > 0 ? `${toPersianNum(percent)}٪` : '—'}
+                    {eligibleCount > 0 ? `${displayNumber(percent)}٪` : '—'}
                   </span>
                   <div className="w-full max-w-[38px] h-28 bg-slate-100 dark:bg-slate-800/70 rounded-xl p-1 flex items-end overflow-hidden">
                     <div
@@ -348,11 +350,11 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
                           />
                           {catInfo.label}
                           <span className="text-[11px] font-normal text-slate-400 tabular-nums">
-                            ({toPersianNum(count)})
+                            ({displayNumber(count)})
                           </span>
                         </span>
                         <span className="font-bold text-slate-600 dark:text-slate-300 tabular-nums">
-                          {toPersianNum(rate)}٪
+                          {displayNumber(rate)}٪
                         </span>
                       </div>
                       <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -370,7 +372,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
           <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
             <span className="text-slate-400">مجموع عادت‌ها:</span>
             <span className="font-bold text-slate-700 dark:text-slate-200 tabular-nums">
-              {toPersianNum(habits.length)} عادت
+              {displayNumber(habits.length)} عادت
             </span>
           </div>
         </div>
@@ -406,7 +408,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
                         : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                     }`}
                   >
-                    {toPersianNum(count)}
+                    {displayNumber(count)}
                   </span>
                 </button>
               );
@@ -517,8 +519,8 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
                           >
                             {catInfo.label}
                           </span>
-                          <span>زنجیرهٔ فعلی: {toPersianNum(streaks.current)} روز</span>
-                          <span>بهترین رکورد: {toPersianNum(streaks.best)}</span>
+                          <span>زنجیرهٔ فعلی: {displayNumber(streaks.current)} روز</span>
+                          <span>بهترین رکورد: {displayNumber(streaks.best)}</span>
                         </div>
                       </div>
                     </div>
@@ -574,7 +576,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
 
                   <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                     <span>
-                      پیشرفت هفتگی: {toPersianNum(weekDoneCount)} از {toPersianNum(goal)} روز
+                      پیشرفت هفتگی: {displayNumber(weekDoneCount)} از {displayNumber(goal)} روز
                     </span>
                     {habit.startDate && (
                       <span>شروع: {formatDateKeyToPersian(habit.startDate)}</span>
@@ -661,7 +663,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
                               {catInfo.label}
                             </span>
                             <span className="text-[10px] text-slate-400">
-                              هدف: {toPersianNum(goal)} روز در هفته
+                              هدف: {displayNumber(goal)} روز در هفته
                             </span>
                           </div>
                         </div>
@@ -712,9 +714,9 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
                       <div className="w-28 mx-auto space-y-1">
                         <div className="flex items-center justify-between text-[11px] tabular-nums">
                           <span className="font-bold text-slate-700 dark:text-slate-200">
-                            {toPersianNum(weekDoneCount)}/{toPersianNum(goal)}
+                            {displayNumber(weekDoneCount)}/{displayNumber(goal)}
                           </span>
-                          <span className="text-slate-400">{toPersianNum(goalPercent)}٪</span>
+                          <span className="text-slate-400">{displayNumber(goalPercent)}٪</span>
                         </div>
                         <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                           <div
@@ -740,10 +742,10 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
                               streaks.current > 0 ? 'fill-amber-500/20' : ''
                             }`}
                           />
-                          <span>فعلی: {toPersianNum(streaks.current)} روز</span>
+                          <span>فعلی: {displayNumber(streaks.current)} روز</span>
                         </div>
                         <span className="text-[10px] text-slate-400">
-                          بهترین رکورد: {toPersianNum(streaks.best)} روز
+                          بهترین رکورد: {displayNumber(streaks.best)} روز
                         </span>
                       </div>
                     </td>

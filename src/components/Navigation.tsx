@@ -7,7 +7,7 @@ import { usePlanning } from '../app/PlanningContext';
 import { displayMenuLayout, orderedMain } from '../utils/menuLayout';
 import { NAV_LABELS, isVisibleFeature, type FeatureId } from './planningNavigation';
 import { FEATURE_ICONS } from './featureIcons';
-import { toPersianNum } from '../utils/persianDate';
+import { displayNumber } from '../utils/persianDate';
 
 export type { NavTabId };
 interface NavigationProps {
@@ -44,7 +44,7 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
     return <button key={id} type="button" onClick={() => onSelectTab(id)} aria-current={selected ? 'page' : undefined} title={collapsed ? NAV_LABELS[id] : undefined}
       className={`w-full flex items-center gap-2.5 rounded-xl py-2.5 text-xs font-semibold cursor-pointer transition ${collapsed ? 'justify-center px-2' : 'px-3 text-right'} ${selected ? 'bg-indigo-600 text-white' : 'text-token-secondary hover:bg-surface-2 hover:text-token-primary'}`}>
       <Icon className="w-4 h-4 shrink-0" />
-      {!collapsed && <><span className="min-w-0 flex-1 truncate">{NAV_LABELS[id]}</span>{badge(id) > 0 && <span className="rounded-full bg-surface-2 text-token-primary px-1.5 text-[10px]">{toPersianNum(badge(id))}</span>}</>}
+      {!collapsed && <><span className="min-w-0 flex-1 truncate">{NAV_LABELS[id]}</span>{badge(id) > 0 && <span className="rounded-full bg-surface-2 text-token-primary px-1.5 text-[10px]">{displayNumber(badge(id))}</span>}</>}
     </button>;
   };
   const mobileButton = (id: FeatureId) => {

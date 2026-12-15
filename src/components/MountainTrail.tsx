@@ -44,11 +44,11 @@ function onTrail(distance: number) {
 }
 
 type Pose = {fraction: number; stride: number; finish: number};
-const startPose: Pose = {fraction: 0, stride: 0, finish: 0};
+
 
 function useClimb(target: number) {
-  const current = useRef(startPose);
-  const [pose, setPose] = useState(startPose);
+  const [pose, setPose] = useState<Pose>(() => ({fraction: target, stride: 0, finish: target === 1 ? 1 : 0}));
+  const current = useRef(pose);
   useLayoutEffect(() => {
     const start = current.current;
     const distance = Math.abs(target - start.fraction);

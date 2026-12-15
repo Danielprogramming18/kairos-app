@@ -1,5 +1,17 @@
 import {localDate, validDate, validTime} from './planning';
 
+import {getPersianParts, getStartOfPersianYear, addDays, getJalaliMonthLength} from '../utils/persianDate';
+
+export function eventOccursOn(event: {date:string; repeat?: RepeatFrequency}, date:string) {
+  if (date === event.date) return true;
+  if (!event.repeat || date < event.date) return false;
+  if (event.repeat === 'daily') return true;
+  const anchor = new Date(event.date + 'T12:00:00');
+  const day = new Date(date + 'T12:00:00');
+  if (event.repeat === 'weekly') return day.getDay() === anchor.getDay();
+  return getPersianParts(day).jDay === getPersianParts(anchor).jDay;
+}
+
 export type ReminderRule =
   | {mode: 'before'; minutes: number}
   | {mode: 'day'; days: number; time: string}
@@ -53,15 +65,21 @@ export function resolveReminder(rule: ReminderRule, timing: ReminderTiming, now:
   today.setHours(12, 0, 0, 0);
   // Start near today even for a long-running series. Leave room for DST and offsets.
   const days = Math.max(0, Math.floor((+today - +anchor) / 86400000) - 2);
-  const months = Math.max(0, (today.getFullYear()-anchor.getFullYear())*12 + today.getMonth()-anchor.getMonth()-1);
+  const base = getPersianParts(anchor);
+  const current = getPersianParts(today);
+  const months = Math.max(0, (current.jYear-base.jYear)*12 + current.jMonth-base.jMonth-1);
   const step = timing.repeat === 'weekly' ? 7 : 1;
   const start = timing.repeat === 'monthly' ? months : Math.floor(days / step);
   const count = timing.repeat ? (timing.repeat === 'monthly' ? 16 : Math.ceil(385 / step)) : 1;
   for (let i = 0; i < count; i++) {
-    const occurrence = new Date(anchor);
+    let occurrence = new Date(anchor);
     if (timing.repeat === 'monthly') {
-      occurrence.setMonth(anchor.getMonth() + start + i);
-      if (occurrence.getDate() !== anchor.getDate()) continue;
+      const index = base.jMonth - 1 + start + i;
+      const year = base.jYear + Math.floor(index / 12);
+      const month = index % 12 + 1;
+      if (base.jDay > getJalaliMonthLength(year, month)) continue;
+      const offset = Math.min(month - 1, 6) * 31 + Math.max(month - 7, 0) * 30;
+      occurrence = addDays(getStartOfPersianYear(year), offset + base.jDay - 1);
     } else if (timing.repeat) {
       occurrence.setDate(anchor.getDate() + (start + i) * step);
     }
@@ -78,7 +96,7 @@ export function resolveReminder(rule: ReminderRule, timing: ReminderTiming, now:
   }
 }
 
-export const formatReminderTime = (ms: number) => new Date(ms).toLocaleString('fa-IR', {
+export const formatReminderTime = (ms: number) => new Date(ms).toLocaleString('fa-IR-u-nu-latn', {
   dateStyle: 'medium', timeStyle: 'short',
 });
 

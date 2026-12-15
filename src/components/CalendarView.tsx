@@ -1,3 +1,4 @@
+import {eventOccursOn} from '../domain/reminders';
 import { HabitIcon } from './HabitIcon';
 import React, { useState, useMemo } from 'react';
 import {
@@ -13,7 +14,7 @@ import {ScheduleBoard} from './ScheduleBoard';
 import {
   getFullPersianYearCalendar,
   getPersianParts, parseDateKey,
-  toPersianNum,
+  displayNumber,
   getTodayKey,
   formatDateKeyToPersian,
 } from '../utils/persianDate';
@@ -38,7 +39,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onStartFocusOnTask,
 }) => {
   const {state:planning}=usePlanning();
-  const today = useMemo(() => new Date(), []);
+  const dayKey = getTodayKey();
+  const today = useMemo(() => parseDateKey(dayKey), [dayKey]);
+  const events = planning.events ?? [];
+  const dayEvents = events.filter(event => eventOccursOn(event,selectedDateKey));
 
 
   const selected = getPersianParts(parseDateKey(selectedDateKey));
@@ -119,7 +123,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 aria-label={day.weekdayFull+' '+day.jDay+'، '+items.length+' کار'}
                 aria-current={day.isToday?'date':undefined}>
                 {day.jDay}
-                {(items.length>0 || plannedCounts[day.key]>0) && <i className={pending?'pending':''}/>}
+                {(events.some(event => eventOccursOn(event,day.key)) || items.length>0 || plannedCounts[day.key]>0) && <i className={pending?'pending':''}/>}
               </button>
             })}
           </div>
@@ -144,7 +148,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       {month.monthName}
                     </button>
                     <span className="text-[10px] text-token-muted tabular-nums">
-                      {toPersianNum(month.days.length)} روز
+                      {displayNumber(month.days.length)} روز
                     </span>
                   </div>
 
@@ -161,7 +165,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       <div key={idx} className="h-7" />
                     ))}
                     {month.days.map((day) => {
-                      const hasTasks = (tasksByDate[day.key]?.length || 0) > 0 || !!plannedCounts[day.key];
+                      const hasTasks = events.some(event => eventOccursOn(event,day.key)) || (tasksByDate[day.key]?.length || 0) > 0 || !!plannedCounts[day.key];
                       const isSelected = day.key === selectedDateKey;
                       return (
                         <button
@@ -181,7 +185,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                               : 'hover:bg-surface-2 text-token-primary'
                           }`}
                         >
-                          {toPersianNum(day.jDay)}
+                          {displayNumber(day.jDay)}
                         </button>
                       );
                     })}
@@ -196,6 +200,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         <div className="vr-between"><h3>{selected.jDay} {selected.monthName}</h3>
           <small>{selectedDayTasks.length} کار</small>
         </div>
+        {dayEvents.map(event => <div className="vr-check" key={event.id}><strong>{event.title}</strong><time>{event.time}</time></div>)}
         {selectedDayTasks.slice(0,3).map(task=><div className="vr-check" key={task.id}>
           <input type="checkbox" checked={task.completed} onChange={()=>onToggleTask(task.id)} aria-label={'انجام '+task.title}/>
           <span>{task.title}</span>
@@ -208,6 +213,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           {selectedDayTasks.slice(3).map(task=><div className="vr-check" key={task.id}>
             <input type="checkbox" checked={task.completed} onChange={()=>onToggleTask(task.id)} aria-label={'انجام '+task.title}/>
             <span>{task.title}</span>
+            {!task.completed && onStartFocusOnTask && <button className="vr-icon" aria-label={'تمرکز روی '+task.title} onClick={()=>onStartFocusOnTask(task.id,task.title,task.duration)}><Play size={16}/></button>}
           </div>)}
           <button className="vr-more" data-testid="calendar-open-in-workspace-btn" onClick={()=>onEnterDayInTab(selectedDateKey,'workspace')}>باز کردن در کارها <ArrowUpLeft size={15}/></button>
           {!!plannedCounts[selectedDateKey] && <ScheduleBoard tasks={tasks} date={selectedDateKey} title="برنامهٔ روز"/>}

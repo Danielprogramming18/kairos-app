@@ -1,3 +1,4 @@
+import {displayTimestamp} from '../utils/persianDate';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Bookmark,
@@ -16,7 +17,7 @@ import {
   Lightbulb,
 } from 'lucide-react';
 import { UsefulInfoItem, UsefulInfoCategory, Idea, Task } from '../types';
-import { toPersianNum } from '../utils/persianDate';
+import { displayNumber } from '../utils/persianDate';
 import { NotesAndIdeasView } from './NotesAndIdeasView';
 
 const NOTE_DRAFT_STORAGE_KEY = 'kairos_note_draft_v1';
@@ -158,7 +159,7 @@ export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
           content: content.trim(),
           category,
           pinned,
-          updatedAt: new Intl.DateTimeFormat('fa-IR', {
+          updatedAt: new Intl.DateTimeFormat('fa-IR-u-nu-latn', {
             month: 'short',
             day: 'numeric',
           }).format(new Date()),
@@ -271,7 +272,7 @@ export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
               }`}
             >
               <Bookmark className="w-4 h-4" />
-              <span>یادداشت‌ها و مراجع ({toPersianNum(items.length)})</span>
+              <span>یادداشت‌ها و مراجع ({displayNumber(items.length)})</span>
             </button>
             <button
               type="button"
@@ -283,7 +284,7 @@ export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
               }`}
             >
               <Lightbulb className="w-4 h-4" />
-              <span>ایده‌ها ({toPersianNum(ideas?.length ?? 0)})</span>
+              <span>ایده‌ها ({displayNumber(ideas?.length ?? 0)})</span>
             </button>
           </div>
           <span className="hidden sm:inline text-[11px] text-slate-400 pl-2">
@@ -311,7 +312,7 @@ export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
                   <Bookmark className="w-5 h-5 text-indigo-500" />
                   <span>یادداشت‌ها و مراجع کاربردی</span>
                   <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold tabular-nums">
-                    {toPersianNum(items.length)} مورد
+                    {displayNumber(items.length)} مورد
                   </span>
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -466,7 +467,7 @@ export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                 }`}
               >
-                همه ({toPersianNum(items.length)})
+                همه ({displayNumber(items.length)})
               </button>
               {(Object.keys(CATEGORY_META) as UsefulInfoCategory[]).map((catKey) => {
                 const meta = CATEGORY_META[catKey];
@@ -637,7 +638,7 @@ export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
                       </div>
 
                       <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-slate-400">
-                        <span>ثبت: {item.updatedAt || item.createdAt}</span>
+                        <span>{item.updatedAt ? 'ویرایش' : 'ثبت'} · {displayTimestamp(item.updatedAt || item.createdAt)}</span>
                         <button
                           type="button"
                           onClick={() => handleCopyContent(item.id, item.content)}
@@ -672,7 +673,7 @@ export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
                     onClick={() => setVisibleCount((prev) => prev + 50)}
                     className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
                   >
-                    نمایش موارد بیشتر ({toPersianNum(filteredItems.length - visibleCount)} مورد دیگر)
+                    نمایش موارد بیشتر ({displayNumber(filteredItems.length - visibleCount)} مورد دیگر)
                   </button>
                 </div>
               )}
