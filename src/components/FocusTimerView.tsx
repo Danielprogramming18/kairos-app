@@ -358,20 +358,18 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
               </div>
             )}
 
-            <div className="vr-sound">
-              <label htmlFor="focus-music">موسیقی تمرکز</label>
-              <select id="focus-music" value={music.track} onChange={event => music.choose(event.target.value)}>
-                <option value="off">سکوت</option>
-                <option value="dawn">سپیده‌دم</option>
-                <option value="river">جریان آب</option>
-                <option value="night">شب آرام</option>
-              </select>
-              {music.track !== 'off' && <>
+            <div className="vr-sound vr-audio">
+              <strong>موسیقی تمرکز</strong>
+              <label className="vr-audio-file">انتخاب فایل صوتی<input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" aria-label="انتخاب فایل صوتی" onChange={event => {music.select(event.target.files?.[0] ?? null);event.target.value='';}}/></label>
+              {music.file ? <>
+                <small className="vr-audio-name" dir="auto">{music.file.name}</small>
                 <label htmlFor="music-volume">بلندی صدا</label>
-                <input id="music-volume" type="range" dir="ltr" value={music.volume} onChange={event => music.setVolume(Number(event.target.value))}/>
-                {!timerState.isRunning && <small>با شروع تمرکز پخش می‌شود</small>}
-              </>}
-              {music.error && <small role="alert">پخش صدا در این مرورگر در دسترس نیست.</small>}
+                <input id="music-volume" type="range" min="0" max="100" dir="ltr" value={music.volume} onChange={event => music.setVolume(Number(event.target.value))}/>
+                {!timerState.isRunning && <button type="button" onClick={music.togglePreview}>{music.preview?'توقف پیش‌شنوی':'پیش‌شنوی'}</button>}
+                <button type="button" onClick={()=>music.select(null)}>حذف موسیقی</button>
+              </> : <small>سکوت · می‌توانی موسیقی دلخواهت را از گوشی انتخاب کنی.</small>}
+              <small>فایل روی دستگاه می‌ماند و پس از بستن برنامه باید دوباره انتخاب شود.</small>
+              {music.error && <small role="alert">فایل صوتی قابل پخش نیست. یک فایل صوتی معتبر انتخاب کن یا دوباره پیش‌شنوی را بزن.</small>}
             </div>
             {/* Preset Selector & Custom Duration */}
             <div className="w-full space-y-2">

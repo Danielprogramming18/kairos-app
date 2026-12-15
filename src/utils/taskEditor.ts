@@ -66,6 +66,7 @@ export function validateTaskEditor(draft: TaskEditorDraft, today: string, existi
     const problem = reminderProblem(planning.reminder, taskReminderTiming(date, dueAt), Date.now());
     if (problem) errors.nativeReminder = problem;
   }
+  if(draft.projectId) { delete planning.repeat; delete planning.repeatNextId; }
   if (Object.keys(errors).length) return { errors };
   if (draft.durationExplicit && planning.initialEstimate === undefined) planning.initialEstimate = duration!;
   return { errors, data: { id: existing?.id, title: draft.title.trim(), description: draft.description.trim() || undefined, priority: priority!, duration: duration!, targetDate: date, reminderTime: draft.reminderTime || undefined, projectId: draft.projectId || null, dueAt, planning, category: existing?.category || 'work' } };

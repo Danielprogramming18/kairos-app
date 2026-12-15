@@ -20,12 +20,12 @@ export function ReminderFields({value,onChange,timing,notice,canRequest,request,
     <div className={mainClass}><label htmlFor={id}>یادآوری</label>
     <select id={id} value={value?.mode ?? (foregroundTime ? 'foreground' : '')} onChange={e=>e.target.value==='foreground' ? onForegroundChange?.(foregroundTime || '08:00') : onChange(defaults[e.target.value as ReminderRule['mode']])}>
       <option value="">خاموش</option>
-      {task && <option value="foreground">زنگ هنگام باز بودن برنامه</option>}
+      {task && <option value="foreground">یادآوری در ساعت معین</option>}
       <option value="before">{task ? 'سر موعد یا چند دقیقه قبل' : 'سر ساعت رویداد یا چند دقیقه قبل'}</option>
       <option value="day">ساعت دلخواه در همان روز یا روزهای قبل</option>
       {!timing.repeat && <option value="custom">تاریخ و ساعت دلخواه</option>}
     </select></div>
-    {!value && foregroundTime && <label className={mainClass}>ساعت زنگ داخل برنامه<input type="time" value={foregroundTime} onChange={e=>onForegroundChange?.(e.target.value)}/></label>}
+    {!value && foregroundTime && <label className={mainClass}>ساعت یادآور<input type="time" value={foregroundTime} onChange={e=>onForegroundChange?.(e.target.value)}/></label>}
     {value?.mode==='before' && <label className={mainClass}>فاصله تا موعد (دقیقه، صفر یعنی سر موعد)
       <input type="number" min="0" max="525600" value={value.minutes<0?'':value.minutes} onChange={e=>onChange({...value,minutes:e.target.value===''?-1:Number(e.target.value)})}/>
     </label>}

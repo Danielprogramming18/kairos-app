@@ -36,6 +36,7 @@ const fs=require('node:fs');
   assert.equal(await page.locator('#project-templates').count(),0);
   await checkPlanningFlow(page,base);
   await checkMobilePages(page,base);
+  await checkReleaseTools(page,base);
   await page.goto(base+'#/customize');await page.locator('.km-menu-row').first().waitFor();
   await checkMenuRows(page);
   await page.locator('.km-menu-row summary').first().click();
@@ -154,6 +155,17 @@ async function checkPlanningFlow(page,base) {
  await page.getByLabel('انجام مقدمه',{exact:true}).click();
  await percent(67,2/3);
  await page.emulateMedia({reducedMotion:'no-preference'});
+ const projectRoute=page.url();
+ await page.goto(base+'#/today');await page.locator('.valorost-home').waitFor();
+ await page.goto(projectRoute);await page.locator('.vr-lit').waitFor({state:'attached'});
+ assert.equal(Number(await page.locator('.vr-lit').getAttribute('stroke-dashoffset')),1-2/3,'re-entry starts at saved progress');
+ await page.waitForTimeout(500);
+ assert.equal(Number(await page.locator('.vr-lit').getAttribute('stroke-dashoffset')),1-2/3,'re-entry does not replay animation');
+ assert.equal(await page.locator('.vr-project-sections > details').first().evaluate(el=>el.open),true);
+ await page.locator('.vr-project-filters').getByRole('button',{name:'انجام‌نشده',exact:true}).click();
+ assert.equal(await page.locator('.vr-project-sections .vr-check').count(),1);
+ await page.locator('.vr-project-filters').getByRole('button',{name:'همه',exact:true}).click();
+ console.log('PASS hydrated project re-entry and filters');
  console.log('PASS hidden untraveled path, exact distance, crouch, flag pickup, overhead lift, undo and reduced motion');
  await add();
  await button('افزودن زیرپروژه').click();
@@ -291,4 +303,37 @@ async function checkClimber(page) {
  assert.ok(inside,'boots, pack and poles must stay inside the terrain');
  assert.ok(gripsFlag,'flag rests on the ridge until the climber lifts it overhead');
  assert.ok(drift<0.05,'climber must follow the exact illuminated arc, drift '+drift);
+}
+
+async function checkReleaseTools(page,base){
+ await page.goto(base+'#/today');
+ await page.getByRole('button',{name:'راهنمای این بخش'}).click();
+ const guide=page.getByRole('region',{name:'آموزش این بخش'});
+ await guide.getByRole('button',{name:'بعدی',exact:true}).click();
+ await guide.getByRole('button',{name:'تمام',exact:true}).click();
+ await guide.waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'جست‌وجو',exact:true}).click();
+ const search=page.getByRole('dialog',{name:'جست‌وجوی سراسری'});
+ await search.getByLabel('جست‌وجوی کار و پروژه').fill('کار آزمایشی');
+ await search.getByRole('button',{name:/کار آزمایشی/}).click();
+ await page.locator('#task-modal-title-input').waitFor();
+ assert.equal(await page.locator('#task-modal-title-input').inputValue(),'کار آزمایشی');
+ await page.getByRole('button',{name:'بستن پنجره',exact:true}).click();
+ await page.goto(base+'#/today');
+ await page.locator('.valorost-mobile-nav .valorost-nav-add').click();
+ await page.locator('#task-modal-title-input').fill('تکرار روزانه آزمایشی');
+ await page.getByLabel('تکرار کار',{exact:true}).selectOption('daily');
+ await page.getByRole('button',{name:'ذخیرهٔ کار',exact:true}).click();
+ await page.locator('#task-modal-title-input').waitFor({state:'hidden'});
+ await page.goto(base+'#/tasks');
+ const row=page.locator('.vr-task-row').filter({hasText:'تکرار روزانه آزمایشی'}).first();
+ await row.waitFor();
+ await row.locator('input[type=checkbox],button[aria-label^="تکمیل"],button[aria-label^="انجام"]').first().click();
+ await page.getByText('کار انجام شد؛ نوبت بعدی ساخته شد.',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'واگرد (Undo)',exact:true}).last().click();
+ await page.getByText('کار به وضعیت انجام‌نشده برگشت.',{exact:true}).waitFor();
+ await page.goto(base+'#/focus');
+ await page.getByLabel('انتخاب فایل صوتی',{exact:true}).waitFor();
+ assert.equal(await page.locator('#focus-music').count(),0);
+ console.log('PASS search, contextual tutorial, repeat creation & undo, local audio picker');
 }

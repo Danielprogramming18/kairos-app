@@ -6,6 +6,8 @@
 class SoundController {
   private ctx: AudioContext | null = null;
   private enabled: boolean = true;
+  private alertTone: "chime"|"soft"|"silent" = "chime";
+  public setAlertTone(tone: "chime"|"soft"|"silent") { this.alertTone=tone; }
 
   public setEnabled(val: boolean) {
     this.enabled = val;
@@ -82,19 +84,20 @@ class SoundController {
   }
 
   public playBell() {
-    if (!this.enabled) return;
+    if (!this.enabled || this.alertTone==='silent') return;
     try {
       const ctx = this.getContext();
       if (!ctx) return;
       const now = ctx.currentTime;
-      [659.25, 880, 1046.5].forEach((freq, i) => {
+      (this.alertTone==='soft'?[440]:[392, 523.25]).forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.type = 'triangle';
+        osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now + i * 0.12);
-        gain.gain.setValueAtTime(0.2, now + i * 0.12);
+        gain.gain.setValueAtTime(0.001, now + i * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.045, now + i * 0.12 + 0.04);
         gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.6);
         osc.onended = () => {
           osc.disconnect();

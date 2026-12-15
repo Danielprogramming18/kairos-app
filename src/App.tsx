@@ -1,3 +1,6 @@
+import {nextRepeatedTask, delayReminder} from './utils/repeatingTasks';
+import {resolveReminder, taskReminderTiming} from './domain/reminders';
+import {ReleaseTools} from './components/ReleaseTools';
 import {ChoiceMenu} from './components/ChoiceMenu';
 import {useFocusMusic} from './app/useFocusMusic';
 import {usePlanning} from './app/PlanningContext';
@@ -155,6 +158,8 @@ export default function App() {
     typeof window === 'undefined' ? '' : parseHashRoute(window.location.hash).projectId
   );
 
+  const lastProjectId=useRef(selectedProjectId);
+  useEffect(()=>{if(activeTab==='projects')lastProjectId.current=selectedProjectId;},[activeTab,selectedProjectId]);
   const setActiveTab = useCallback((tab: NavTabId, customHash?: string) => {
     if (tab === 'planner' || tab === 'tracking' || tab === 'capacity') { tab = 'more'; customHash = '#/more'; }
     setActiveTabState(tab);
@@ -219,6 +224,10 @@ export default function App() {
   const resolvedTheme: ResolvedTheme =
     themePreference === 'system' ? deviceTheme : themePreference;
 
+  const [motionEnabled,setMotionEnabled]=useState(()=>{try{return localStorage.getItem('valorost.climb.motion')!=='off';}catch{return true;}});
+  const changeMotion=(value:boolean)=>{setMotionEnabled(value);try{localStorage.setItem('valorost.climb.motion',value?'on':'off');}catch{}};
+  const [alertTone,setAlertTone]=useState<'chime'|'soft'|'silent'>(()=>{try{const tone=localStorage.getItem('valorost.alert.tone');return tone==='soft'||tone==='silent'?tone:'chime';}catch{return 'chime';}});
+  useEffect(()=>{soundManager.setAlertTone(alertTone);try{localStorage.setItem('valorost.alert.tone',alertTone);}catch{}},[alertTone]);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
   useEffect(() => {
@@ -573,9 +582,10 @@ export default function App() {
     if (target.kind === 'task' || target.kind === 'projectTask') {
       const task = tasks.find(t => t.id === target.itemId && !t.deletedAt);
       setWorkspaceDateFilter(null);
-      setActiveTab((task ? task.projectId : target.kind === 'projectTask') ? 'projects' : 'workspace');
+      setActiveTab(task?.projectId ? 'projects' : 'workspace',task?.projectId?'#/projects?project='+encodeURIComponent(task.projectId):undefined);
       if (task) {
         setTaskToEdit(task);
+        setTaskQuadrant(undefined);setTaskModalProjectId(task.projectId??'');
         setTaskModalDefaultDateKey(task.targetDate);
         setIsTaskModalOpen(true);
       } else setIsTaskModalOpen(false);
@@ -586,62 +596,50 @@ export default function App() {
     }
   });
 
-  // Legacy foreground-only reminder, retained for existing saved tasks.
-  useEffect(() => {
-    if (!isHydrated) return;
-    const checkReminders = () => {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const currentHHMM = `${hh}:${mm}`;
-      const todayKey = getTodayKey();
-
-      tasks.forEach((task) => {
-        const isDueToday =
-          task.targetDate === todayKey &&
-          !!task.reminderTime &&
-          task.reminderTime <= currentHHMM;
-        const isDueFromBefore =
-          task.targetDate < todayKey && task.reminderTime === currentHHMM;
-
-        if (
-          !task.completed &&
-          !task.deletedAt && task.status !== 'archived' && !task.planning?.reminder &&
-          !task.reminded &&
-          (isDueToday || isDueFromBefore)
-        ) {
-          const updatedTask: Task = { ...task, reminded: true };
-          container.tasks
-            .upsertTask(taskToDomainEntity(updatedTask))
-            .then(() => reloadAllFromRepository())
-            .catch((err: any) => {
-              setStorageStatus('error');
-              setStorageError(err?.message || 'خطا در ثبت وضعیت یادآور.');
-            });
-
-          soundManager.playBell();
-          setActiveReminderAlert({
-            taskId: task.id,
-            title: task.title,
-            time: task.reminderTime || currentHHMM,
-          });
-
-          if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
-            try {
-              new Notification('یادآور والو روست', {
-                body: `زمان انجام کار: ${task.title}`,
-                icon: './icon.svg',
-              });
-            } catch {}
-          }
+  // Foreground fallback. Native scheduling is delegated to the Android host;
+  // do not display a second alarm when the host already acknowledged it.
+  const firedReminders=useRef(new Set<string>());
+  useEffect(()=>{
+    if(!isHydrated)return;
+    const check=()=>{
+      if(document.visibilityState==='hidden')return;
+      const now=Date.now(),date=new Date(now),today=getTodayKey();
+      const hhmm=String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');
+      for(const task of tasks){
+        if(task.completed||task.deletedAt||task.status==='archived')continue;
+        const rule=task.planning?.snooze??task.planning?.reminder;
+        let due:number|undefined;
+        if(container.reminders && !['unsupported','permission','unconfirmed'].includes(reminders.status(reminderId('task',task.id))??reminders.fallback??''))continue;
+        if(rule){
+          due=resolveReminder(rule,taskReminderTiming(task.targetDate,task.dueAt),now);
+        }else if(task.reminderTime&&!task.reminded&&task.targetDate===today){
+          due=Date.parse(today+'T'+task.reminderTime+':00');
         }
-      });
+        // Do not surface historical alerts in a batch on first launch.
+        if(due===undefined||!Number.isFinite(due)||due>now||now-due>86400000)continue;
+        const key='valorost.alert:'+task.id, occurrence=key+':'+due;
+        if(firedReminders.current.has(occurrence))continue;
+        try{if(localStorage.getItem(key)===String(due))continue;localStorage.setItem(key,String(due));}catch{}
+        firedReminders.current.add(occurrence);
+        if(!rule)void container.tasks.upsertTask(taskToDomainEntity({...task,reminded:true}),{expectedRevision:task.revision}).then(()=>reloadAllFromRepository()).catch(()=>{});
+        soundManager.playBell();
+        setActiveReminderAlert({taskId:task.id,title:task.title,time:hhmm});
+        if(!container.reminders && 'Notification' in window && Notification.permission==='granted'){
+          try { const notification=new Notification('یادآور والو روست',{body:task.title,icon:'./icon.svg'});notification.onclick=()=>{window.focus();notification.close();}; }catch{/* Mobile WebView without Notification constructor retains the in-app alert. */}
+        }
+      }
     };
-
-    const interval = setInterval(checkReminders, 15000);
-    return () => clearInterval(interval);
-  }, [tasks, isHydrated, container, reloadAllFromRepository]);
-
+    check();
+    const timer=window.setInterval(check,10000);
+    window.addEventListener('focus',check);document.addEventListener('visibilitychange',check);
+    return()=>{clearInterval(timer);window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',check);};
+  },[isHydrated,tasks,container,reminders.summary,reminders.fallback,setActiveReminderAlert,reloadAllFromRepository]);
+  const snoozeTask=async(id:string)=>{
+    const task=await container.tasks.getTaskById(id);
+    if(!task||task.completed||task.deletedAt)return;
+    const result=await executeStorageMutation('تعویق یادآور',()=>container.tasks.upsertTask({...task,planning:{...task.planning,snooze:delayReminder(Date.now(),10)}},{expectedRevision:task.revision}));
+    if(result){setActiveReminderAlert(null);showToast('یادآوری به 10 دقیقه بعد منتقل شد.','success');}
+  };
   const editingMenu = activeTab === 'more' || activeTab === 'customize';
 
   // Global Keyboard Shortcuts (Alt+N new task, Alt+H new habit, Alt+F focus, Alt+D today)
@@ -683,6 +681,11 @@ export default function App() {
   }, [setActiveTab, editingMenu]);
 
   const handleRequestNotificationPermission = async () => {
+    if(container.reminders){
+      await reminders.request();
+      try{const permission=await container.reminders.permission();showToast(permission==='granted'?'مجوز اعلان اندروید فعال است.':'مجوز اعلان هنوز تأیید نشده است.');}catch{showToast('میزبان اندروید مجوز اعلان را تأیید نکرد.');}
+      return;
+    }
     if (typeof window === 'undefined' || !('Notification' in window)) {
       showToast('مرورگر شما از اعلان سیستمی پشتیبانی نمی‌کند، اما یادآور داخلی برنامه فعال است.');
       return;
@@ -711,7 +714,6 @@ export default function App() {
     const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
     setActiveReminderAlert({
-      taskId: firstPending?.id,
       title: sampleTitle,
       time: hhmm,
     });
@@ -853,41 +855,48 @@ export default function App() {
   };
 
   // ================= TASKS ACTIONS (Repository-First + Optimistic Concurrency) =================
-  const handleToggleTask = (taskId: string) => {
-    const existing = tasks.find((t) => t.id === taskId);
-    if (!existing) return;
-    const expectedRevision = taskRevisionsRef.current.get(taskId);
-    const nowDone = !existing.completed;
-    const updatedTask: Task = {
-      ...existing,
-      completed: nowDone,
-      status: nowDone ? 'done' : 'todo',
-      completedAt: nowDone ? nowIso() : null,
-    };
-
-    executeStorageMutation(
-      'تغییر وضعیت انجام کار',
-      () =>
-        container.tasks.upsertTask(taskToDomainEntity(updatedTask), {
-          expectedRevision,
-        }),
-      () => {
-        if (nowDone) {
-          soundManager.playCheck();
-          showToast(`کار «${existing.title}» انجام شد!`, 'success');
-          const todayKey = getTodayKey();
-          const todayTasks = tasks.filter((t) => t.targetDate <= todayKey);
-          const allDone =
-            todayTasks.length > 0 &&
-            todayTasks.every((t) => (t.id === taskId ? true : t.completed));
-          if (allDone) {
-            confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
-          }
-        } else {
-          soundManager.playUncheck();
+  const toggling = useRef(new Set<string>());
+  const handleToggleTask = async (taskId: string, undoRevision?:number) => {
+    if(toggling.current.has(taskId))return;
+    toggling.current.add(taskId);
+    try {
+      const current = await container.tasks.getTaskById(taskId);
+      if(!current||current.deletedAt||current.status==='archived')return;
+      if(undoRevision!==undefined&&current.revision!==undoRevision){showToast('این کار بعد از تکمیل تغییر کرده است. وضعیت آن را در فهرست بررسی کن.');return;}
+      const existing=domainEntityToTask(current);
+      const nowDone=!existing.completed;
+      const updatedTask:Task={...existing,completed:nowDone,status:nowDone?'done':'todo',completedAt:nowDone?nowIso():null};
+      const followup=nowDone&&existing.planning?.repeat&&!existing.projectId
+        ? nextRepeatedTask(existing,getTodayKey(),createEntityId('t')):undefined;
+      const linked=(!nowDone&&existing.planning?.repeatNextId)?await container.tasks.getTaskById(existing.planning.repeatNextId):null;
+      if(linked&&!linked.deletedAt){
+        const initial=container.lifecycle.getPlatformKind()==='web'?2:1;
+        if(linked.revision!==initial||linked.completed||focusSessions.some(session=>session.taskId===linked.id)){
+          showToast('نوبت بعدی تغییر کرده یا برای آن تمرکز ثبت شده است. برای واگرد ابتدا آن نوبت را بررسی کن.');return;
         }
       }
-    );
+      if(followup)updatedTask.planning={...updatedTask.planning,repeatNextId:followup.id};
+      else if(!nowDone&&updatedTask.planning?.repeatNextId)updatedTask.planning={...updatedTask.planning,repeatNextId:undefined};
+      const saved=await executeStorageMutation('تغییر وضعیت انجام کار',async()=>{
+        if(followup||linked&&!linked.deletedAt){
+          const nextEntity=followup?taskToDomainEntity(followup):{...linked!,deletedAt:nowIso()};
+          const batch=await container.tasks.upsertTasksBatch([taskToDomainEntity(updatedTask),nextEntity],{[taskId]:current.revision,[nextEntity.id]:followup?0:linked!.revision});
+          return batch[0];
+        }
+        return container.tasks.upsertTask(taskToDomainEntity(updatedTask),{expectedRevision:current.revision});
+      });
+      if(!saved)return;
+      if(nowDone){
+        soundManager.playCheck();
+        showToast(followup?'کار انجام شد؛ نوبت بعدی ساخته شد.':`کار «${existing.title}» انجام شد!`,'success',()=>void handleToggleTask(taskId,saved.revision));
+        const todayTasks=tasks.filter(t=>!t.deletedAt&&t.status!=='archived'&&t.targetDate<=getTodayKey());
+        if(todayTasks.length&&todayTasks.every(t=>t.id===taskId||t.completed)&&motionEnabled&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)confetti({particleCount:50,spread:60,origin:{y:0.6}});
+      }else{
+        soundManager.playUncheck();
+        showToast('کار به وضعیت انجام‌نشده برگشت.','info');
+      }
+    }catch(error){showToast('تغییر وضعیت انجام نشد: '+(error as Error).message);}
+    finally{toggling.current.delete(taskId);}
   };
 
   const handleAddTask = async (taskData: Omit<Task, 'id' | 'completed'>): Promise<boolean> => {
@@ -908,7 +917,7 @@ export default function App() {
       () => container.tasks.upsertTask(taskToDomainEntity(newTask)),
       () => {
         const remNote = newTask.reminderTime
-          ? ` (زنگ هنگام باز بودن برنامه، ساعت ${displayNumber(newTask.reminderTime)})`
+          ? ` (یادآوری ساعت ${displayNumber(newTask.reminderTime)})`
           : '';
         showToast(
           `کار با «اولویت ${displayNumber(newTask.priority)}» ثبت شد${remNote}.`,
@@ -1506,6 +1515,7 @@ export default function App() {
   };
 
   const music = useFocusMusic(pomodoroController.timerState.isRunning && pomodoroController.timerState.phase === 'work');
+  useEffect(()=>{if(activeTab!=='pomodoro'&&activeTab!=='deep_focus')music.stopPreview();},[activeTab]);
   const formattedHeaderTimer = formatTimerClockLatin(pomodoroController.timeLeft);
   const showHeaderTimerPill = isFloatingTimerSessionActive(
     pomodoroController.timerState,
@@ -1620,6 +1630,7 @@ export default function App() {
                   انجام شد
                 </button>
               )}
+              {activeReminderAlert.taskId && <button className="px-3 py-2 rounded-xl bg-white/15 text-white text-xs" onClick={()=>void snoozeTask(activeReminderAlert.taskId!)}>10 دقیقه بعد</button>}
               <button
                 onClick={() => {
                   setActiveTab('pomodoro');
@@ -1651,7 +1662,7 @@ export default function App() {
             if (tab === 'workspace') {
               setWorkspaceDateFilter(null);
             }
-            setActiveTab(tab);
+            setActiveTab(tab,tab==='projects'&&lastProjectId.current?'#/projects?project='+encodeURIComponent(lastProjectId.current):undefined);
           }}
           pendingTasksCount={pendingTasksCount}
           ideasCount={ideas.length}
@@ -1665,8 +1676,11 @@ export default function App() {
           data-storage-status={storageStatus}
         >
           <ChoiceMenu />
+          <ReleaseTools tab={activeTab} tasks={tasks} projects={planning.projects} enabled={isHydrated&&!bridgeError}
+            motionEnabled={motionEnabled} onMotion={changeMotion} onTask={task=>{setActiveTab(task.projectId?'projects':'workspace',task.projectId?'#/projects?project='+encodeURIComponent(task.projectId):undefined);handleOpenTaskModal(task.id,task.targetDate);}}
+            onProject={id=>setActiveTab('projects','#/projects?project='+encodeURIComponent(id))}/>
           {activeTab === 'dashboard' && <ValorostHome tasks={tasks} controller={pomodoroController} onNavigate={tab=>{if(tab==='workspace')setWorkspaceDateFilter(null);setActiveTab(tab);}} />}
-          {activeTab === 'projects' && <ProjectsView addRef={addContext}
+          {activeTab === 'projects' && isHydrated && !bridgeError && <ProjectsView addRef={addContext} motionEnabled={motionEnabled} onFocus={handleStartFocusOnTask}
             tasks={tasks}
             selectedProjectId={selectedProjectId}
             onSelectProject={id => setActiveTab('projects', id ? '#/projects?project=' + encodeURIComponent(id) : undefined)}
@@ -1674,7 +1688,7 @@ export default function App() {
             onAdd={id => handleOpenTaskModal(undefined, getTodayKey(), id)}
             onToggle={handleToggleTask} onUpdateTask={async task=>{const saved=await executeStorageMutation('انتقال کار بین مرحله‌ها',()=>container.tasks.upsertTask(taskToDomainEntity(task),{expectedRevision:task.revision??taskRevisionsRef.current.get(task.id)}));return saved!==null;}} />}
           {editingMenu && <ShortcutPicker key={activeTab} addRef={addContext} />}
-          {reminders.summary && (activeTab === 'sync' || activeTab === 'events' || activeTab === 'workspace' || reminders.needsAttention) && <p className="mb-3 text-sm" role="status">{reminders.summary}</p>}
+          {reminders.summary && (activeTab === 'sync' || activeTab === 'events' || activeTab === 'workspace' || activeTab==='projects' || reminders.needsAttention) && <div className="mb-3 text-sm vr-reminder-notice" role="status">{reminders.summary}{container.reminders && reminders.needsAttention && <button className="vr-more" onClick={()=>void reminders.request()}>بررسی مجوز اعلان</button>}</div>}
           {activeTab === 'events' && <EventsView openId={openReminderEvent} onOpenHandled={() => setOpenReminderEvent(undefined)} reminders={reminders} />}
 
 
@@ -1831,6 +1845,7 @@ export default function App() {
               onChangeThemePreference={handleChangeThemePreference}
               soundEnabled={soundEnabled}
               onToggleSound={handleToggleSound}
+              nativeReminderHost={!!container.reminders} alertTone={alertTone} onAlertTone={setAlertTone}
               notificationPermission={notificationPermission}
               onRequestNotificationPermission={handleRequestNotificationPermission}
               onTriggerTestNotification={handleTriggerTestNotification}

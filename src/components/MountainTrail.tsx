@@ -46,7 +46,7 @@ function onTrail(distance: number) {
 type Pose = {fraction: number; stride: number; finish: number};
 
 
-function useClimb(target: number) {
+function useClimb(target: number, animate: boolean) {
   const [pose, setPose] = useState<Pose>(() => ({fraction: target, stride: 0, finish: target === 1 ? 1 : 0}));
   const current = useRef(pose);
   useLayoutEffect(() => {
@@ -67,7 +67,7 @@ function useClimb(target: number) {
       cancelAnimationFrame(frame);
       draw({fraction: target, stride: 0, finish: target === 1 ? 1 : 0});
     };
-    if (reduced.matches || !(lowerMs + walkMs + liftMs)) {
+    if (!animate || reduced.matches || !(lowerMs + walkMs + liftMs)) {
       settle();
       return;
     }
@@ -99,7 +99,7 @@ function useClimb(target: number) {
       cancelAnimationFrame(frame);
       reduced.removeEventListener('change', settle);
     };
-  }, [target]);
+  }, [target, animate]);
   return pose;
 }
 
@@ -238,8 +238,8 @@ function Climber({distance, stride, summit}: {distance: number; stride: number; 
   </g>;
 }
 
-export function MountainTrail({fraction}: {fraction: number}) {
-  const pose = useClimb(fraction);
+export function MountainTrail({fraction, animate=true}: {fraction: number; animate?:boolean}) {
+  const pose = useClimb(fraction, animate);
   const summit = summitPose(pose.finish);
   return <g className={pose.finish === 1 ? 'vr-summit' : undefined}>
     <Flag pose={summit}/>

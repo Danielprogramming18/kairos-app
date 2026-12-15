@@ -93,3 +93,10 @@ closeKairos = KairosAndroidBridge.start(this, webview1, "www", true, filePicker,
 - فرم‌ها و مسیریابی مقصد در `src/App.tsx`، `src/components/TaskModal.tsx`، `src/components/PlanningViews.tsx`، `src/components/ReminderFields.tsx`، `src/components/taskEditor.css` و `src/utils/taskEditor.ts`.
 - همگام‌سازی و قرارداد میزبان در `src/app/useReminders.ts`، `src/application/reminderSync.ts`، `src/application/repositories.ts`، `src/infrastructure/android/androidBridgeAdapter.ts`، `src/infrastructure/bridge/protocol.ts` و `handoff/android/KairosAndroidBridge.java`.
 - آزمون‌ها در `src/utils/reminders.test.ts`، `src/infrastructure/bridge/bridgeAdapters.test.ts` و `scripts/qa-reminders.cjs`. راهنمای ورود از `docs/ANDROID_HANDOFF.md` به همین سند پیوند دارد.
+
+## تکمیل مرحلهٔ انتشار
+- هنگام ثبت تعویق 10 دقیقه‌ای، مقدار `planning.snooze` فقط نوبت جاری را جایگزین می‌کند. شناسه همان `kairos:task:<id>` باقی می‌ماند. زمان قدیم باید لغو یا با همان شناسه جایگزین شود. لمس اعلان جدید همان فرم کار را باز می‌کند. نوبت بعدی کار تکراری پس از تیک‌زدن ساخته می‌شود؛ قانون اصلی به آن منتقل می‌شود، نه تعویق موقت.
+- درخواست مجوز از تنظیمات برنامه و فرم کار قابل انجام است. در صورت نبود میزبان بومی، اعلان فقط با صفحه باز به‌صورت fallback نمایش داده می‌شود. از دکمه آزمایش زنگ برای بررسی صدا و از یک کار آزمایشی آینده برای بررسی زمان‌بندی واقعی در APK استفاده شود.
+- صدای زنگ داخل برنامه از تنظیمات برنامه کنترل می‌شود؛ صدای اعلان بومی از کانال اعلان Android. فایل موسیقی تمرکز محلی و جدا از صداهای اعلان است.
+- برای نسخهٔ جدید میزبان، فایل Java به‌روز حتماً جایگزین شود. ثبت دسته‌ای کارهای تکرارشونده از `tasks.upsertBatch` همراه نقشهٔ `expectedRevisions` استفاده می‌کند. انتظار نسخهٔ صفر یعنی رکورد نباید از قبل وجود داشته باشد. ثبت همه یا هیچ و رد نسخهٔ ناسازگار ضروری است.
+- ویجت واقعی صفحهٔ اصلی در پروژه میزبان Android باید جداگانه با AppWidgetProvider یا معادل آن ساخته شود. از همان پایگاه دادهٔ وظایف باز، تاریخ محلی و مقصدهای ثابت امروز/کارها/تمرکز استفاده شود. داده خصوصی بدون رضایت روی صفحه قفل نمایش داده نشود. وب‌اپ میانبرهای نصب‌شده برای این سه بخش دارد؛ میانبر ویجت واقعی نیست.

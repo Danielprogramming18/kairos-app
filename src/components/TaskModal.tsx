@@ -9,6 +9,7 @@ import { parseNaturalTaskInput } from '../utils/nlpTaskParser';
 import { useModalFocusTrap } from '../utils/useModalFocusTrap';
 import { restoreTaskEditorDraft, taskEditorDraft, validateTaskEditor, type TaskEditorDraft, type TaskEditorSave } from '../utils/taskEditor';
 import {taskReminderTiming} from '../domain/reminders';
+import {delayReminder} from '../utils/repeatingTasks';
 import {ReminderFields} from './ReminderFields';
 import './taskEditor.css';
 
@@ -86,7 +87,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, taskToEdit, defaul
   const nlp = useMemo(() => draft.title.trim() ? parseNaturalTaskInput(draft.title) : null, [draft.title]);
   const applyNlp = () => {
     if (!nlp) return;
-    setDraft(current => ({ ...current, title: nlp.title, ...(nlp.extractedDateDetected ? { targetDate: nlp.targetDate } : {}), ...(nlp.extractedPriorityDetected ? { priority: String(nlp.priority), planning:{...current.planning,quadrant:undefined} } : {}), ...(nlp.extractedReminderDetected && nlp.reminderTime ? { reminderTime: nlp.reminderTime, planning:{...current.planning, ...(nlp.extractedPriorityDetected ? {quadrant:undefined} : {}),reminder:undefined} } : {}) }));
+    setDraft(current => ({ ...current, title: nlp.title, ...(nlp.extractedDateDetected ? { targetDate: nlp.targetDate } : {}), ...(nlp.extractedPriorityDetected ? { priority: String(nlp.priority), planning:{...current.planning,quadrant:undefined} } : {}), ...(nlp.extractedReminderDetected && nlp.reminderTime ? { reminderTime: nlp.reminderTime, planning:{...current.planning, ...(nlp.extractedPriorityDetected ? {quadrant:undefined} : {}),reminder:undefined,snooze:undefined} } : {}) }));
     if (nlp.extractedPriorityDetected) setByMatrix(false);
   };
   const modalRef = useModalFocusTrap<HTMLDivElement>(isOpen, () => { if (!saving) closeEditor(); }, '#task-modal-title-input');
@@ -139,11 +140,14 @@ export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, taskToEdit, defaul
               {Array.from({length:20},(_,i)=><option key={i} value={i+1}>اولویت {i+1}</option>)}
             </select>}
           </div>{errorText('priority')}
-          <ReminderFields task foregroundTime={draft.reminderTime} onForegroundChange={time=>setDraft(current=>({...current,reminderTime:time,planning:{...current.planning,reminder:undefined}}))} value={draft.planning.reminder} timing={taskReminderTiming(draft.targetDate,draft.dueAt)}
-            onChange={reminder=>{if(reminder?.mode==='before')setExpanded(current=>({...current,advanced:true}));setDraft(current=>({...current,planning:{...current.planning,reminder},
+          <ReminderFields task foregroundTime={draft.reminderTime} onForegroundChange={time=>setDraft(current=>({...current,reminderTime:time,planning:{...current.planning,reminder:undefined,snooze:undefined}}))} value={draft.planning.reminder} timing={taskReminderTiming(draft.targetDate,draft.dueAt)}
+            onChange={reminder=>{if(reminder?.mode==='before')setExpanded(current=>({...current,advanced:true}));setDraft(current=>({...current,planning:{...current.planning,reminder,snooze:undefined},
               reminderTime:''}));}}
             notice={reminderNotice} canRequest={canRequestReminder} request={requestReminder}/>
           {errorText('nativeReminder')}{errorText('reminder')}
+          {taskToEdit && !taskToEdit.completed && (draft.planning.reminder||draft.reminderTime||draft.planning.snooze) && <div className="vr-snooze-editor"><button type="button" onClick={()=>field('planning',{...draft.planning,snooze:delayReminder(Date.now(),10)})}>یادآوری 10 دقیقه بعد</button>{draft.planning.snooze&&<button type="button" onClick={()=>field('planning',{...draft.planning,snooze:undefined})}>لغو تعویق</button>}{draft.planning.snooze&&<small>بعد از ذخیره، زمان جدید یادآوری اعمال می‌شود.</small>}</div>}
+          {!draft.projectId && !taskToEdit?.completed && <label className="kte-field">تکرار کار<select aria-label="تکرار کار" value={draft.planning.repeat??''} onChange={event=>field('planning',{...draft.planning,repeat:(event.target.value||undefined) as typeof draft.planning.repeat})}><option value="">بدون تکرار</option><option value="daily">روزانه</option><option value="weekly">هفتگی</option><option value="monthly">ماهانه شمسی</option></select>{draft.planning.repeat&&<small>پس از انجام، نوبت بعدی ساخته می‌شود؛ نوبت‌های از دست رفته ایجاد نمی‌شوند.</small>}</label>}
+
           <details open={expanded.project} onToggle={event => { const open = event.currentTarget.open; setExpanded(current => ({ ...current, project: open })); }}><summary>پروژه و مرحله{draft.projectId ? ' · انتخاب شده' : ''}</summary><TaskPlanningFields projectId={draft.projectId} planning={draft.planning}
               onProject={id=>field('projectId',id)} onChange={p=>field('planning',p)} /></details>
           <details open={expanded.advanced} onToggle={event => { const open = event.currentTarget.open; setExpanded(current => ({ ...current, advanced: open })); }}><summary>توضیحات بیشتر</summary><label className="kte-field" htmlFor="task-editor-description"><span>توضیحات و جزئیات (اختیاری)</span><textarea id="task-editor-description" rows={3} value={draft.description} onChange={event => field('description', event.target.value)} /></label><label className="kte-field">از اینجا ادامه بده<textarea rows={2} value={draft.planning.resume??''} onChange={e=>field('planning',{...draft.planning,resume:e.target.value})}/></label>

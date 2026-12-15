@@ -35,7 +35,7 @@ export interface TaskRepository {
   listTasks(filter?: TaskFilter): Promise<TaskEntity[]>;
   getTaskById(id: EntityId): Promise<TaskEntity | null>;
   upsertTask(task: TaskEntity, options?: SaveMutationOptions): Promise<TaskEntity>;
-  upsertTasksBatch(tasks: TaskEntity[]): Promise<TaskEntity[]>;
+  upsertTasksBatch(tasks: TaskEntity[], expectedRevisions?: Record<string,number>): Promise<TaskEntity[]>;
   softDeleteTask(id: EntityId): Promise<void>;
   restoreTask(id: EntityId): Promise<TaskEntity | null>;
   hardDeleteTask(id: EntityId): Promise<void>;

@@ -2,6 +2,9 @@ import type { Task } from '../types';
 import {validateReminder, type ReminderRule, type EventKind, type RepeatFrequency} from './reminders';
 export interface TaskPlanning {
   reminder?: ReminderRule;
+  repeat?: RepeatFrequency;
+  repeatNextId?: string;
+  snooze?: ReminderRule;
   quadrant?: number;
   stageId?: string;
   resume?: string;
@@ -193,6 +196,9 @@ export function validateTaskPlanning(value: unknown): TaskPlanning {
   requireValid(obj(value), 'اطلاعات تکمیلی کار نامعتبر است.');
   if (value.quadrant !== undefined) requireValid(number(value.quadrant) && [1,2,3,4].includes(value.quadrant), 'اولویت ماتریس نامعتبر است.');
   if (value.reminder !== undefined) validateReminder(value.reminder);
+  if (value.snooze !== undefined) { validateReminder(value.snooze); requireValid(value.snooze.mode==='custom','تعویق یادآوری نامعتبر است.'); }
+  requireValid(value.repeat === undefined || ['daily','weekly','monthly'].includes(value.repeat), 'الگوی تکرار کار نامعتبر است.');
+  requireValid(value.repeatNextId===undefined || str(value.repeatNextId),'شناسه نوبت بعدی نامعتبر است.');
   requireValid(value.durationSource === undefined || ['history','timer'].includes(value.durationSource), 'منشأ مدت کار نامعتبر است.');
   for (const k of ['stageId', 'resume', 'templateId', 'templateItemId', 'workType', 'unitName', 'timerCoverageFingerprint']) if (value[k] !== undefined) requireValid(str(value[k]), `فیلد ${k} نامعتبر است.`);
   for (const k of ['units', 'initialEstimate', 'remainingMinutes', 'actualMinutes', 'minimumChunk']) if (value[k] !== undefined) requireValid(number(value[k]) && value[k] >= 0 && value[k] <= 10000000, `مقدار ${k} نامعتبر است.`);

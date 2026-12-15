@@ -83,6 +83,9 @@ interface BackupAndSyncViewProps {
   soundEnabled?: boolean;
   onToggleSound?: () => void;
   notificationPermission?: NotificationPermission;
+  nativeReminderHost?:boolean;
+  alertTone?:'chime'|'soft'|'silent';
+  onAlertTone?:(tone:'chime'|'soft'|'silent')=>void;
   onRequestNotificationPermission?: () => void;
   onTriggerTestNotification?: () => void;
 
@@ -107,6 +110,7 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
   soundEnabled = true,
   onToggleSound,
   notificationPermission = 'default',
+  nativeReminderHost=false, alertTone='chime',onAlertTone,
   onRequestNotificationPermission,
   onTriggerTestNotification,
 }) => {
@@ -398,6 +402,7 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
           })}
         </div>
 
+        {onAlertTone&&<label className="vr-alert-tone">صدای یادآور داخل برنامه<select aria-label="صدای یادآور داخل برنامه" value={alertTone} onChange={event=>onAlertTone(event.target.value as typeof alertTone)}><option value="chime">دو زنگ ملایم</option><option value="soft">تک‌زنگ ملایم</option><option value="silent">بی‌صدا</option></select><small>صدای اعلان بومی از تنظیمات اعلان گوشی کنترل می‌شود.</small></label>}
         {/* Sound & Reminder Controls */}
         <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
@@ -424,14 +429,14 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
               </button>
             )}
 
-            {onRequestNotificationPermission && notificationPermission !== 'granted' && (
+            {onRequestNotificationPermission && (nativeReminderHost || notificationPermission !== 'granted') && (
               <button
                 type="button"
                 onClick={onRequestNotificationPermission}
                 className="px-3.5 py-2 rounded-xl bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <Bell className="w-3.5 h-3.5" />
-                <span>فعال‌سازی اعلان مرورگر</span>
+                <span>{nativeReminderHost?'فعال‌سازی مجوز اعلان اندروید':'فعال‌سازی اعلان مرورگر'}</span>
               </button>
             )}
 

@@ -598,6 +598,11 @@ impl KairosSqliteDatabase {
         let tx = conn.transaction()?;
         let mut results = Vec::with_capacity(tasks_arr.len());
         for t in tasks_arr {
+            let id = t.get("id").and_then(Value::as_str).ok_or_else(|| DbError::validation("Task id required"))?;
+            if let Some(expected) = payload.get("expectedRevisions").and_then(|v| v.get(id)).and_then(Value::as_i64) {
+                let actual: Option<i64> = tx.query_row("SELECT revision FROM tasks WHERE id = ?1", params![id], |row| row.get(0)).optional()?;
+                if expected != actual.unwrap_or(0) { return Err(DbError::conflict(id, expected, actual.unwrap_or(0))); }
+            }
             results.push(Self::upsert_task_in_tx(&tx, t.clone(), None)?);
         }
         tx.commit()?;

@@ -65,6 +65,11 @@ export default defineConfig(({ mode }) => {
           display: 'standalone',
           start_url: './',
           scope: './',
+          shortcuts: [
+            {name:'امروز',url:'./#/today',icons:[{src:'pwa-192x192.png',sizes:'192x192'}]},
+            {name:'کارها',url:'./#/tasks',icons:[{src:'pwa-192x192.png',sizes:'192x192'}]},
+            {name:'تمرکز',url:'./#/focus',icons:[{src:'pwa-192x192.png',sizes:'192x192'}]},
+          ],
           dir: 'rtl',
           lang: 'fa',
           icons: [

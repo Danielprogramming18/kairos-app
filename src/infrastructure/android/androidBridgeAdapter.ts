@@ -202,9 +202,9 @@ export class AndroidBridgePlatformAdapter implements PlatformContainer {
           'tasks.upsert',
           { task, expectedRevision: options?.expectedRevision }
         ),
-      upsertTasksBatch: (tasks: TaskEntity[]) =>
-        this.transport.invoke<{ tasks: TaskEntity[] }, TaskEntity[]>('tasks.upsertBatch', {
-          tasks,
+      upsertTasksBatch: (tasks: TaskEntity[], expectedRevisions?: Record<string,number>) =>
+        this.transport.invoke<{ tasks: TaskEntity[]; expectedRevisions?: Record<string,number> }, TaskEntity[]>('tasks.upsertBatch', {
+          tasks, expectedRevisions,
         }),
       softDeleteTask: (id: EntityId) =>
         this.transport.invoke<{ id: EntityId }, void>('tasks.softDelete', { id }),

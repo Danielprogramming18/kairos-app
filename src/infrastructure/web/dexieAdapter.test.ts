@@ -778,3 +778,18 @@ test('FIX-15: expectedRevision enforces optimistic concurrency on upsertTask, up
   assert.equal(allSessions[0].durationMinutes, 10);
 });
 
+
+test('guarded task batch rolls back both recurrence writes on stale revision', async()=>{
+  const db=new KairosWebDatabase('repeat_guard_'+Date.now());
+  const adapter=new WebDexiePlatformAdapter(db);
+  try{
+    const original=await adapter.tasks.upsertTask(taskToDomainEntity({id:'repeat-old',title:'repeat',priority:1,duration:20,targetDate:'2026-12-16',completed:false,planning:{repeat:'daily'}}));
+    const next=taskToDomainEntity({id:'repeat-next',title:'repeat',priority:1,duration:20,targetDate:'2026-12-17',completed:false,planning:{repeat:'daily'}});
+    await assert.rejects(adapter.tasks.upsertTasksBatch([{...original,completed:true},next],{[original.id]:original.revision+1,[next.id]:0}),/تداخل/);
+    assert.equal(await adapter.tasks.getTaskById(next.id),null);
+    assert.equal((await adapter.tasks.getTaskById(original.id))?.completed,false);
+    await adapter.tasks.upsertTasksBatch([{...original,completed:true},next],{[original.id]:original.revision,[next.id]:0});
+    assert.equal((await adapter.tasks.getTaskById(original.id))?.completed,true);
+    assert.ok(await adapter.tasks.getTaskById(next.id));
+  }finally{db.close();await db.delete();}
+});

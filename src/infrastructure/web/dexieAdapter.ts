@@ -810,12 +810,14 @@ export class WebDexiePlatformAdapter implements PlatformContainer {
         return next;
       },
 
-      upsertTasksBatch: async (tasksToSave: TaskEntity[]): Promise<TaskEntity[]> => {
+      upsertTasksBatch: async (tasksToSave: TaskEntity[], expectedRevisions?: Record<string,number>): Promise<TaskEntity[]> => {
         const saved = await this.db.transaction('rw', this.db.tasks, async () => {
           const now = nowIso();
           const existingList = await this.db.tasks.bulkGet(tasksToSave.map((t) => t.id));
           const prepared: TaskEntity[] = tasksToSave.map((t, idx): TaskEntity => {
             const existing = existingList[idx];
+            if (expectedRevisions && Object.hasOwn(expectedRevisions,t.id) && expectedRevisions[t.id] !== (existing?.revision??0))
+              throw new StorageConflictError(t.id,expectedRevisions[t.id],existing?.revision??0);
             const nextRevision = Math.max(existing?.revision ?? 0, t.revision ?? 0) + 1;
             return {
               ...existing,

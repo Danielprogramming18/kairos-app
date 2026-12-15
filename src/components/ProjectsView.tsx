@@ -1,5 +1,5 @@
 import {ProjectPath} from './ProgressGraphics';
-import {Folder,ChevronLeft, ChevronRight, X, Layers, CheckSquare, Pencil} from 'lucide-react';
+import {Folder,ChevronLeft, ChevronRight, X, Layers, CheckSquare, Pencil, Play, Search} from 'lucide-react';
 import React,{useEffect,useRef,useImperativeHandle,useMemo,useState} from 'react';
 import type {Task} from '../types';
 import type {Project} from '../domain/planning';
@@ -23,7 +23,7 @@ function StageEditor({project,stage,index,tasks,onRemove,onMove,onRename,busy}:{
  return <article className="kp-card"><div className="kp-actions"><Field label={`نام مرحله ${stage.title}`}><input value={title} onChange={e=>setTitle(e.target.value)}/></Field><button disabled={busy||!title.trim()||title===stage.title} onClick={()=>void onRename(title.trim())}>ذخیرهٔ نام مرحله</button><button aria-label={`مرحله ${stage.title} بالاتر`} disabled={busy||index===0} onClick={()=>onMove(-1)}>↑</button><button aria-label={`مرحله ${stage.title} پایین‌تر`} disabled={busy||index===project.stages.length-1} onClick={()=>onMove(1)}>↓</button><button disabled={busy} onClick={()=>setConfirm(!confirm)}>حذف مرحله</button></div><Progress tasks={tasks}/>{confirm&&<div className="kp-card"><p>خود کارها حذف نمی‌شوند.</p>{tasks.length>0&&<Field label="کارهای این مرحله به کجا منتقل شوند؟"><select value={destination} onChange={e=>setDestination(e.target.value)}><option value="">انتخاب کن</option><option value="__none">خارج‌کردن از مرحله</option>{project.stages.filter(s=>s.id!==stage.id).map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></Field>}<div className="kp-actions"><button disabled={busy||(tasks.length>0&&!destination)} onClick={()=>void onRemove(destination||'__none')}>تأیید انتقال کارها و حذف مرحله</button><button disabled={busy} onClick={()=>setConfirm(false)}>انصراف</button></div></div>}</article>;
 }
 export function ProjectsView({
- tasks, selectedProjectId, onSelectProject, onEdit, onAdd, addRef, onUpdateTask, onToggle
+ tasks, selectedProjectId, onSelectProject, onEdit, onAdd, addRef, onUpdateTask, onToggle, onFocus, motionEnabled
 }: {
  tasks: Task[];
  selectedProjectId: string;
@@ -33,10 +33,13 @@ export function ProjectsView({
  addRef: React.Ref<() => void>;
  onUpdateTask: (task: Task) => Promise<boolean>;
  onToggle: (id: string) => void;
+ onFocus: (id:string,title:string,duration:number)=>void;
+ motionEnabled: boolean;
 }) {
  const {state,change,refresh}=usePlanning();const {container}=usePlatform();
  const [projectTab,setProjectTab]=useState<'active'|'archived'|'all'>('active');
  const [query,setQuery]=useState(''), [stageFilter,setStageFilter]=useState('all');
+ const [taskQuery,setTaskQuery]=useState(''),[taskFilter,setTaskFilter]=useState<'all'|'pending'|'done'>('all');
  const [stageTitle,setStageTitle]=useState('');
  const [saving,setSaving]=useState(false),[message,setMessage]=useState('');
  const [mode,setMode]=useState<'choose'|'new'|'child'|'edit'>('choose');
@@ -62,12 +65,19 @@ export function ProjectsView({
  }, [tasks]);
  const own = tasksByProject.get(selected) ?? [];
  const progressTasks = [...own, ...subprojects.filter(child => projectTab === 'all' || child.archived === project?.archived).flatMap(child => tasksByProject.get(child.id) ?? [])];
- const filtered = own.filter(t => t.status !== 'archived' && (stageFilter==='all'||t.planning?.stageId===stageFilter));
+ const activeOwn = own.filter(t=>t.status!=='archived');
+ const pending = activeOwn.filter(t=>!t.completed).sort((a,b)=>a.priority-b.priority||a.targetDate.localeCompare(b.targetDate));
+ const next = pending.find(t=>t.id===project?.nextTaskId) ?? pending[0];
+ const filtered = activeOwn.filter(t => (stageFilter==='all'||t.planning?.stageId===stageFilter) &&
+   (taskFilter==='all'||(taskFilter==='done'?t.completed:!t.completed)) &&
+   normalizeText(t.title+' '+(t.description??'')).includes(normalizeText(taskQuery))).sort((a,b)=>Number(a.completed)-Number(b.completed)||a.priority-b.priority);
  useEffect(()=>{
    setStageFilter('all');
    setStageTitle('');
    setMessage('');
    setQuery('');
+   setTaskQuery('');
+   setTaskFilter('all');
    dialog.current?.close();
    window.scrollTo({top:0});
  },[selected]);
@@ -143,6 +153,8 @@ export function ProjectsView({
  const overviewTasks = tasks.filter(task => task.projectId && visibleIds.has(task.projectId));
  const showTasks=(id:string)=>{
    setStageFilter(id);
+   setTaskFilter('all');
+   setTaskQuery('');
    if(list.current) list.current.open=true;
  };
  const go=(id:string)=>onSelectProject(id);
@@ -155,10 +167,13 @@ export function ProjectsView({
        {([{id:'active',label:'فعال'},{id:'archived',label:'آرشیو'},{id:'all',label:'همه'}] as const).map(tab=>
         <button key={tab.id} aria-pressed={projectTab===tab.id} onClick={()=>setProjectTab(tab.id)}>{tab.label}</button>)}
      </div>}
-     <ProjectPath project={project} tasks={project ? progressTasks : overviewTasks} stageFilter={stageFilter} onStage={showTasks}/>
+     <ProjectPath key={project?.id??projectTab} motionEnabled={motionEnabled} project={project} tasks={project ? progressTasks : overviewTasks} stageFilter={stageFilter} onStage={showTasks}/>
      {project ? <div className="vr-project-sections" key={selected}>
-       <details ref={list} className="vr-fold">
-         <summary>کارهای پروژه <span>{filtered.length}</span></summary>
+       {next && !project.archived && <div className="vr-project-next"><span><small>قدم بعدی</small><strong>{next.title}</strong></span><button aria-label={'تمرکز روی '+next.title} onClick={()=>onFocus(next.id,next.title,next.duration)}><Play size={16}/>تمرکز</button></div>}
+       <details ref={list} className="vr-fold" open>
+         <summary>کارهای پروژه <span>{activeOwn.filter(t=>t.completed).length} / {activeOwn.length}</span></summary>
+         <div className="valorost-work-tabs vr-project-filters">{([{id:'all',label:'همه'},{id:'pending',label:'انجام‌نشده'},{id:'done',label:'انجام‌شده'}] as const).map(item=><button type="button" key={item.id} aria-pressed={taskFilter===item.id} onClick={()=>setTaskFilter(item.id)}>{item.label}</button>)}</div>
+         {activeOwn.length>4 && <label className="vr-project-search"><Search size={16}/><input type="search" aria-label="جست‌وجوی کارهای پروژه" placeholder="جست‌وجوی کار" value={taskQuery} onChange={e=>setTaskQuery(e.target.value)}/></label>}
          {stageFilter!=='all' && <button className="kp-link" onClick={()=>setStageFilter('all')}>نمایش همهٔ مرحله‌ها</button>}
          {filtered.map(t=><div className="vr-check" key={t.id}>
            <input type="checkbox" aria-label={'انجام '+t.title} checked={t.completed} onChange={()=>onToggle(t.id)}/>
@@ -166,7 +181,7 @@ export function ProjectsView({
              <small>{project.stages.find(stage=>stage.id===t.planning?.stageId)?.title}</small>
            </button>
          </div>)}
-         {!filtered.length && <p>{project.archived?'کاری در این بخش نیست.':'برای ثبت کار از + استفاده کن.'}</p>}
+         {!filtered.length && <p>{activeOwn.length?'کاری مطابق فیلتر نیست.':project.archived?'کاری در این بخش نیست.':'برای ثبت کار از + استفاده کن.'}</p>}
        </details>
        {subprojects.length>0 && <details className="vr-fold"><summary>زیرپروژه‌ها <span>{subprojects.length}</span></summary>
          {subprojects.map(item=><button className="vr-child" key={item.id} onClick={()=>go(item.id)}>
@@ -182,7 +197,7 @@ export function ProjectsView({
          })}>{project.archived?'بازگرداندن پروژه':'بایگانی پروژه'}</button>
        </details>
      </div> : <>
-       {(state.projects.length>4 || query) && <input type="search" placeholder="جست‌وجوی پروژه" aria-label="جست‌وجوی پروژه" value={query} onChange={e=>setQuery(e.target.value)}/>}
+       {(state.projects.length>0 || query) && <input type="search" placeholder="جست‌وجوی پروژه" aria-label="جست‌وجوی پروژه" value={query} onChange={e=>setQuery(e.target.value)}/>}
        <div className="valorost-project-list">{visibleProjects.filter(p=>
          query ? normalizeText(p.title).includes(normalizeText(query)) : !p.parentProjectId || !visibleIds.has(p.parentProjectId)
        ).map(p=>{
@@ -199,6 +214,7 @@ export function ProjectsView({
            </span><ChevronLeft size={18}/>
          </button>
        })}</div>
+       {query && visibleProjects.length>0 && !visibleProjects.some(p=>normalizeText(p.title).includes(normalizeText(query))) && <p>پروژه‌ای پیدا نشد.</p>}
        {!visibleProjects.length&&<p>{projectTab==='archived'?'آرشیو خالی است.':'با + اولین پروژه‌ات را بساز.'}</p>}
      </>}
      {message && <p role="status">{message}</p>}

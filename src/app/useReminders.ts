@@ -16,9 +16,10 @@ export function useReminders(host:ReminderHost|undefined, ready:boolean, tasks:T
   const desired:NativeReminder[] = [];
   const now = Date.now();
   for (const task of tasks) {
-    if (!task.planning?.reminder || task.completed || task.status==='archived' || task.deletedAt) continue;
+    const rule=task.planning?.snooze??task.planning?.reminder??(task.reminderTime&&!task.reminded?{mode:'day' as const,days:0,time:task.reminderTime}:undefined);
+    if (!rule || task.completed || task.status==='archived' || task.deletedAt) continue;
     const reminder = nativeReminder(reminderId('task',task.id),{kind:task.projectId?'projectTask':'task',itemId:task.id},
-      task.title,task.planning.reminder,taskReminderTiming(task.targetDate,task.dueAt),now);
+      task.title,rule,taskReminderTiming(task.targetDate,task.planning?.reminder||task.planning?.snooze?task.dueAt:null),now);
     if (reminder) desired.push(reminder);
   }
   for (const event of events) {
@@ -92,7 +93,7 @@ export function useReminders(host:ReminderHost|undefined, ready:boolean, tasks:T
     return outcome?.statuses[id] ?? outcome?.fallback ?? (host ? undefined : 'unsupported');
   };
   return {
-    status, request,
+    status, request, fallback:outcome?.fallback,
     notice: (id:string) => {
       const s=status(id);
       return s ? reminderMessages[s] : undefined;

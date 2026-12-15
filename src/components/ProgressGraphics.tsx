@@ -19,13 +19,12 @@ const contours = Array.from({length: 34}, (_, layer) => {
   }).join(' ');
 });
 
-export function ProjectPath({project, tasks, onStage, stageFilter}: {
-  project?: Project; tasks: Task[]; onStage: (id:string) => void; stageFilter:string;
+export function ProjectPath({project, tasks, onStage, stageFilter, motionEnabled=true}: {
+  project?: Project; tasks: Task[]; onStage: (id:string) => void; stageFilter:string; motionEnabled?:boolean;
 }) {
   const id = useId();
   const {completed, total, percent, fraction} = taskProgress(tasks);
 
-  const next = project && tasks.find(t => t.id === project.nextTaskId && !t.completed && !t.deletedAt && t.status !== 'archived');
   return <section className="vr-journey" aria-label="مسیر پروژه">
     <h3>{project?.title ?? 'مسیر پروژه‌ها'}</h3>
     <div className="vr-terrain">
@@ -46,7 +45,7 @@ export function ProjectPath({project, tasks, onStage, stageFilter}: {
         <path d={contours[0]+' L400 225 H0 Z'} fill={'url(#'+id+')'}/>
         {contours.map((line,i) => <path key={i} d={line} fill="none" stroke="currentColor"
           strokeOpacity={(i % 5 === 0 ? .65 : .26) * (1 - i / 35)} strokeWidth={i % 5 === 0 ? 1.15 : .7}/>)}
-        <MountainTrail key={project?.id ?? 'overview'} fraction={fraction}/>
+        <MountainTrail key={project?.id ?? 'overview'} fraction={fraction} animate={motionEnabled}/>
       </svg>
     </div>
     {project && !!project.stages.length && <div className="vr-stages" aria-label="مرحله‌ها">
@@ -59,7 +58,6 @@ export function ProjectPath({project, tasks, onStage, stageFilter}: {
         </button>;
       })}
     </div>}
-    {next && <p>قدم بعدی · {next.title}</p>}
   </section>;
 }
 

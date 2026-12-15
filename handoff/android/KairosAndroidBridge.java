@@ -480,6 +480,13 @@ public class KairosAndroidBridge extends SQLiteOpenHelper {
                     try {
                         for (int i = 0; i < tasks.length(); i++) {
                             JSONObject t = tasks.getJSONObject(i);
+                            JSONObject expected = payload.optJSONObject("expectedRevisions");
+                            String id = t.getString("id");
+                            if (expected != null && expected.has(id)) {
+                                Object prior = getRecord(db, "tasks", id);
+                                int actual = prior == JSONObject.NULL ? 0 : ((JSONObject) prior).optInt("revision", 1);
+                                if (actual != expected.getInt(id)) throw new BridgeExecutionException("CONFLICT_STALE_REVISION", "Task changed before batch save");
+                            }
                             saved.put(upsertRecordWithConcurrency(db, "tasks", t, null));
                         }
                         db.setTransactionSuccessful();

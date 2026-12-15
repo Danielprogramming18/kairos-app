@@ -701,3 +701,19 @@ export function copyTask(source: Task, date: string, projectId = source.projectI
   };
   return copy;
 }
+
+/** Only declared availability may be reported as free; untimed tasks/events are not assumed to be busy. */
+export function remainingAvailability(state:PlanningState,tasks:Task[],date:string,now=new Date()) {
+  const day=new Date(date+'T12:00:00');
+  const specific=state.availability.filter(w=>w.date===date);
+  const windows=specific.length?specific:state.availability.filter(w=>!w.date&&w.weekday===day.getDay());
+  const configured=windows.length>0;
+  if(!configured||state.excludedDates.includes(date))return {configured, minutes:0, intervals:[] as Interval[]};
+  const availability=windows.flatMap(w=>{const interval=onDate(w,day);return interval?[{start:Math.max(interval.start,+now),end:interval.end}]:[];});
+  const active=new Set(tasks.filter(t=>!t.deletedAt&&t.status!=='archived'&&!t.completed).map(t=>t.id));
+  const gap=state.breakMinutes*60000;
+  const busy=[...state.commitments.flatMap(w=>{const interval=onDate(w,day);return interval?[interval]:[];}),
+    ...state.allocations.filter(a=>active.has(a.taskId)).map(a=>({start:Date.parse(a.start)-gap,end:Date.parse(a.end)+gap}))];
+  const intervals=subtractIntervals(availability,busy);
+  return {configured,minutes:Math.floor(intervals.reduce((sum,i)=>sum+i.end-i.start,0)/60000),intervals};
+}

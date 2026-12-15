@@ -234,7 +234,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div className="flex items-center gap-2 pt-1">
                   <span className="inline-flex items-center gap-1 text-violet-700 dark:text-violet-300 font-semibold">
                     <Bell className="w-3 h-3" />
-                    زنگ هنگام باز بودن برنامه
+                    ساعت یادآوری
                   </span>
                   <input
                     type="time"

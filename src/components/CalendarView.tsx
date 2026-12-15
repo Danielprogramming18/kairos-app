@@ -1,3 +1,4 @@
+import {FreeTime} from './FreeTime';
 import {eventOccursOn} from '../domain/reminders';
 import { HabitIcon } from './HabitIcon';
 import React, { useState, useMemo } from 'react';
@@ -217,6 +218,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           </div>)}
           <button className="vr-more" data-testid="calendar-open-in-workspace-btn" onClick={()=>onEnterDayInTab(selectedDateKey,'workspace')}>باز کردن در کارها <ArrowUpLeft size={15}/></button>
           {!!plannedCounts[selectedDateKey] && <ScheduleBoard tasks={tasks} date={selectedDateKey} title="برنامهٔ روز"/>}
+          <FreeTime date={selectedDateKey} tasks={tasks}/>
           {selectedDayHabitsDone.map(h=><div key={h.id} className="vr-check"><HabitIcon value={h.emoji}/>{h.title}</div>)}
         </details>
       </div>
