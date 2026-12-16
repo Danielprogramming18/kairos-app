@@ -1,6 +1,7 @@
 import type { Task } from '../types';
 import {validateReminder, type ReminderRule, type EventKind, type RepeatFrequency} from './reminders';
 export interface TaskPlanning {
+  listId?: string;
   reminder?: ReminderRule;
   repeat?: RepeatFrequency;
   repeatNextId?: string;
@@ -101,7 +102,9 @@ export interface CoachFeedback {
   answer: 'helped' | 'not_helped' | 'untried';
   at: string;
 }
+export interface TaskList { id: string; title: string; color: string; icon: string; }
 export interface PlanningState {
+  taskLists?: TaskList[];
   schemaVersion: 1;
   revision: number;
   projects: Project[];
@@ -200,7 +203,7 @@ export function validateTaskPlanning(value: unknown): TaskPlanning {
   requireValid(value.repeat === undefined || ['daily','weekly','monthly'].includes(value.repeat), 'الگوی تکرار کار نامعتبر است.');
   requireValid(value.repeatNextId===undefined || str(value.repeatNextId),'شناسه نوبت بعدی نامعتبر است.');
   requireValid(value.durationSource === undefined || ['history','timer'].includes(value.durationSource), 'منشأ مدت کار نامعتبر است.');
-  for (const k of ['stageId', 'resume', 'templateId', 'templateItemId', 'workType', 'unitName', 'timerCoverageFingerprint']) if (value[k] !== undefined) requireValid(str(value[k]), `فیلد ${k} نامعتبر است.`);
+  for (const k of ['listId', 'stageId', 'resume', 'templateId', 'templateItemId', 'workType', 'unitName', 'timerCoverageFingerprint']) if (value[k] !== undefined) requireValid(str(value[k]), `فیلد ${k} نامعتبر است.`);
   for (const k of ['units', 'initialEstimate', 'remainingMinutes', 'actualMinutes', 'minimumChunk']) if (value[k] !== undefined) requireValid(number(value[k]) && value[k] >= 0 && value[k] <= 10000000, `مقدار ${k} نامعتبر است.`);
   for (const k of ['actualConfirmed', 'timerCoverageConfirmed', 'splittable', 'waiting', 'coachDisabled']) if (value[k] !== undefined) requireValid(typeof value[k] === 'boolean', `فیلد ${k} نامعتبر است.`);
   return structuredClone(value) as TaskPlanning;
@@ -210,6 +213,10 @@ export function validatePlanning(value: unknown): PlanningState {
   requireValid(obj(value) && value.schemaVersion === 1, 'نسخهٔ اطلاعات برنامه‌ریزی پشتیبانی نمی‌شود.');
   requireValid(Number.isSafeInteger(value.revision) && value.revision >= 0, 'نسخهٔ ویرایش نامعتبر است.');
   requireValid(new TextEncoder().encode(JSON.stringify(value)).byteLength <= MAX_PLANNING_STATE_BYTES, 'اطلاعات برنامه‌ریزی از سقف ۱۶ میبی‌بایت بیشتر است.');
+  requireValid((value.taskLists ?? []).length <= 100, 'حداکثر ۱۰۰ فهرست شخصی قابل ایجاد است.');
+  for (const list of collection(value.taskLists ?? [], 'فهرست‌های شخصی')) {
+    requireValid(typeof list.title === 'string' && !!list.title.trim() && list.title.length <= 80 && /^#[0-9a-f]{6}$/i.test(list.color) && ['list','book','work','home','idea','shopping','heart'].includes(list.icon), 'فهرست شخصی نامعتبر است.');
+  }
   const projects = collection(value.projects, 'پروژه‌ها') as Project[];
   const projectsById = new Map(projects.map(project => [project.id, project]));
   for (const p of projects) {

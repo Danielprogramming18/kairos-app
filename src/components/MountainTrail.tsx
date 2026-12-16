@@ -238,14 +238,14 @@ function Climber({distance, stride, summit}: {distance: number; stride: number; 
   </g>;
 }
 
-export function MountainTrail({fraction, animate=true}: {fraction: number; animate?:boolean}) {
+export function MountainTrail({fraction, animate=true, marker='climber'}: {fraction: number; animate?:boolean; marker?:'climber'|'dot'}) {
   const pose = useClimb(fraction, animate);
-  const summit = summitPose(pose.finish);
+  const summit = summitPose(marker==='climber'?pose.finish:0);
   return <g className={pose.finish === 1 ? 'vr-summit' : undefined}>
     <Flag pose={summit}/>
     <polyline points={points} pathLength="1" className="vr-lit" strokeWidth="4" fill="none"
       strokeLinecap="butt" strokeDasharray="1" strokeDashoffset={1-pose.fraction}
       opacity={pose.fraction ? 1 : 0}/>
-    <Climber distance={pose.fraction * length} stride={pose.stride} summit={summit}/>
+    {marker==='climber'?<Climber distance={pose.fraction * length} stride={pose.stride} summit={summit}/>:<circle cx={onTrail(pose.fraction*length).x} cy={onTrail(pose.fraction*length).y} r={5} fill="#66dcbf" stroke="#f4f4f4" strokeWidth={1.5}/>}
   </g>;
 }

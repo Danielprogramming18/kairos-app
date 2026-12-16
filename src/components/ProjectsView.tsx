@@ -23,7 +23,7 @@ function StageEditor({project,stage,index,tasks,onRemove,onMove,onRename,busy}:{
  return <article className="kp-card"><div className="kp-actions"><Field label={`نام مرحله ${stage.title}`}><input value={title} onChange={e=>setTitle(e.target.value)}/></Field><button disabled={busy||!title.trim()||title===stage.title} onClick={()=>void onRename(title.trim())}>ذخیرهٔ نام مرحله</button><button aria-label={`مرحله ${stage.title} بالاتر`} disabled={busy||index===0} onClick={()=>onMove(-1)}>↑</button><button aria-label={`مرحله ${stage.title} پایین‌تر`} disabled={busy||index===project.stages.length-1} onClick={()=>onMove(1)}>↓</button><button disabled={busy} onClick={()=>setConfirm(!confirm)}>حذف مرحله</button></div><Progress tasks={tasks}/>{confirm&&<div className="kp-card"><p>خود کارها حذف نمی‌شوند.</p>{tasks.length>0&&<Field label="کارهای این مرحله به کجا منتقل شوند؟"><select value={destination} onChange={e=>setDestination(e.target.value)}><option value="">انتخاب کن</option><option value="__none">خارج‌کردن از مرحله</option>{project.stages.filter(s=>s.id!==stage.id).map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></Field>}<div className="kp-actions"><button disabled={busy||(tasks.length>0&&!destination)} onClick={()=>void onRemove(destination||'__none')}>تأیید انتقال کارها و حذف مرحله</button><button disabled={busy} onClick={()=>setConfirm(false)}>انصراف</button></div></div>}</article>;
 }
 export function ProjectsView({
- tasks, selectedProjectId, onSelectProject, onEdit, onAdd, addRef, onUpdateTask, onToggle, onFocus, motionEnabled
+ tasks, selectedProjectId, onSelectProject, onEdit, onAdd, addRef, onUpdateTask, onToggle, onFocus, motionEnabled, marker
 }: {
  tasks: Task[];
  selectedProjectId: string;
@@ -35,6 +35,7 @@ export function ProjectsView({
  onToggle: (id: string) => void;
  onFocus: (id:string,title:string,duration:number)=>void;
  motionEnabled: boolean;
+ marker?:'climber'|'dot';
 }) {
  const {state,change,refresh}=usePlanning();const {container}=usePlatform();
  const [projectTab,setProjectTab]=useState<'active'|'archived'|'all'>('active');
@@ -167,7 +168,7 @@ export function ProjectsView({
        {([{id:'active',label:'فعال'},{id:'archived',label:'آرشیو'},{id:'all',label:'همه'}] as const).map(tab=>
         <button key={tab.id} aria-pressed={projectTab===tab.id} onClick={()=>setProjectTab(tab.id)}>{tab.label}</button>)}
      </div>}
-     <ProjectPath key={project?.id??projectTab} motionEnabled={motionEnabled} project={project} tasks={project ? progressTasks : overviewTasks} stageFilter={stageFilter} onStage={showTasks}/>
+     <ProjectPath key={project?.id??projectTab} motionEnabled={motionEnabled} marker={marker} project={project} tasks={project ? progressTasks : overviewTasks} stageFilter={stageFilter} onStage={showTasks}/>
      {project ? <div className="vr-project-sections" key={selected}>
        {next && !project.archived && <div className="vr-project-next"><span><small>قدم بعدی</small><strong>{next.title}</strong></span><button aria-label={'تمرکز روی '+next.title} onClick={()=>onFocus(next.id,next.title,next.duration)}><Play size={16}/>تمرکز</button></div>}
        <details ref={list} className="vr-fold" open>

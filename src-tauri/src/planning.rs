@@ -25,7 +25,7 @@ pub fn empty_state() -> Value {
 }
 
 pub fn has_content(state: &Value) -> bool {
-    let populated = ENTITY_GROUPS.iter().chain(SLOT_GROUPS.iter()).chain(["metrics", "excludedDates"].iter())
+    let populated = ENTITY_GROUPS.iter().chain(SLOT_GROUPS.iter()).chain(["metrics", "excludedDates", "taskLists"].iter())
         .any(|&group| state[group].as_array().is_some_and(|items| !items.is_empty()));
     if populated || state["breakMinutes"] != 0 || state["minimumSamples"] != 3 {
         return true;

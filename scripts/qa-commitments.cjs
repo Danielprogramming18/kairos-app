@@ -76,7 +76,7 @@ async function database(page, operation, data) {
     console.log('PASS stale preview reviewed again, atomic confirm, task-only save preserves allocations');
     restoredTaskId = actual.id;
   }
-  await route('settings');const key='عبارت نمونه برای آزمون پشتیبان کایروس';
+  await route('settings?section=backup');const key='عبارت نمونه برای آزمون پشتیبان کایروس';
   for(const theme of ['light','dark']) {
     await page.emulateMedia({colorScheme:theme});await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);
     for(const width of [320,390]) {

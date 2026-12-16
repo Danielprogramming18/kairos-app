@@ -41,5 +41,5 @@ export function nextRepeatedTask(task:Task, today:string, id:string):Task {
     targetDate:next,completed:false,status:'todo',category:task.category,tags:task.tags,projectId:null,
     reminderTime:task.reminderTime,reminded:false,dueAt:due?.toISOString()??null,
     subtasks:task.subtasks?.map(s=>({...s,completed:false})),
-    planning:{repeat,reminder,quadrant:task.planning?.quadrant}};
+    planning:{repeat,reminder,quadrant:task.planning?.quadrant,listId:task.planning?.listId}};
 }

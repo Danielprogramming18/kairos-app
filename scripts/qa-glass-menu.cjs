@@ -37,6 +37,7 @@ const fs=require('node:fs');
   await checkPlanningFlow(page,base);
   await checkMobilePages(page,base);
   await checkReleaseTools(page,base);
+  await checkPersonalListsAndAppearance(page,base);
   await page.goto(base+'#/customize');await page.locator('.km-menu-row').first().waitFor();
   await checkMenuRows(page);
   await page.locator('.km-menu-row summary').first().click();
@@ -173,7 +174,7 @@ async function checkPlanningFlow(page,base) {
  await button('ساخت زیرپروژه').click();
  await page.locator('.vr-journey h3').filter({hasText:'درس دوم'}).waitFor();
  await page.goto(base+'#/tasks?view=priorities');
- await page.locator('.quadrant-1').click();
+ await page.locator('.quadrant-1 .vr-matrix-heading button').first().click();
  await page.locator('.valorost-matrix-list').getByText('مقدمه').waitFor();
  await button('افزودن کار در ماتریس').click();
  await title.waitFor();
@@ -336,4 +337,53 @@ async function checkReleaseTools(page,base){
  await page.getByLabel('انتخاب فایل صوتی',{exact:true}).waitFor();
  assert.equal(await page.locator('#focus-music').count(),0);
  console.log('PASS search, contextual tutorial, repeat creation & undo, local audio picker');
+}
+
+
+async function checkPersonalListsAndAppearance(page,base){
+ const button=name=>page.getByRole('button',{name,exact:true});
+ const title=page.locator('#task-modal-title-input');
+ const listMenu=()=>button('باز کردن فهرست‌های من').click();
+ await page.goto(base+'#/tasks');
+ await listMenu();
+ await button('ساخت فهرست جدید').click();
+ await page.getByLabel('نام فهرست',{exact:true}).fill('یادگیری شخصی');
+ await button('ذخیرهٔ فهرست').click();
+ await page.getByRole('dialog',{name:'فهرست‌های من'}).waitFor({state:'hidden'});
+ await page.locator('.vr-list-switch').getByText('یادگیری شخصی',{exact:true}).waitFor();
+ await page.locator('.valorost-mobile-nav .valorost-nav-add').click();
+ await title.fill('درس بدون تاریخ');
+ await page.getByText('این کار در تقویم و کارهای عقب‌افتاده نمایش داده نمی‌شود.',{exact:true}).waitFor();
+ assert.equal(await page.getByLabel('فهرست شخصی').locator('option:checked').innerText(),'یادگیری شخصی');
+ await button('ذخیرهٔ کار').click();
+ await title.waitFor({state:'hidden'});
+ const row=page.locator('.vr-task-row').filter({hasText:'درس بدون تاریخ'});
+ await row.waitFor();
+ await page.reload();await row.waitFor();
+ await listMenu();
+ await button('ویرایش فهرست یادگیری شخصی').click();
+ await button('حذف فهرست').click();
+ await button('تأیید حذف فهرست').click();
+ await page.getByRole('dialog',{name:'فهرست‌های من'}).waitFor({state:'hidden'});
+ await row.waitFor();
+ await page.getByTestId('workspace-filter-undated').click();
+ await row.waitFor();
+ await page.getByTestId('workspace-filter-overdue').click();
+ await row.waitFor({state:'hidden'});
+ await page.goto(base+'#/settings?section=appearance');
+ await page.locator('.vr-scene-grid').waitFor();
+ assert.equal(await page.locator('[data-landscape=desert],[data-landscape=cactus]').count(),0);
+ await button('جنگل مه‌آلود').click();
+ await button('فیروزه‌ای').click();
+ await page.getByRole('checkbox',{name:/مشکی خالص/}).check();
+ await page.getByLabel('نشانگر پیشرفت',{exact:true}).selectOption('dot');
+ await page.reload();
+ await page.waitForFunction(()=>document.documentElement.dataset.scene==='forest'&&document.documentElement.dataset.accent==='teal'&&document.documentElement.dataset.oled==='true'&&document.documentElement.dataset.marker==='dot');
+ await page.goto(base+'#/today');
+ await page.locator('.valorost-scene[data-landscape=forest]').waitFor();
+ await page.goto(base+'#/calendar');
+ await button('هفته').click();await page.locator('.vr-calendar .vr-week-strip').waitFor();
+ await button('روز').click();assert.equal(await page.locator('.vr-calendar .vr-week-strip').count(),0);
+ await page.goto(base+'#/settings?section=appearance');await button('پیش‌فرض').click();
+ console.log('PASS personal lists, undated task persistence, list deletion keeps task, appearance persistence, no desert/cactus, calendar day/week');
 }

@@ -7,7 +7,7 @@ import {formatDateKeyToPersian} from '../utils/persianDate';
 
 const guide:Partial<Record<NavTabId, string[]>> = {
  dashboard:['پیشرفت امروز با تیک زدن کارها تغییر می‌کند. با + وسط نوار، کار جدیدی ثبت کن.','از قدم بعدی شروع کن یا روی جلسه تمرکز بزن. جزئیات امروز را فقط وقتی لازم داری باز کن.'],
- workspace:['کارها را با تیک کنار عنوان تکمیل کن؛ با لمس عنوان یا ویرایش، جزئیات را ببین.','در ماتریس اولویت‌ها، کارها را بر اساس اهمیت و فوریت دسته‌بندی کن.'],
+ workspace:['کارها را با تیک کنار عنوان تکمیل کن؛ با لمس عنوان یا ویرایش، جزئیات را ببین.','در منوی فهرست‌ها، صندوق ورودی و لیست‌های شخصی‌ات را مدیریت کن. در ماتریس هم کارها را بر اساس اهمیت و فوریت دسته‌بندی کن.'],
  projects:['یک پروژه بساز و با + در همان پروژه، کار یا زیرپروژه اضافه کن.','کارهای پروژه را مستقیم در فهرست تیک بزن. کوهنورد متناسب با درصد تکمیل بالا می‌رود. مرحله‌ها و زیرپروژه‌ها برای مرتب‌سازی هستند.'],
  calendar:['روز دلخواه را در تقویم شمسی انتخاب کن تا کارهای آن روز نمایش داده شوند.','برای ثبت کار در تاریخ انتخاب‌شده از + استفاده کن.'],
  pomodoro:['زمان تمرکز را انتخاب کن، کار این جلسه را مشخص کن و تایمر را شروع کن.','می‌توانی فایل موسیقی خودت را انتخاب کنی یا در سکوت تمرکز کنی. زمان واقعی جلسه در گزارش‌ها ثبت می‌شود.'],
@@ -64,7 +64,7 @@ export function ReleaseTools({tab,tasks,projects,onTask,onProject,enabled,onMoti
        <input ref={input} type="search" aria-label="جست‌وجوی کار و پروژه" placeholder="نام کار یا پروژه…" value={query} onChange={event=>setQuery(event.target.value)}/>
        <div className="vr-search-results">
          {matchingProjects.map(p=><button key={p.id} onClick={()=>{dialog.current?.close();onProject(p.id);}}><Folder size={18}/><span><strong>{p.title}</strong><small>{p.parentProjectId?'زیرپروژه':'پروژه'}{p.archived?' · آرشیو':''}</small></span><ChevronLeft size={16}/></button>)}
-         {matches.map(t=><button key={t.id} onClick={()=>{dialog.current?.close();onTask(t);}}><CheckSquare size={18}/><span><strong>{t.title}</strong><small>{t.projectId?projectById.get(t.projectId)?.title+' · ':''}{formatDateKeyToPersian(t.targetDate)} · {t.completed?'انجام‌شده':t.status==='archived'?'آرشیو':'در انتظار'}</small></span><ChevronLeft size={16}/></button>)}
+         {matches.map(t=><button key={t.id} onClick={()=>{dialog.current?.close();onTask(t);}}><CheckSquare size={18}/><span><strong>{t.title}</strong><small>{t.projectId?projectById.get(t.projectId)?.title+' · ':''}{t.targetDate?formatDateKeyToPersian(t.targetDate):"بدون تاریخ"} · {t.completed?'انجام‌شده':t.status==='archived'?'آرشیو':'در انتظار'}</small></span><ChevronLeft size={16}/></button>)}
          {!q&&<p>با نوشتن نام، کار یا پروژه را پیدا کن.</p>}
          {q&&!matches.length&&!matchingProjects.length&&<p>نتیجه‌ای پیدا نشد.</p>}
        </div>

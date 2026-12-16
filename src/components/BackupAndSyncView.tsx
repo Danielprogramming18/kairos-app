@@ -1,3 +1,6 @@
+import {AppearanceSettings} from './AppearanceSettings';
+import type {Appearance} from '../utils/appearance';
+import {ChevronLeft,Settings2,BookOpen,Info,Palette,Share2} from 'lucide-react';
 import {detectHostCapabilities} from '../utils/hostCapabilities';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -55,6 +58,7 @@ export interface DeletedTrashItem {
 }
 
 interface BackupAndSyncViewProps {
+  appearance:Appearance;onAppearance:(a:Appearance)=>void;motion:boolean;onMotion:(a:boolean)=>void;onCustomize:()=>void;
   habits: Habit[];
   tasks: Task[];
   ideas: Idea[];
@@ -92,6 +96,7 @@ interface BackupAndSyncViewProps {
 }
 
 export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
+  appearance,onAppearance,motion,onMotion,onCustomize,
   habits,
   tasks,
   ideas,
@@ -115,6 +120,11 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
   onTriggerTestNotification,
 }) => {
   const { container } = usePlatform();
+  const readSection=()=>{const v=new URLSearchParams(location.hash.split('?')[1]).get('section');return ['appearance','sound','backup','trash','help','about'].includes(v??'')?v!:'';};
+  const [section,setSection]=useState(readSection);
+  useEffect(()=>{const sync=()=>setSection(readSection());window.addEventListener('popstate',sync);window.addEventListener('hashchange',sync);return()=>{window.removeEventListener('popstate',sync);window.removeEventListener('hashchange',sync);};},[]);
+  const navigate=(id:string)=>{setSection(id);history.pushState(null,'','#/settings'+(id?'?section='+id:''));window.scrollTo({top:0,behavior:'instant'});};
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
@@ -324,84 +334,22 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-4xl mx-auto space-y-4 vr-settings">
+      {!section&&<div className="vr-settings-menu">
+       {[[{id:'appearance',title:'ظاهر و تم‌ها',Icon:Palette},{id:'navigation',title:'شخصی‌سازی نوار پیمایش',Icon:Settings2},{id:'sound',title:'صدا و اعلان‌ها',Icon:Bell}],[{id:'backup',title:'پشتیبان‌گیری و بازیابی',Icon:ShieldCheck},{id:'trash',title:'سطل زباله',Icon:Trash2}],[{id:'help',title:'راهنما و پشتیبانی',Icon:BookOpen},{id:'about',title:'درباره والوروست',Icon:Info}]].map((group,i)=><div className="vr-menu-list" key={i}>{group.map(({id,title,Icon})=><button type="button" className="vr-menu-row" key={id} onClick={()=>id==='navigation'?onCustomize():navigate(id)}><span className="vr-menu-icon"><Icon size={20}/></span><strong className="vr-menu-copy">{title}</strong><ChevronLeft size={17}/></button>)}</div>)}
+      </div>}
+      {section&&<button className="vr-settings-back" type="button" onClick={()=>navigate('')}>‹ همه تنظیمات</button>}
+      {section==='help'&&<section className="vr-setting-panel"><h3>راهنما و پشتیبانی</h3><p>راهنمای هر صفحه با دکمهٔ «راهنما» در همان بخش در دسترس است.</p><a href="https://github.com/danielprogramming18/kairos-app/issues" target="_blank" rel="noopener noreferrer">ثبت پیشنهاد یا گزارش مشکل در گیت‌هاب</a></section>}
+      {section==='about'&&<section className="vr-setting-panel"><h3>VALOROST</h3><p>برنامه‌ریز شخصی و آفلاین برای مدیریت کارها، تمرکز و اهداف.</p><p>اطلاعات روی دستگاه ذخیره می‌شود. از فایل پشتیبان در جای امن نگهداری کن.</p><button className="vr-primary" onClick={async()=>{try{if(navigator.share)await navigator.share({title:'Valorost',url:'https://danielprogramming18.github.io/kairos-app/'});else await navigator.clipboard.writeText('https://danielprogramming18.github.io/kairos-app/');}catch{}}}><Share2 size={16}/>اشتراک‌گذاری برنامه</button></section>}
       {/* 0. Appearance (ظاهر) & Sound Preferences */}
-      <section className="bg-surface-1 p-6 sm:p-8 rounded-[18px] border border-token-subtle space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-token-subtle pb-4">
-          <div>
-            <h3 className="text-base font-black text-slate-800 dark:text-white">
-              ظاهر
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              نمای رنگی برنامه و تنظیمات صدا و یادآورهای روزانه را متناسب با ترجیح خود تنظیم کنید.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap text-[11px]">
-            <span
-              data-testid="settings-selected-theme-mode"
-              className="px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold"
-            >
-              حالت انتخابی: {getThemePreferenceLabelFa(themePreference)}
-            </span>
-            <span
-              data-testid="settings-displayed-theme"
-              className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold"
-            >
-              تم فعلاً نمایش‌داده‌شده: {getResolvedThemeLabelFa(resolvedTheme)}
-            </span>
-          </div>
-        </div>
-
-        {/* Theme Selection Cards (روشن / تاریک / هماهنگ با دستگاه) */}
-        <div
-          role="radiogroup"
-          aria-label="انتخاب تم"
-          data-testid="settings-theme-radiogroup"
-          className="grid grid-cols-1 sm:grid-cols-3 gap-3"
-        >
-          {THEME_PREFERENCE_OPTIONS.map((opt) => {
-            const isSelected = themePreference === opt.value;
-            const IconComp =
-              opt.value === 'light' ? Sun : opt.value === 'dark' ? Moon : Monitor;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                data-testid={`settings-theme-option-${opt.value}`}
-                onClick={() => onChangeThemePreference?.(opt.value)}
-                className={`p-4 rounded-xl border text-right transition flex flex-col justify-between gap-2 cursor-pointer ${
-                  isSelected
-                    ? 'bg-indigo-600/10 border-indigo-500 text-indigo-900 dark:text-indigo-100 shadow-xs'
-                    : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:border-indigo-400/60'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-xs sm:text-sm font-black">
-                    <IconComp
-                      className={`w-4 h-4 shrink-0 ${
-                        isSelected
-                          ? 'text-indigo-600 dark:text-indigo-400'
-                          : 'text-slate-500 dark:text-slate-400'
-                      }`}
-                    />
-                    <span>{opt.labelFa}</span>
-                  </span>
-                  {isSelected && (
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-600 text-white">
-                      فعال
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  {opt.descriptionFa}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-
+      <section hidden={section!=='appearance'} className="bg-surface-1 p-5 sm:p-6 rounded-[18px] border border-token-subtle space-y-5">
+        <h3>حالت نمایش</h3>
+        <div role="radiogroup" aria-label="انتخاب تم" data-testid="settings-theme-radiogroup" className="valorost-work-tabs">
+          {THEME_PREFERENCE_OPTIONS.map(opt=><button type="button" key={opt.value} role="radio" aria-checked={themePreference===opt.value} aria-pressed={themePreference===opt.value} data-testid={'settings-theme-option-'+opt.value} onClick={()=>onChangeThemePreference?.(opt.value)}>{opt.labelFa}</button>)}
+        </div><span className="sr-only" data-testid="settings-selected-theme-mode">{getThemePreferenceLabelFa(themePreference)}</span><span className="sr-only" data-testid="settings-displayed-theme">{getResolvedThemeLabelFa(resolvedTheme)}</span>
+        <AppearanceSettings value={appearance} onChange={onAppearance} motion={motion} onMotion={onMotion}/>
+      </section>
+      <section hidden={section!=='sound'} className="vr-setting-panel space-y-4"><h3>صدا و اعلان‌ها</h3>
         {onAlertTone&&<label className="vr-alert-tone">صدای یادآور داخل برنامه<select aria-label="صدای یادآور داخل برنامه" value={alertTone} onChange={event=>onAlertTone(event.target.value as typeof alertTone)}><option value="chime">دو زنگ ملایم</option><option value="soft">تک‌زنگ ملایم</option><option value="silent">بی‌صدا</option></select><small>صدای اعلان بومی از تنظیمات اعلان گوشی کنترل می‌شود.</small></label>}
         {/* Sound & Reminder Controls */}
         <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -455,7 +403,7 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
       </section>
 
       {/* 1. Primary Offline Local Backup & Restore */}
-      <section className="bg-surface-1 p-6 sm:p-8 rounded-[18px] border border-token-subtle space-y-6">
+      <section hidden={section!=='backup'} className="bg-surface-1 p-4 sm:p-6 rounded-[18px] border border-token-subtle space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-token-subtle pb-4">
           <div>
             <h3 className="text-base font-black text-slate-800 dark:text-white flex items-center gap-2">
@@ -792,7 +740,7 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
       </section>
 
       {/* 2. Recycle Bin / Soft-Deleted Items Recovery (سطل زباله) */}
-      <section className="bg-surface-1 p-6 sm:p-8 rounded-[18px] border border-token-subtle space-y-4">
+      <section hidden={section!=='trash'} className="bg-surface-1 p-4 sm:p-6 rounded-[18px] border border-token-subtle space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h3 className="text-base font-black text-slate-800 dark:text-white flex items-center gap-2">

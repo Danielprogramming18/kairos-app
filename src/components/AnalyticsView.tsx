@@ -2,7 +2,7 @@ import {WeeklyChart} from './ProgressGraphics';
 import React, { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
 import { Task, Habit, FocusSession } from '../types';
-import { getWeekDays, getRollingLastNDays } from '../utils/persianDate';
+import { getWeekDays, getRollingLastNDays, addDays } from '../utils/persianDate';
 import { computeWeeklyAnalyticsSummary } from '../utils/analyticsCalculator';
 
 interface AnalyticsViewProps {
@@ -40,6 +40,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
   const rangeLabel = selectedDays[0].dayNumber+' '+selectedDays[0].monthName+' تا '+selectedDays[6].dayNumber+' '+selectedDays[6].monthName;
   const best = dailyBreakdown.reduce((a,b)=>a.doneTasksCount>=b.doneTasksCount?a:b);
+  const periodDays=selectedDays.filter(d=>!d.isFuture).length;
+  const previousDays=rangeMode==='current_week'?getWeekDays(-1).slice(0,periodDays):getRollingLastNDays(7,addDays(new Date(),-7));
+  const previous=computeWeeklyAnalyticsSummary(tasks, habits, focusSessions, previousDays);
+  const delta=(current:number,prior:number)=>current===prior?'بدون تغییر':Math.abs(current-prior)+' '+(current>prior?'بیشتر':'کمتر');
   const habitRate = totalPossibleHabits ? habitSuccessRate+'%' : '—';
   const reportText = [
     'گزارش والو روست · '+rangeLabel,
@@ -82,5 +86,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       <button className="vr-more" onClick={handleCopyReport}>{copied?<Check size={16}/>:<Copy size={16}/>}{copied?'کپی شد':'کپی متن گزارش'}</button>
       {copyError && <p role="status">{copyError}</p>}
     </details>
+    <section className="vr-setting-panel vr-comparison">
+      <h3>مقایسه با بازهٔ قبل</h3>
+      <p className="text-xs">با تعداد روز برابر از بازهٔ قبلی مقایسه شده است.</p>
+      <div><span>کارهای انجام‌شده</span><strong>{delta(totalTasksCompleted,previous.totalTasksCompleted)}</strong></div>
+      <div><span>دقیقه تمرکز</span><strong>{delta(Math.round(totalFocusMinutes),Math.round(previous.totalFocusMinutes))}</strong></div>
+      <div><span>پایبندی به عادت‌ها</span><strong>{totalPossibleHabits&&previous.totalPossibleHabits?habitSuccessRate===previous.habitSuccessRate?'بدون تغییر':Math.abs(habitSuccessRate-previous.habitSuccessRate)+' واحد درصد '+(habitSuccessRate>previous.habitSuccessRate?'بیشتر':'کمتر'):'داده کافی نیست'}</strong></div>
+    </section>
   </div>;
 };

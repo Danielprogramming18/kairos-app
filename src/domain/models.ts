@@ -32,7 +32,7 @@ export interface TaskEntity extends AuditableEntity {
   completed: boolean;
   priority: number; // 1 = highest priority (Ivy Lee / The One Thing)
   duration: number; // estimated minutes
-  targetDate: LocalDateKey; // scheduled local date 'YYYY-MM-DD'
+  targetDate: LocalDateKey; // scheduled local date 'YYYY-MM-DD', or '' for an undated task
   dueAt?: ISODateTimeString | null;
   reminderTime?: string | null; // 'HH:MM' 24h local time
   reminded?: boolean;

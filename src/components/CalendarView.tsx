@@ -16,7 +16,7 @@ import {
   getFullPersianYearCalendar,
   getPersianParts, parseDateKey,
   displayNumber,
-  getTodayKey,
+  getTodayKey, getDateKey, addDays, getWeekDays,
   formatDateKeyToPersian,
 } from '../utils/persianDate';
 
@@ -49,7 +49,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const selected = getPersianParts(parseDateKey(selectedDateKey));
   const selectedJYear=selected.jYear;
   const selectedMonth=selected.jMonth;
-  const [viewMode, setViewMode] = useState<'single_month' | 'full_year'>('single_month');
+  const [viewMode, setViewMode] = useState<'single_month' | 'full_year' | 'week' | 'day'>('single_month');
 
   // Generate 12-month Jalali calendar for selectedJYear
   const yearMonths = useMemo(
@@ -62,7 +62,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const tasksByDate = useMemo(() => {
     const map: Record<string, Task[]> = {};
     tasks.forEach((t) => {
-      if (t.deletedAt || t.status==='archived') return;
+      if (!t.targetDate || t.deletedAt || t.status==='archived') return;
       if (!map[t.targetDate]) map[t.targetDate] = [];
       map[t.targetDate].push(t);
     });
@@ -89,9 +89,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     const index = selectedMonth-1+offset;
     const year = selectedJYear + Math.floor(index/12);
     const months = year===selectedJYear ? yearMonths : getFullPersianYearCalendar(year);
-    const m = months[(index+12)%12];
+    const m = months[((index%12)+12)%12];
     onSelectDateKey(m.days[Math.min(selected.jDay,m.days.length)-1].key);
   };
+  const week=getWeekDays(0,parseDateKey(selectedDateKey));
+  const shiftWeek=(days:number)=>onSelectDateKey(getDateKey(addDays(parseDateKey(selectedDateKey),days)));
   return <div className="vr-calendar">
     <div className="vr-between">
       <div className="vr-year">
@@ -101,13 +103,18 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       </div>
       <button className="vr-more" onClick={handleJumpToToday}>امروز</button>
       <div className="valorost-work-tabs">
+        <button aria-pressed={viewMode==='day'} onClick={()=>setViewMode('day')}>روز</button>
+        <button aria-pressed={viewMode==='week'} onClick={()=>setViewMode('week')}>هفته</button>
         <button aria-pressed={viewMode==='single_month'} onClick={()=>setViewMode('single_month')}>ماه</button>
         <button aria-pressed={viewMode==='full_year'} onClick={()=>setViewMode('full_year')}>سال</button>
       </div>
     </div>
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
       <div className="lg:col-span-7 xl:col-span-8">
-        {viewMode==='single_month' ? (<div className="vr-month">
+        {viewMode==='week'||viewMode==='day'?<div className="vr-month">
+          <div className="vr-between"><button aria-label="قبل" onClick={()=>shiftWeek(viewMode==='week'?-7:-1)}><ChevronRight size={18}/></button><strong>{selected.jDay} {selected.monthName}</strong><button aria-label="بعد" onClick={()=>shiftWeek(viewMode==='week'?7:1)}><ChevronLeft size={18}/></button></div>
+          {viewMode==='week'?<div className="vr-week-strip">{week.map(d=><button key={d.key} aria-pressed={d.key===selectedDateKey} onClick={()=>onSelectDateKey(d.key)}><small>{d.weekdayFull.slice(0,1)}</small><b>{d.dayNumber}</b>{(tasksByDate[d.key]?.length||events.some(e=>eventOccursOn(e,d.key)))?<i/>:<i className="invisible"/>}</button>)}</div>:<p className="text-sm text-token-secondary">{formatDateKeyToPersian(selectedDateKey)}</p>}
+        </div>:viewMode==='single_month' ? (<div className="vr-month">
           <div className="vr-between">
             <button aria-label="ماه قبل" onClick={()=>move(-1)}><ChevronRight size={18}/></button>
             <strong>{activeMonthData.monthName}</strong>

@@ -158,7 +158,7 @@ export function diffPlanningRecords(previous: PlanningRecord[], next: PlanningRe
   };
 }
 export function hasPlanningContent(state: PlanningState): boolean {
-  if (state.previousAllocations?.length ||
+  if (state.taskLists?.length || state.previousAllocations?.length ||
     [state.projects, state.templates, state.events, state.metrics, state.allocations, state.availability,
       state.commitments, state.excludedDates, state.feedback, state.predictions].some(items => items.length > 0)) return true;
   const defaults = emptyPlanning();

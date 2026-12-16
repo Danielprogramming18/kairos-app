@@ -339,7 +339,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           ) : (
             <div className="vr-task-queue">
               {topPriorities.map((task, idx) => {
-                const isOverdue = task.targetDate < todayKey;
+                const isOverdue = !!task.targetDate && task.targetDate < todayKey;
                 return (
                   <div
                     key={task.id}

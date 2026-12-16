@@ -1,544 +1,86 @@
-import { PriorityMatrix, quadrants } from './PriorityMatrix';
-import React, { useEffect, useState } from 'react';
-import {
-  CheckSquare,
-  Plus,
-  Check,
-  Clock,
-  Trash2,
-  Edit2,
-  ListChecks,
-  Timer,
-  CalendarDays,
-  ArrowUp,
-  ArrowDown,
-  Search,
-  Bell,
-  X,
-} from 'lucide-react';
-import { Task } from '../types';
-import {
-  displayNumber,
-  getTodayKey,
-  getTomorrowKey,
-  formatDateKeyToPersian,
-} from '../utils/persianDate';
+import React,{useEffect,useState} from 'react';
+import {ArrowDownUp,ArrowUp,ArrowDown,CalendarDays,Check,ChevronDown,Edit2,Search,Timer,Trash2,X} from 'lucide-react';
+import type {Task} from '../types';
+import {getTodayKey,getTomorrowKey,formatDateKeyToPersian,displayNumber} from '../utils/persianDate';
+import {normalizeText} from '../domain/planning';
+import {groupTasks,priorityColor,taskMatchesList} from '../utils/taskLists';
+import {usePlanning} from '../app/PlanningContext';
+import {TaskListMenu} from './TaskListMenu';
+import {PriorityMatrix,quadrants} from './PriorityMatrix';
 
-interface WorkspaceViewProps {
-  tasks: Task[];
-  selectedDateKey?: string;
-  activeDateFilter?: string | null;
-  onClearDateFilter?: () => void;
-  onToggleTask: (id: string) => void;
-  onDeleteTask: (id: string) => void;
-  onEditTask: (task: Task) => void;
-  addRef: React.Ref<() => void>;
-  onOpenNewTaskModal: (defaultDateKey?: string, quadrant?:number) => void;
-  onStartFocusOnTask: (taskId: string, taskTitle: string, duration: number) => void;
-  onToggleSubtask: (taskId: string, subtaskId: string) => void;
-  onAddSubtask: (taskId: string, title: string) => void;
-  onMovePriority?: (taskId: string, direction: 'up' | 'down') => void;
+interface Props {
+ tasks:Task[];selectedDateKey?:string;activeDateFilter?:string|null;onClearDateFilter?:()=>void;
+ onToggleTask:(id:string)=>void;onDeleteTask:(id:string)=>void;onEditTask:(task:Task)=>void;addRef:React.Ref<()=>void>;
+ onOpenNewTaskModal:(date?:string,quadrant?:number,listId?:string)=>void;
+ onStartFocusOnTask:(id:string,title:string,duration:number)=>void;onToggleSubtask:(id:string,step:string)=>void;onAddSubtask:(id:string,title:string)=>void;
+ onMovePriority?:(id:string,direction:'up'|'down')=>void;
 }
-
-export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
-  tasks,
-  selectedDateKey,
-  activeDateFilter,
-  onClearDateFilter,
-  onToggleTask,
-  onDeleteTask,
-  onEditTask,
-  addRef, onOpenNewTaskModal,
-  onStartFocusOnTask,
-  onToggleSubtask,
-  onAddSubtask,
-  onMovePriority,
-}) => {
-  const [showPriorities,setPriorityTab] = useState(()=>location.hash.includes('view=priorities'));
-  useEffect(() => {
-    const sync = () => setPriorityTab(location.hash.includes('view=priorities'));
-    window.addEventListener('hashchange',sync);
-    window.addEventListener('popstate',sync);
-    return () => {window.removeEventListener('hashchange',sync);window.removeEventListener('popstate',sync);};
-  }, []);
-  const setShowPriorities = (matrix:boolean) => {
-    const query = new URLSearchParams(location.hash.split('?')[1]);
-    if (matrix) query.set('view','priorities'); else query.delete('view');
-    location.hash = '/tasks' + (query.size ? '?' + query : '');
-    setPriorityTab(matrix);
-  };
-  const todayKey = getTodayKey();
-  const tomorrowKey = getTomorrowKey();
-
-  const effectiveContextDate = activeDateFilter || undefined;
-  const hasCustomDate =
-    Boolean(effectiveContextDate) &&
-    effectiveContextDate !== todayKey &&
-    effectiveContextDate !== tomorrowKey;
-
-  const computeFilterForDate = (
-    dateKey?: string | null
-  ): 'all' | 'today' | 'overdue' | 'tomorrow' | 'custom' | 'completed' => {
-    if (!dateKey) return 'all';
-    if (dateKey === todayKey) return 'today';
-    if (dateKey === tomorrowKey) return 'tomorrow';
-    return 'custom';
-  };
-
-  const [filter, setFilter] = useState<
-    'all' | 'today' | 'overdue' | 'tomorrow' | 'custom' | 'completed'
-  >(() => computeFilterForDate(effectiveContextDate));
-  const [scope,setScope] = useState<'all'|'projects'|'personal'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [subtaskInputs, setSubtaskInputs] = useState<Record<string, string>>({});
-  const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
-  const [visibleCount, setVisibleCount] = useState<number>(50);
-
-  // Sync filter whenever user navigates from Calendar with a specific date
-  useEffect(() => {
-    if (effectiveContextDate) setFilter(computeFilterForDate(effectiveContextDate));
-    else setFilter(previous => previous === 'custom' ? 'all' : previous);
-  }, [effectiveContextDate, todayKey, tomorrowKey]);
-
-  const overdueCount = tasks.filter((t) => !t.completed && t.targetDate < todayKey).length;
-
-  // Determine the active date context for "Add Task" button inside WorkspaceView
-  const activeContextDateForNewTask =
-    filter === 'today'
-      ? todayKey
-      : filter === 'tomorrow'
-      ? tomorrowKey
-      : filter === 'custom' && effectiveContextDate
-      ? effectiveContextDate
-      : effectiveContextDate || todayKey;
-
-  React.useImperativeHandle(addRef,()=>()=>onOpenNewTaskModal(activeContextDateForNewTask));
-  const filteredTasks = tasks
-    .filter((t) => {
-      if (scope==='personal' && t.projectId || scope==='projects' && !t.projectId) return false;
-      if (filter === 'today') return t.targetDate === todayKey;
-      if (filter === 'overdue') return !t.completed && t.targetDate < todayKey;
-      if (filter === 'tomorrow') return t.targetDate === tomorrowKey;
-      if (filter === 'custom' && effectiveContextDate)
-        return t.targetDate === effectiveContextDate;
-      if (filter === 'completed') return t.completed;
-      return true;
-    })
-    .filter((t) => {
-      if (!searchQuery.trim()) return true;
-      const q = searchQuery.trim().toLowerCase();
-      return (
-        t.title.toLowerCase().includes(q) ||
-        (t.description && t.description.toLowerCase().includes(q))
-      );
-    })
-    .sort((a, b) => (a.priority || 99) - (b.priority || 99));
-
-  // Progress of current filtered list
-  const scopedCompletedCount = filteredTasks.filter((t) => t.completed).length;
-  const completionRate =
-    filteredTasks.length > 0
-      ? Math.min(scopedCompletedCount === filteredTasks.length ? 100 : 99, Math.round((scopedCompletedCount / filteredTasks.length) * 100))
-      : 0;
-
-  const handleAddSubtaskSubmit = (e: React.FormEvent, taskId: string) => {
-    e.preventDefault();
-    const val = subtaskInputs[taskId];
-    if (!val || !val.trim()) return;
-    onAddSubtask(taskId, val.trim());
-    setSubtaskInputs((prev) => ({ ...prev, [taskId]: '' }));
-  };
-
-  const getPriorityBadgeStyle = (priority: number) => {
-    if (priority === 1) {
-      return 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25';
-    }
-    if (priority === 2) {
-      return 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25';
-    }
-    if (priority === 3) {
-      return 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/25';
-    }
-    return 'bg-surface-2 text-token-secondary border-token-subtle';
-  };
-
-  const currentHeadingLabel =
-    filter === 'today'
-      ? `کارهای امروز (${formatDateKeyToPersian(todayKey)})`
-      : filter === 'tomorrow'
-      ? `کارهای فردا (${formatDateKeyToPersian(tomorrowKey)})`
-      : filter === 'custom' && effectiveContextDate
-      ? `کارهای تاریخ ${formatDateKeyToPersian(effectiveContextDate)}`
-      : filter === 'overdue'
-      ? 'کارهای عقب‌افتاده'
-      : filter === 'completed'
-      ? 'کارهای انجام‌شده'
-      : 'فهرست کارها';
-
-  void selectedDateKey;
-
-  return (
-    <div className="max-w-4xl mx-auto space-y-5">
-      <div className="valorost-work-tabs"><button aria-pressed={!showPriorities} onClick={()=>setShowPriorities(false)}>فهرست کارها</button><button aria-pressed={showPriorities} onClick={()=>setShowPriorities(true)}>ماتریس اولویت‌ها</button></div>
-      {showPriorities ? <PriorityMatrix tasks={tasks} onEdit={onEditTask} onAdd={q=>onOpenNewTaskModal(activeContextDateForNewTask,q)}/> : <>
-      {/* Header & Progress Bar */}
-      <div className="bg-surface-1 p-5 sm:p-6 rounded-2xl border border-token-subtle shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2
-              data-testid="workspace-heading"
-              className="text-base sm:text-lg font-bold text-token-primary flex items-center gap-2"
-            >
-              <CheckSquare className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              <span>{currentHeadingLabel}</span>
-            </h2>
-          </div>
-        </div>
-        {/* Active Calendar Date Context Banner */}
-        {effectiveContextDate && (
-          <div
-            data-testid="workspace-date-context-banner"
-            className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-between gap-2 text-xs"
-          >
-            <div className="flex items-center gap-2 font-semibold text-indigo-700 dark:text-indigo-300">
-              <CalendarDays className="w-4 h-4 shrink-0" />
-              <span>فیلتر تاریخ فعال: {formatDateKeyToPersian(effectiveContextDate)}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setFilter('all');
-                onClearDateFilter?.();
-              }}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-1 text-token-secondary hover:text-token-primary border border-token-subtle text-[11px] font-semibold cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-              <span>نمایش همهٔ کارها</span>
-            </button>
-          </div>
-        )}
-
-        {/* Overall Progress */}
-        <div className="space-y-1.5 pt-1 tabular-nums">
-          <div className="flex justify-between text-xs font-semibold">
-            <span className="text-token-secondary">پیشرفت فهرست فعلی</span>
-            <span className="text-indigo-600 dark:text-indigo-400">
-              {displayNumber(completionRate)}٪ ({displayNumber(scopedCompletedCount)} از{' '}
-              {displayNumber(filteredTasks.length)})
-            </span>
-          </div>
-          <div className="w-full h-2 bg-surface-2 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-indigo-600 rounded-full transition-all duration-300"
-              style={{ width: `${completionRate}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Search & Filters */}
-        <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 pt-1">
-          {tasks.some(t=>t.projectId) && <select className="vr-scope" aria-label="نوع فهرست" value={scope} onChange={e=>setScope(e.target.value as typeof scope)}>
-            <option value="all">همهٔ کارها</option><option value="personal">مستقل</option><option value="projects">کارهای پروژه‌ها</option>
-          </select>}
-          <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 text-token-muted absolute right-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              aria-label="جستجو در عنوان یا توضیحات کار"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="جستجو در عنوان یا توضیحات کار..."
-              className="w-full pr-10 pl-3 py-2 rounded-xl bg-surface-2 border border-token-subtle text-xs text-token-primary placeholder:text-token-muted focus:bg-surface-1"
-            />
-          </div>
-
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
-            {[
-              { id: 'all', label: 'همه' },
-              { id: 'today', label: 'امروز' },
-              ...(overdueCount > 0 || filter === 'overdue'
-                ? [{ id: 'overdue', label: `عقب‌افتاده (${displayNumber(overdueCount)})` }]
-                : []),
-              { id: 'tomorrow', label: 'فردا' },
-              ...(hasCustomDate && effectiveContextDate
-                ? [
-                    {
-                      id: 'custom',
-                      label: `تاریخ: ${formatDateKeyToPersian(effectiveContextDate)}`,
-                    },
-                  ]
-                : []),
-              { id: 'completed', label: 'انجام‌شده' },
-            ].map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                data-testid={`workspace-filter-${f.id}`}
-                onClick={() => { if (effectiveContextDate && f.id !== 'custom') onClearDateFilter?.(); setFilter(f.id as typeof filter); }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
-                  filter === f.id
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-surface-2 text-token-secondary hover:text-token-primary'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* One list, with inline details for the active row. */}
-      <div className="vr-task-list">
-        {filteredTasks.length === 0 ? (
-          <div className="bg-surface-1 p-10 rounded-2xl border border-dashed border-token-subtle text-center space-y-3">
-            <p className="text-sm font-bold text-token-primary">
-              کاری در این بخش وجود ندارد
-            </p>
-          </div>
-        ) : (
-          filteredTasks.slice(0, visibleCount).map((task, idx) => {
-            const subtasks = task.subtasks || [];
-            const doneSubtasks = subtasks.filter((s) => s.completed).length;
-            const isExpanded = expandedTaskId === task.id;
-            const isToday = task.targetDate === todayKey;
-            const isTomorrow = task.targetDate === tomorrowKey;
-            const isOverdue = !task.completed && task.targetDate < todayKey;
-
-            return (
-              <div
-                key={task.id}
-                className="vr-task-row"
-              >
-                <div className="vr-task-line">
-                  <div className="flex items-center flex-1 min-w-0">
-                    {/* Complete Checkbox */}
-                    <button
-                      type="button"
-                      onClick={() => onToggleTask(task.id)}
-                      aria-label={
-                        task.completed
-                          ? `بازگرداندن کار ${task.title}`
-                          : `تکمیل کار ${task.title}`
-                      }
-                      className="vr-task-toggle" aria-pressed={task.completed}
-                    >
-                      <span>{task.completed && <Check size={14} strokeWidth={3} />}</span>
-                    </button>
-
-                    <div className="flex-1 min-w-0">
-                      <h4
-                        className={`text-sm font-semibold leading-snug ${
-                          task.completed
-                            ? 'line-through text-token-muted'
-                            : 'text-token-primary'
-                        }`}
-                      >
-                        {task.title}
-                      </h4>
-
-                      <small className="text-token-secondary">{task.planning?.quadrant ? quadrants[task.planning.quadrant-1].title : 'اولویت '+task.priority}{isOverdue?' · عقب‌افتاده':isToday?' · امروز':isTomorrow?' · فردا':''}</small>
-                    </div>
-                  </div>
-                  <button type="button" className="vr-more" aria-expanded={isExpanded} aria-label={'بیشتر · '+task.title} onClick={()=>setExpandedTaskId(isExpanded?null:task.id)}>بیشتر</button>
-                </div>
-                {isExpanded && (
-                  <div className="mt-3 pt-3 border-t border-token-subtle space-y-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {/* Priority Badge */}
-                        <span
-                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-md border tabular-nums ${getPriorityBadgeStyle(
-                            task.priority
-                          )}`}
-                        >
-                          اولویت {displayNumber(task.priority)}
-                        </span>
-
-                        {/* Date Badge */}
-                        <span
-                          className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md flex items-center gap-1 ${
-                            isOverdue
-                              ? 'bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20'
-                              : isToday
-                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                              : isTomorrow
-                              ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                              : 'bg-surface-2 text-token-secondary'
-                          }`}
-                        >
-                          <CalendarDays className="w-3 h-3" />
-                          {isOverdue
-                            ? `عقب‌افتاده (${formatDateKeyToPersian(task.targetDate)})`
-                            : isToday
-                            ? 'امروز'
-                            : isTomorrow
-                            ? 'فردا'
-                            : formatDateKeyToPersian(task.targetDate)}
-                        </span>
-
-                        {/* Duration Badge */}
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-surface-2 text-token-secondary flex items-center gap-1 tabular-nums">
-                          <Clock className="w-3 h-3 text-indigo-500" />
-                          {displayNumber(task.duration)} دقیقه
-                        </span>
-
-                        {/* Reminder Time Badge */}
-                        {task.reminderTime && (
-                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center gap-1 tabular-nums">
-                            <Bell className="w-3 h-3" />
-                            ساعت {displayNumber(task.reminderTime)}
-                          </span>
-                        )}
-
-                        {subtasks.length > 0 && (
-                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center gap-1 tabular-nums">
-                            <ListChecks className="w-3 h-3" />
-                            {displayNumber(doneSubtasks)}/{displayNumber(subtasks.length)} گام
-                          </span>
-                        )}
-                      </div>
-
-                      {task.description && (
-                        <p className="text-xs text-token-secondary leading-relaxed">
-                          {task.description}
-                        </p>
-                      )}
-                  {/* Action Buttons */}
-                  <div className="vr-task-tools flex flex-wrap items-center gap-1">
-                    {!task.completed && (
-                      <button
-                        type="button"
-                        onClick={() => onStartFocusOnTask(task.id, task.title, task.duration)}
-                        title="شروع جلسهٔ تمرکز روی این کار"
-                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600 hover:text-white text-xs font-semibold transition cursor-pointer"
-                      >
-                        <Timer className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">تمرکز</span>
-                      </button>
-                    )}
-
-                    {onMovePriority && !task.completed && (
-                      <div className="hidden sm:flex items-center gap-0.5">
-                        <button
-                          type="button"
-                          disabled={idx === 0}
-                          onClick={() => onMovePriority(task.id, 'up')}
-                          title="افزایش اولویت"
-                          aria-label="افزایش اولویت"
-                          className="p-1.5 rounded-lg hover:bg-surface-2 text-token-muted disabled:opacity-30 cursor-pointer"
-                        >
-                          <ArrowUp className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={idx === filteredTasks.length - 1}
-                          onClick={() => onMovePriority(task.id, 'down')}
-                          title="کاهش اولویت"
-                          aria-label="کاهش اولویت"
-                          className="p-1.5 rounded-lg hover:bg-surface-2 text-token-muted disabled:opacity-30 cursor-pointer"
-                        >
-                          <ArrowDown className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => onEditTask(task)}
-                      title="ویرایش"
-                      aria-label={`ویرایش کار ${task.title}`}
-                      className="p-1.5 rounded-lg hover:bg-surface-2 text-token-muted hover:text-indigo-500 transition cursor-pointer"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteTask(task.id)}
-                      title="حذف"
-                      aria-label={`حذف کار ${task.title}`}
-                      className="p-1.5 rounded-lg hover:bg-red-500/10 text-token-muted hover:text-red-500 transition cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                    <div className="text-xs font-bold text-token-secondary flex items-center justify-between">
-                      <span>گام‌ها</span>
-                      <span className="text-[11px] text-indigo-600 dark:text-indigo-400 tabular-nums">
-                        {displayNumber(doneSubtasks)} از {displayNumber(subtasks.length)} تکمیل شده
-                      </span>
-                    </div>
-
-                    {subtasks.length > 0 && (
-                      <div className="space-y-1.5">
-                        {subtasks.map((st) => (
-                          <div
-                            key={st.id}
-                            onClick={() => onToggleSubtask(task.id, st.id)}
-                            className="flex items-center gap-2.5 p-2 rounded-lg bg-surface-2/60 hover:bg-surface-2 cursor-pointer transition"
-                          >
-                            <div
-                              className={`w-4 h-4 rounded flex items-center justify-center ${
-                                st.completed
-                                  ? 'bg-emerald-600 text-white'
-                                  : 'border border-slate-400'
-                              }`}
-                            >
-                              {st.completed && <Check className="w-3 h-3 stroke-[3]" />}
-                            </div>
-                            <span
-                              className={`text-xs font-medium ${
-                                st.completed
-                                  ? 'line-through text-token-muted'
-                                  : 'text-token-primary'
-                              }`}
-                            >
-                              {st.title}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    <form
-                      onSubmit={(e) => handleAddSubtaskSubmit(e, task.id)}
-                      className="flex items-center gap-2"
-                    >
-                      <input
-                        type="text"
-                        value={subtaskInputs[task.id] || ''}
-                        onChange={(e) =>
-                          setSubtaskInputs((prev) => ({ ...prev, [task.id]: e.target.value }))
-                        }
-                        placeholder="افزودن گام کوچک..."
-                        className="min-w-0 flex-1 px-3 py-1.5 rounded-lg bg-surface-2 border border-token-subtle text-xs text-token-primary focus:outline-none"
-                      />
-                      <button
-                        type="submit"
-                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer"
-                      >
-                        افزودن گام
-                      </button>
-                    </form>
-                  </div>
-                )}
-              </div>
-            );
-          })
-        )}
-
-        {filteredTasks.length > visibleCount && (
-          <div className="text-center pt-2">
-            <button
-              type="button"
-              onClick={() => setVisibleCount((prev) => prev + 50)}
-              className="px-5 py-2.5 rounded-xl bg-surface-2 text-token-primary text-xs font-semibold hover:opacity-90 transition cursor-pointer"
-            >
-              نمایش موارد بیشتر ({displayNumber(filteredTasks.length - visibleCount)} مورد باقی‌مانده)
-            </button>
-          </div>
-        )}
-      </div>
-    </>}
-    </div>
-  );
-};
+type Filter='all'|'today'|'overdue'|'tomorrow'|'custom'|'completed'|'upcoming'|'undated';
+export function WorkspaceView({tasks,activeDateFilter,onClearDateFilter,onToggleTask,onDeleteTask,onEditTask,addRef,onOpenNewTaskModal,onStartFocusOnTask,onToggleSubtask,onAddSubtask,onMovePriority}:Props) {
+ const {state:planning}=usePlanning(),lists=planning.taskLists??[];
+ const today=getTodayKey(), tomorrow=getTomorrowKey();
+ const filterForDate=(day?:string|null):Filter=>day===today?'today':day===tomorrow?'tomorrow':day?'custom':'all';
+ const [filter,setFilter]=useState<Filter>(()=>filterForDate(activeDateFilter));
+ const [scope,setScope]=useState('all');
+ const [matrix,setMatrix]=useState(()=>location.hash.includes('view=priorities'));
+ const [query,setQuery]=useState('');
+ const [sort,setSort]=useState<'priority'|'date'|'title'>('priority');
+ const [limit,setLimit]=useState(50);
+ const [expanded,setExpanded]=useState<string|null>(null);
+ const [folded,setFolded]=useState<Record<string,boolean>>({});
+ const [step,setStep]=useState('');
+ useEffect(()=>{const sync=()=>setMatrix(location.hash.includes('view=priorities'));window.addEventListener('hashchange',sync);window.addEventListener('popstate',sync);return()=>{window.removeEventListener('hashchange',sync);window.removeEventListener('popstate',sync);};},[]);
+ useEffect(()=>{if(activeDateFilter){setFilter(filterForDate(activeDateFilter));setScope('all');}},[activeDateFilter]);
+ useEffect(()=>{if(!['all','inbox','projects'].includes(scope)&&!lists.some(l=>l.id===scope))setScope('all');},[scope,planning.taskLists]);
+ useEffect(()=>{setExpanded(null);setFolded({});setLimit(50);},[scope,filter,query,sort]);
+ const changeMatrix=(value:boolean)=>{const params=new URLSearchParams(location.hash.split('?')[1]);if(value)params.set('view','priorities');else params.delete('view');location.hash='/tasks'+(params.size?'?'+params:'');setMatrix(value);};
+ const scoped=tasks.filter(t=>!t.deletedAt&&t.status!=='archived'&&taskMatchesList(t,scope,lists));
+ const filtered=scoped.filter(t=>{
+   const d=t.targetDate;
+   const match=filter==='all'||filter==='today'&&d===today||filter==='tomorrow'&&d===tomorrow||filter==='custom'&&d===activeDateFilter||filter==='overdue'&&!t.completed&&!!d&&d<today||filter==='upcoming'&&d>tomorrow||filter==='undated'&&!d||filter==='completed'&&t.completed;
+   return match&&(!query.trim()||normalizeText(t.title+' '+(t.description??'')).includes(normalizeText(query)));
+ }).sort((a,b)=>sort==='title'?a.title.localeCompare(b.title,'fa'):sort==='date'?(a.targetDate||'9999').localeCompare(b.targetDate||'9999')||a.priority-b.priority:a.priority-b.priority);
+ const listId=lists.some(l=>l.id===scope)?scope:undefined;
+ const newDate=filter==='today'?today:filter==='tomorrow'?tomorrow:filter==='custom'&&activeDateFilter?activeDateFilter:filter==='undated'||scope==='inbox'||listId?'':today;
+ React.useImperativeHandle(addRef,()=>()=>onOpenNewTaskModal(newDate,undefined,listId));
+ const filters:[Filter,string][]=[['all','همه'],['today','امروز'],['tomorrow','فردا'],['overdue','عقب‌افتاده'],['upcoming','پیش رو'],['undated','بدون تاریخ'],['completed','انجام‌شده']];
+ if(activeDateFilter&&filterForDate(activeDateFilter)==='custom')filters.splice(1,0,['custom',formatDateKeyToPersian(activeDateFilter)]);
+ const groups=groupTasks(filtered,today,tomorrow);
+ let remaining=limit;
+ return <div className="vr-workspace max-w-4xl mx-auto">
+ <div className="valorost-work-tabs"><button aria-pressed={!matrix} onClick={()=>changeMatrix(false)}>فهرست کارها</button><button aria-pressed={matrix} onClick={()=>changeMatrix(true)}>ماتریس اولویت‌ها</button></div>
+ {matrix?<PriorityMatrix tasks={tasks} onEdit={onEditTask} onToggle={onToggleTask} onAdd={q=>onOpenNewTaskModal(today,q)}/>:<>
+ <div className="vr-workspace-toolbar"><TaskListMenu tasks={tasks} scope={scope} onSelect={id=>{setScope(id);setFilter('all');if(activeDateFilter)onClearDateFilter?.();}}/><label className="vr-sort" title="مرتب‌سازی"><ArrowDownUp size={18}/><select aria-label="مرتب‌سازی کارها" value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="priority">اولویت</option><option value="date">تاریخ</option><option value="title">نام</option></select></label></div>
+ <label className="vr-menu-search"><Search size={18}/><input aria-label="جستجو در عنوان یا توضیحات کار" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجوی کارها"/></label>
+ {activeDateFilter&&<div data-testid="workspace-date-context-banner" className="vr-date-context"><CalendarDays size={16}/> {formatDateKeyToPersian(activeDateFilter)}<button aria-label="نمایش همهٔ کارها" onClick={()=>{onClearDateFilter?.();setFilter('all');}}><X size={18}/></button></div>}
+ <div className="vr-filter-strip">{filters.map(([id,label])=><button type="button" key={id} data-testid={'workspace-filter-'+id} aria-pressed={filter===id} onClick={()=>{if(activeDateFilter&&id!=='custom')onClearDateFilter?.();setFilter(id);}}>{label}</button>)}</div>
+ <div className="vr-workspace-count"><h2 data-testid="workspace-heading">{filters.find(([id])=>id===filter)?.[1]??'فهرست کارها'}</h2><span>{displayNumber(filtered.filter(t=>!t.completed).length)} باقی‌مانده</span></div>
+ {!groups.length&&<div className="vr-list-empty"><Check size={30}/><p>کاری در این بخش نیست.</p></div>}
+ {groups.map(g=>{
+   const collapsed=folded[g.id]??(g.id==='completed'&&filter!=='completed'&&groups.length>1);
+   const shown=collapsed?[]:g.tasks.slice(0,Math.max(0,remaining));
+   remaining-=shown.length;
+   return <section className="vr-task-group" key={g.id}><button className="vr-group-header" aria-expanded={!collapsed} onClick={()=>setFolded({...folded,[g.id]:!collapsed})}><strong>{g.title}</strong><small>{displayNumber(g.tasks.length)}</small><ChevronDown size={16} className={collapsed?'vr-collapsed':''}/></button>
+   {!collapsed&&<div className="vr-task-list">{shown.map(task=>{
+     const isOpen=expanded===task.id, subtasks=task.subtasks??[],list=lists.find(l=>l.id===task.planning?.listId);
+     return <div key={task.id} className="vr-task-row">
+       <div className="vr-task-line">
+        <button type="button" className="vr-task-toggle" style={{'--task-priority':priorityColor(task.priority,task.planning?.quadrant)} as React.CSSProperties} aria-pressed={task.completed} aria-label={(task.completed?'بازگرداندن کار ':'تکمیل کار ')+task.title} onClick={()=>onToggleTask(task.id)}><span>{task.completed&&<Check size={14} strokeWidth={3}/>}</span></button>
+        <button className="vr-task-title" type="button" onClick={()=>{setExpanded(isOpen?null:task.id);setStep('');}} aria-expanded={isOpen}><strong className={task.completed?'line-through text-token-muted':''}>{task.title}</strong>{(list&&scope!==list.id||g.id==='upcoming'||task.reminderTime)&&<small>{[scope!==list?.id?list?.title:undefined,g.id==='upcoming'?formatDateKeyToPersian(task.targetDate):undefined,task.reminderTime].filter(Boolean).join(' · ')}</small>}</button>
+        <button className="vr-more" aria-label={'بیشتر · '+task.title} aria-expanded={isOpen} onClick={()=>{setExpanded(isOpen?null:task.id);setStep('');}}>بیشتر</button>
+       </div>
+       {isOpen&&<div className="vr-task-detail">
+         <div className="text-xs text-token-secondary">{task.planning?.quadrant?quadrants[task.planning.quadrant-1]?.title:'اولویت '+displayNumber(task.priority)} · {task.targetDate?formatDateKeyToPersian(task.targetDate):'بدون تاریخ'} · {displayNumber(task.duration)} دقیقه</div>
+         {task.description&&<p>{task.description}</p>}
+         <div className="vr-task-tools flex flex-wrap gap-2">{!task.completed&&<button type="button" onClick={()=>onStartFocusOnTask(task.id,task.title,task.duration)}><Timer size={17}/>تمرکز</button>}{!task.completed&&onMovePriority&&<><button type="button" disabled={task.priority<=1} onClick={()=>onMovePriority(task.id,'up')} aria-label="افزایش اولویت"><ArrowUp size={16}/></button><button type="button" disabled={task.priority>=20} onClick={()=>onMovePriority(task.id,'down')} aria-label="کاهش اولویت"><ArrowDown size={16}/></button></>}<button type="button" aria-label={'ویرایش کار '+task.title} onClick={()=>onEditTask(task)}><Edit2 size={17}/>ویرایش</button><button type="button" aria-label={'حذف کار '+task.title} onClick={()=>onDeleteTask(task.id)}><Trash2 size={17}/>حذف</button></div>
+         {subtasks.map(st=><label className="vr-step" key={st.id}><input type="checkbox" checked={st.completed} onChange={()=>onToggleSubtask(task.id,st.id)}/><span className={st.completed?'line-through':''}>{st.title}</span></label>)}
+         <form className="vr-step-form" onSubmit={e=>{e.preventDefault();if(step.trim()){onAddSubtask(task.id,step.trim());setStep('');}}}><input aria-label="عنوان گام" value={step} onChange={e=>setStep(e.target.value)} placeholder="گام کوچک بعدی"/><button type="submit" disabled={!step.trim()}>افزودن گام</button></form>
+       </div>}
+     </div>;
+   })}</div>}
+   </section>;
+ })}
+ {groups.some(g=>!(folded[g.id]??(g.id==='completed'&&filter!=='completed'&&groups.length>1)))&&groups.filter(g=>!(folded[g.id]??(g.id==='completed'&&filter!=='completed'&&groups.length>1))).reduce((n,g)=>n+g.tasks.length,0)>limit&&<button className="vr-more" onClick={()=>setLimit(n=>n+50)}>نمایش بیشتر</button>}
+ </>}
+ </div>;
+}

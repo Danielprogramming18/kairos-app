@@ -112,7 +112,7 @@ export const DeepFocusView: React.FC<DeepFocusViewProps> = ({
                 <Clock className="w-3.5 h-3.5 text-indigo-500" />
                 {displayNumber(theOneThing.duration)} دقیقه
               </span>
-              {theOneThing.targetDate < todayKey && (
+              {!!theOneThing.targetDate && theOneThing.targetDate < todayKey && (
                 <span className="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-bold flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5" />
                   عقب‌افتاده از {formatDateKeyToPersian(theOneThing.targetDate)}

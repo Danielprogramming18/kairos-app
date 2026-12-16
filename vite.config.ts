@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => {
             {tag:'meta', attrs:{name:'kairos-build', content:process.env.GITHUB_SHA || 'local'}},
             { tag: 'meta', attrs: {
             'http-equiv': 'Content-Security-Policy',
-            content: "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'" + (mode === 'desktop' ? ' ipc: http://ipc.localhost' : ''),
+            content: "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob: data:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'" + (mode === 'desktop' ? ' ipc: http://ipc.localhost' : ''),
           }, injectTo: 'head-prepend' as const }],
         },
       },

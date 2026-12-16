@@ -1,8 +1,9 @@
+import {SCENES,type Appearance} from '../utils/appearance';
 import { useLayoutEffect } from 'react';
 
 // Only browsers with theme-color support use this hint. The app header itself
 // is transparent. Follow the landscape, never buttons crossing the top edge.
-export function useBrowserTint(page: string, theme: 'light' | 'dark') {
+export function useBrowserTint(page: string, theme: 'light' | 'dark', appearance:Appearance) {
   useLayoutEffect(() => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');
     if (!meta) return;
@@ -12,7 +13,8 @@ export function useBrowserTint(page: string, theme: 'light' | 'dark') {
       meta.content = base;
       return;
     }
-    const sky = theme === 'dark' ? [2, 13, 31] : [139, 188, 244];
+    const hex=SCENES.find(s=>s.id===appearance.scene)?.sky??base;
+    const sky=theme==='dark'?appearance.scene==='mountain'?[2,13,31]:[17,20,20]:[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
     const surface = sky.map((_, i) => parseInt(base.slice(i * 2 + 1, i * 2 + 3), 16));
     let frame = 0;
     let height = scene.offsetHeight;
@@ -35,12 +37,13 @@ export function useBrowserTint(page: string, theme: 'light' | 'dark') {
       window.removeEventListener('scroll', scroll);
       window.removeEventListener('resize', resize);
     };
-  }, [page, theme]);
+  }, [page, theme, appearance]);
 }
 
 /** The entire scene scrolls with the header; a single mask blends both photos into the page. */
-export function ValorostScene() {
-  return <div className="valorost-scene" aria-hidden="true">
+export function ValorostScene({scene}: {scene:Appearance['scene']}) {
+  if(scene==='plain')return null;
+  return <div className="valorost-scene" data-landscape={scene} aria-hidden="true">
     <div className="valorost-landscape valorost-day" />
     <div className="valorost-landscape valorost-dusk" />
   </div>;

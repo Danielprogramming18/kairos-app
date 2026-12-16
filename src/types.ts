@@ -28,7 +28,7 @@ export interface Task {
   description?: string;
   priority: number;
   duration: number; // in minutes
-  targetDate: string; // 'YYYY-MM-DD'
+  targetDate: string; // 'YYYY-MM-DD' or '' for an undated task
   completed: boolean;
   status?: 'todo' | 'in_progress' | 'done' | 'archived';
   category?: string;

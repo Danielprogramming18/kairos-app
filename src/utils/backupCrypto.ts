@@ -430,7 +430,7 @@ export function migrateLegacyBackupDataToV2Payload(
     }
 
     const targetDate = raw.targetDate !== undefined ? raw.targetDate : now.slice(0, 10);
-    if (!isValidDateKey(targetDate)) {
+    if (targetDate !== '' && !isValidDateKey(targetDate)) {
       errors.push(`تاریخ هدف (targetDate) مأموریت (${id}) در tasks[${i}] نامعتبر است.`);
       continue;
     }
@@ -892,7 +892,7 @@ function validateCanonicalV2Payload(rawPayload: Record<string, unknown>): {
       continue;
     }
 
-    if (!isValidDateKey(item.targetDate)) {
+    if (item.targetDate !== '' && !isValidDateKey(item.targetDate)) {
       errors.push(`تاریخ هدف (targetDate) مأموریت (${id}) در tasks[${i}] نامعتبر است.`);
       continue;
     }

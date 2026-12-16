@@ -883,7 +883,7 @@ public class KairosAndroidBridge extends SQLiteOpenHelper {
     private boolean hasPlanningContent(JSONObject state) throws Exception {
         if (state == null) return false;
         if (state.getInt("breakMinutes") != 0 || state.getInt("minimumSamples") != 3) return true;
-        for (String key : new String[]{"projects", "templates", "events", "metrics", "allocations", "previousAllocations",
+        for (String key : new String[]{"taskLists", "projects", "templates", "events", "metrics", "allocations", "previousAllocations",
             "availability", "commitments", "excludedDates", "feedback", "predictions"}) {
             JSONArray items = state.optJSONArray(key);
             if (items != null && items.length() > 0) return true;

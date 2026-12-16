@@ -18,7 +18,7 @@ export function generateLocalCoachResponse(
 ): LocalCoachResponse {
   const q = message.trim();
   const todayKey = getTodayKey();
-  const todayTasks = tasks.filter((t) => t.targetDate <= todayKey);
+  const todayTasks = tasks.filter((t) => !!t.targetDate && t.targetDate <= todayKey);
   const pendingToday = todayTasks
     .filter((t) => !t.completed)
     .sort((a, b) => (a.priority || 99) - (b.priority || 99));
