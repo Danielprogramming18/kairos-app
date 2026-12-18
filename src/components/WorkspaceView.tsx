@@ -22,18 +22,21 @@ export function WorkspaceView({tasks,activeDateFilter,onClearDateFilter,onToggle
  const filterForDate=(day?:string|null):Filter=>day===today?'today':day===tomorrow?'tomorrow':day?'custom':'all';
  const [filter,setFilter]=useState<Filter>(()=>filterForDate(activeDateFilter));
  const [scope,setScope]=useState('all');
- const [matrix,setMatrix]=useState(()=>location.hash.includes('view=priorities'));
+ const matrixRoute=()=>{const p=new URLSearchParams(location.hash.split('?')[1]);const q=Number(p.get('quadrant'));return {matrix:p.get('view')==='priorities',quadrant:q>=1&&q<=4&&Number.isInteger(q)?q:null};};
+ const [route,setRoute]=useState(matrixRoute);
+ const {matrix,quadrant}=route;
+ const [searchOpen,setSearchOpen]=useState(false);
  const [query,setQuery]=useState('');
  const [sort,setSort]=useState<'priority'|'date'|'title'>('priority');
  const [limit,setLimit]=useState(50);
  const [expanded,setExpanded]=useState<string|null>(null);
  const [folded,setFolded]=useState<Record<string,boolean>>({});
  const [step,setStep]=useState('');
- useEffect(()=>{const sync=()=>setMatrix(location.hash.includes('view=priorities'));window.addEventListener('hashchange',sync);window.addEventListener('popstate',sync);return()=>{window.removeEventListener('hashchange',sync);window.removeEventListener('popstate',sync);};},[]);
- useEffect(()=>{if(activeDateFilter){setFilter(filterForDate(activeDateFilter));setScope('all');}},[activeDateFilter]);
+ useEffect(()=>{const sync=()=>setRoute(matrixRoute());window.addEventListener('hashchange',sync);window.addEventListener('popstate',sync);return()=>{window.removeEventListener('hashchange',sync);window.removeEventListener('popstate',sync);};},[]);
+ useEffect(()=>{if(activeDateFilter){setFilter(filterForDate(activeDateFilter));setScope('all');}else setFilter(v=>v==='custom'?'all':v);},[activeDateFilter]);
  useEffect(()=>{if(!['all','inbox','projects'].includes(scope)&&!lists.some(l=>l.id===scope))setScope('all');},[scope,planning.taskLists]);
  useEffect(()=>{setExpanded(null);setFolded({});setLimit(50);},[scope,filter,query,sort]);
- const changeMatrix=(value:boolean)=>{const params=new URLSearchParams(location.hash.split('?')[1]);if(value)params.set('view','priorities');else params.delete('view');location.hash='/tasks'+(params.size?'?'+params:'');setMatrix(value);};
+ const changeMatrix=(value:boolean,q:number|null=null)=>{const params=new URLSearchParams(location.hash.split('?')[1]);if(value)params.set('view','priorities');else params.delete('view');if(value&&q!==null)params.set('quadrant',String(q));else params.delete('quadrant');location.hash='/tasks'+(params.size?'?'+params:'');setRoute({matrix:value,quadrant:q});};
  const scoped=tasks.filter(t=>!t.deletedAt&&t.status!=='archived'&&taskMatchesList(t,scope,lists));
  const filtered=scoped.filter(t=>{
    const d=t.targetDate;
@@ -42,19 +45,24 @@ export function WorkspaceView({tasks,activeDateFilter,onClearDateFilter,onToggle
  }).sort((a,b)=>sort==='title'?a.title.localeCompare(b.title,'fa'):sort==='date'?(a.targetDate||'9999').localeCompare(b.targetDate||'9999')||a.priority-b.priority:a.priority-b.priority);
  const listId=lists.some(l=>l.id===scope)?scope:undefined;
  const newDate=filter==='today'?today:filter==='tomorrow'?tomorrow:filter==='custom'&&activeDateFilter?activeDateFilter:filter==='undated'||scope==='inbox'||listId?'':today;
- React.useImperativeHandle(addRef,()=>()=>onOpenNewTaskModal(newDate,undefined,listId));
+ React.useImperativeHandle(addRef,()=>()=>onOpenNewTaskModal(matrix?today:newDate,matrix?quadrant??undefined:undefined,matrix?undefined:listId));
  const filters:[Filter,string][]=[['all','همه'],['today','امروز'],['tomorrow','فردا'],['overdue','عقب‌افتاده'],['upcoming','پیش رو'],['undated','بدون تاریخ'],['completed','انجام‌شده']];
  if(activeDateFilter&&filterForDate(activeDateFilter)==='custom')filters.splice(1,0,['custom',formatDateKeyToPersian(activeDateFilter)]);
  const groups=groupTasks(filtered,today,tomorrow);
  let remaining=limit;
  return <div className="vr-workspace max-w-4xl mx-auto">
- <div className="valorost-work-tabs"><button aria-pressed={!matrix} onClick={()=>changeMatrix(false)}>فهرست کارها</button><button aria-pressed={matrix} onClick={()=>changeMatrix(true)}>ماتریس اولویت‌ها</button></div>
- {matrix?<PriorityMatrix tasks={tasks} onEdit={onEditTask} onToggle={onToggleTask} onAdd={q=>onOpenNewTaskModal(today,q)}/>:<>
- <div className="vr-workspace-toolbar"><TaskListMenu tasks={tasks} scope={scope} onSelect={id=>{setScope(id);setFilter('all');if(activeDateFilter)onClearDateFilter?.();}}/><label className="vr-sort" title="مرتب‌سازی"><ArrowDownUp size={18}/><select aria-label="مرتب‌سازی کارها" value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="priority">اولویت</option><option value="date">تاریخ</option><option value="title">نام</option></select></label></div>
- <label className="vr-menu-search"><Search size={18}/><input aria-label="جستجو در عنوان یا توضیحات کار" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجوی کارها"/></label>
+ {(!matrix||!quadrant)&&<div className="vr-text-tabs"><button aria-pressed={!matrix} onClick={()=>changeMatrix(false)}>فهرست کارها</button><button aria-pressed={matrix} onClick={()=>changeMatrix(true)}>ماتریس اولویت‌ها</button></div>}
+ {matrix?<PriorityMatrix tasks={tasks} onEdit={onEditTask} onToggle={onToggleTask} selected={quadrant} onSelect={q=>changeMatrix(true,q)}/>:<>
+ <div className="vr-workspace-toolbar">
+   <TaskListMenu tasks={tasks} scope={scope} onSelect={id=>{setScope(id);setFilter('all');if(activeDateFilter)onClearDateFilter?.();}}/>
+   <button type="button" className="vr-plain-icon" aria-label="جست‌وجوی کارها" aria-expanded={searchOpen} onClick={()=>{setSearchOpen(v=>!v);setQuery('');}}>{searchOpen?<X size={21}/>:<Search size={21}/>}</button>
+   <label className="vr-sort" title="مرتب‌سازی"><ArrowDownUp size={18}/><select aria-label="مرتب‌سازی کارها" value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="priority">اولویت</option><option value="date">تاریخ</option><option value="title">نام</option></select></label>
+ </div>
+ {searchOpen&&<label className="vr-menu-search vr-task-search"><Search size={18}/><input autoFocus aria-label="جستجو در عنوان یا توضیحات کار" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجوی کارها"/></label>}
  {activeDateFilter&&<div data-testid="workspace-date-context-banner" className="vr-date-context"><CalendarDays size={16}/> {formatDateKeyToPersian(activeDateFilter)}<button aria-label="نمایش همهٔ کارها" onClick={()=>{onClearDateFilter?.();setFilter('all');}}><X size={18}/></button></div>}
- <div className="vr-filter-strip">{filters.map(([id,label])=><button type="button" key={id} data-testid={'workspace-filter-'+id} aria-pressed={filter===id} onClick={()=>{if(activeDateFilter&&id!=='custom')onClearDateFilter?.();setFilter(id);}}>{label}</button>)}</div>
- <div className="vr-workspace-count"><h2 data-testid="workspace-heading">{filters.find(([id])=>id===filter)?.[1]??'فهرست کارها'}</h2><span>{displayNumber(filtered.filter(t=>!t.completed).length)} باقی‌مانده</span></div>
+ <div className="vr-filter-line"><label className="vr-filter-select"><select aria-label="فیلتر تاریخ کارها" value={filter} onChange={e=>{const id=e.target.value as Filter;if(activeDateFilter&&id!=='custom')onClearDateFilter?.();setFilter(id);}}>{filters.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select><ChevronDown size={16}/></label>
+ <span>{displayNumber(filtered.filter(t=>!t.completed).length)} باقی‌مانده</span></div>
+
  {!groups.length&&<div className="vr-list-empty"><Check size={30}/><p>کاری در این بخش نیست.</p></div>}
  {groups.map(g=>{
    const collapsed=folded[g.id]??(g.id==='completed'&&filter!=='completed'&&groups.length>1);
@@ -67,7 +75,7 @@ export function WorkspaceView({tasks,activeDateFilter,onClearDateFilter,onToggle
        <div className="vr-task-line">
         <button type="button" className="vr-task-toggle" style={{'--task-priority':priorityColor(task.priority,task.planning?.quadrant)} as React.CSSProperties} aria-pressed={task.completed} aria-label={(task.completed?'بازگرداندن کار ':'تکمیل کار ')+task.title} onClick={()=>onToggleTask(task.id)}><span>{task.completed&&<Check size={14} strokeWidth={3}/>}</span></button>
         <button className="vr-task-title" type="button" onClick={()=>{setExpanded(isOpen?null:task.id);setStep('');}} aria-expanded={isOpen}><strong className={task.completed?'line-through text-token-muted':''}>{task.title}</strong>{(list&&scope!==list.id||g.id==='upcoming'||task.reminderTime)&&<small>{[scope!==list?.id?list?.title:undefined,g.id==='upcoming'?formatDateKeyToPersian(task.targetDate):undefined,task.reminderTime].filter(Boolean).join(' · ')}</small>}</button>
-        <button className="vr-more" aria-label={'بیشتر · '+task.title} aria-expanded={isOpen} onClick={()=>{setExpanded(isOpen?null:task.id);setStep('');}}>بیشتر</button>
+
        </div>
        {isOpen&&<div className="vr-task-detail">
          <div className="text-xs text-token-secondary">{task.planning?.quadrant?quadrants[task.planning.quadrant-1]?.title:'اولویت '+displayNumber(task.priority)} · {task.targetDate?formatDateKeyToPersian(task.targetDate):'بدون تاریخ'} · {displayNumber(task.duration)} دقیقه</div>

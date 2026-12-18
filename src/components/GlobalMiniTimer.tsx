@@ -198,7 +198,7 @@ export const GlobalMiniTimer: React.FC<GlobalMiniTimerProps> = ({
                       ? isWorkPhase
                         ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300'
                         : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
-                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30'
+                      : 'bg-surface-2 text-token-secondary'
                   }`}
                 >
                   {timerState.isRunning ? (
@@ -255,7 +255,7 @@ export const GlobalMiniTimer: React.FC<GlobalMiniTimerProps> = ({
               <div
                 className={`h-full transition-all duration-300 ${
                   !timerState.isRunning
-                    ? 'bg-amber-500'
+                    ? 'bg-indigo-500'
                     : isWorkPhase
                     ? 'bg-indigo-600 dark:bg-indigo-500'
                     : 'bg-emerald-600 dark:bg-emerald-500'
@@ -273,7 +273,7 @@ export const GlobalMiniTimer: React.FC<GlobalMiniTimerProps> = ({
               onClick={handleTogglePlay}
               className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-white shadow-xs transition cursor-pointer shrink-0 ${
                 timerState.isRunning
-                  ? 'bg-amber-600 hover:bg-amber-700'
+                  ? 'bg-indigo-600'
                   : 'bg-indigo-600 hover:bg-indigo-700'
               }`}
             >
@@ -402,7 +402,7 @@ export const GlobalMiniTimer: React.FC<GlobalMiniTimerProps> = ({
           isExpanded
             ? 'ring-2 ring-indigo-500/50'
             : !timerState.isRunning
-            ? 'border-amber-500/45'
+            ? 'border-token-subtle'
             : ''
         }`}
       >
@@ -411,7 +411,7 @@ export const GlobalMiniTimer: React.FC<GlobalMiniTimerProps> = ({
           aria-hidden="true"
           className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
             !timerState.isRunning
-              ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-dashed border-amber-500/60'
+              ? 'bg-transparent text-token-secondary'
               : isWorkPhase
               ? 'bg-indigo-600 text-white'
               : 'bg-emerald-600 text-white'

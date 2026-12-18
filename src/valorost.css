@@ -643,3 +643,137 @@ html[data-scene=plain] .valorost-greeting{min-height:auto;padding-bottom:24px}
 .vr-comparison>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:13px;border-top:1px solid var(--border-subtle)}
 .vr-comparison>div strong{color:var(--text-primary);font-size:12px;text-align:left}
 .valorost-app .valorost-timer-controls [data-testid=focus-timer-play-pause]{background:var(--accent-primary);color:var(--bg-app)}
+
+/* Quiet layout — controls use space and typography, not individual boxes. */
+ .vr-focus-clean,[data-testid=global-mini-timer],.valorost-focus-entry{
+ --accent-primary:#087e75;--accent-primary-hover:#096c66;--accent-subtle:#087e7520;--valorost-ring:#159c91;
+ --color-indigo-400:#159c91;--color-indigo-500:#159c91;--color-indigo-600:#087e75;--color-indigo-700:#096c66;
+ }
+ .dark :is(.vr-focus-clean,[data-testid=global-mini-timer],.valorost-focus-entry){
+ --accent-primary:#5dd4c4;--accent-primary-hover:#97efe2;--accent-subtle:#5dd4c422;--valorost-ring:#5dd4c4;--color-indigo-400:#5dd4c4;--color-indigo-300:#a0e8df;
+ }
+.valorost-app .valorost-header{padding-top:env(safe-area-inset-top,0px);background:transparent}
+.valorost-app .valorost-header-inner>div>.vr-page-header{display:flex;align-items:center;gap:8px;min-height:58px;height:auto;padding:5px 13px}
+.vr-page-header h1{font-size:clamp(20px,5vw,25px);font-weight:750;flex:1;min-width:0;line-height:1.55}
+.valorost-app .valorost-header-home .valorost-brand{position:static;margin-inline-start:auto;flex:none}
+.valorost-app .valorost-back{border:0;background:transparent;box-shadow:none;border-radius:0;flex:none;margin-inline-start:-6px;color:inherit}
+.vr-shell{padding-top:0}
+.valorost-app .valorost-mobile-nav{inset-inline:0;bottom:0;max-width:none;min-height:64px;border:0;border-top:1px solid var(--border-subtle);border-radius:0;box-shadow:none;background:var(--bg-app);padding:4px max(5px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));backdrop-filter:none}
+.dark .valorost-app .valorost-mobile-nav{background:var(--bg-app);border-color:var(--border-subtle)}
+.valorost-app .vr-mobile-item[aria-current=page] svg,.dark .valorost-app .vr-mobile-item[aria-current=page] svg{background:none;color:var(--accent-primary);padding:0;box-sizing:border-box;border-radius:0}
+.valorost-app .vr-mobile-item svg{width:23px;height:23px}
+.valorost-app .valorost-mobile-nav .valorost-nav-add>span{width:40px;height:40px;margin-top:0}
+.valorost-app .valorost-mobile-nav .valorost-nav-add:disabled{opacity:.3}
+.vr-desktop-add{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 12px 0;padding:10px;background:var(--accent-primary);color:var(--bg-app);border-radius:11px;font-size:13px;font-weight:650}
+.vr-desktop-add:disabled{opacity:.3}
+.vr-plain-icon,.kp .vr-plain-icon{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;background:transparent;border:0;box-shadow:none;color:var(--text-secondary)}
+.vr-plain-icon:hover,.vr-plain-icon:focus-visible{color:var(--accent-primary)}
+.vr-text-tabs{display:flex;align-items:center;gap:24px;padding:0 6px;border-bottom:1px solid var(--border-subtle);min-width:0}
+.vr-text-tabs button,.kp .vr-text-tabs button{font-size:15px;line-height:1.5;min-height:46px;white-space:nowrap;display:grid;place-items:center;padding:8px 1px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--text-muted);box-shadow:none}
+.vr-text-tabs button[aria-pressed=true],.kp .vr-text-tabs button[aria-pressed=true]{color:var(--accent-primary);border-bottom-color:currentColor;font-weight:750}
+.valorost-app .vr-workspace{gap:7px;max-width:980px}
+.vr-workspace-toolbar{gap:4px;min-height:46px}
+.valorost-app .vr-list-switch,.valorost-app .vr-sort{background:transparent;border:0;box-shadow:none;border-radius:0;padding:3px 4px;gap:5px}
+.vr-list-switch{flex:1;min-width:0}.vr-list-switch>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.vr-sort select{padding:0;max-width:78px}
+.vr-filter-line{display:flex;align-items:center;justify-content:space-between;padding-inline:5px;color:var(--text-muted);font-size:13px}
+.vr-filter-select{display:flex;align-items:center;gap:3px;color:var(--text-primary)}
+.vr-filter-select select{appearance:none;min-height:44px;font-size:15px;background:transparent;padding-inline:4px;border:0}
+.vr-task-search{border-radius:0;background:transparent;border:0;border-bottom:1px solid var(--border-subtle);padding-inline:6px}
+.valorost-app .vr-task-list:has(.vr-task-row){padding-inline:8px;border:0;border-radius:12px;background:var(--bg-surface-1)}
+.vr-task-row .vr-task-title strong{font-size:15px;font-weight:550}
+.vr-task-row .vr-task-tools button{border:0;background:none}
+.vr-matrix-detail{display:grid;gap:5px}
+.vr-matrix-detail h2{color:var(--quadrant-color);font-size:20px;font-weight:750;padding-inline:4px}
+.vr-matrix-detail>p{text-align:start;padding-inline:4px}
+.vr-matrix-back{display:flex;align-items:center;gap:5px;min-height:44px;color:var(--text-secondary)}
+.valorost-app .valorost-matrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.valorost-app .vr-matrix-panel{border:0;border-radius:13px;min-height:clamp(180px,30dvh,310px);display:flex;flex-direction:column;padding:10px;overflow:hidden}
+.vr-quadrant-open{display:flex;align-items:center;justify-content:space-between;gap:3px;color:var(--quadrant-color);min-height:44px;text-align:right;font-size:13px;line-height:1.6}
+.vr-quadrant-open strong{font-weight:700;min-width:0}.vr-quadrant-open svg{flex:none}
+.vr-matrix-task-line{display:flex;align-items:center;min-width:0;width:100%;gap:3px}
+.vr-matrix-task .vr-task-title strong{font-size:13px}
+.vr-matrix-space{flex:1;min-height:28px;width:100%;color:var(--text-muted);font-size:12px;text-align:center;padding:7px}
+.valorost-project-overview{max-width:980px;margin:auto;display:grid;gap:8px}
+.valorost-project-overview .vr-journey{margin:0;width:100%;padding:12px 10px 3px;border:0;box-shadow:none;border-radius:14px}
+.valorost-project-overview .vr-terrain{max-width:min(100%,520px)}
+.vr-project-top{display:flex;align-items:center;justify-content:space-between}
+.kp .vr-project-back{display:flex;align-items:center;gap:4px;background:none;border:0;padding:2px;color:var(--text-secondary)}
+.vr-project-sections{display:grid;gap:8px}
+.vr-project-list-heading{min-height:44px;border-bottom:1px solid var(--border-subtle)}
+.vr-project-list-heading h3{font-size:16px}
+.vr-project-list-heading h3 small{font-size:12px;font-weight:400;margin-inline-start:5px}
+.kp .vr-project-list-heading select{width:auto;padding:2px 6px;background:transparent;border:0;border-radius:0;min-height:44px}
+.kp .vr-project-sections .vr-task-toggle,.kp .vr-project-sections .vr-task-title{background:none;border:0;box-shadow:none;padding:0;text-align:right;color:var(--text-primary)}
+.kp .vr-project-sections .vr-task-toggle{min-width:44px}
+.kp .vr-project-summary-clean{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:9px 5px;text-align:right;border:0;border-radius:0;background:none;box-shadow:none;border-bottom:1px solid var(--border-subtle)}
+.kp .vr-project-summary-clean>svg:first-child{color:var(--accent-primary)}
+.kp .vr-project-summary-clean>span{flex:1;min-width:0;overflow-wrap:anywhere;display:grid;line-height:1.6}
+.kp .vr-project-summary-clean bdi{font-size:13px;color:var(--accent-primary);flex:none}
+.kp .vr-project-summary-clean>svg:last-child{color:var(--text-muted)}
+.vr-subprojects h3{margin-top:9px;font-size:15px}
+.vr-project-empty{font-size:14px;color:var(--text-muted);padding:12px 5px}
+.vr-project-admin{border-top:1px solid var(--border-subtle);padding-top:12px}
+.valorost-app .vr-focus-clean{display:grid;justify-items:center;gap:14px;width:100%;max-width:580px;margin:auto;padding:0 0 12px}
+.vr-focus-clean>.vr-text-tabs{width:100%;justify-content:center;gap:38px;border-bottom:0}
+.vr-focus-phase{font-size:15px;text-align:center;font-weight:650}.vr-focus-phase span{font-size:12px;font-weight:400}
+.valorost-app .vr-focus-clean .vr-tick-timer,.dark .valorost-app .vr-focus-clean .vr-tick-timer{margin:0 auto;width:min(78vw,330px);aspect-ratio:1;background:none;border:0;box-shadow:none;padding:20px;order:0}
+.vr-tick-timer>svg{transform:none!important}
+.vr-tick-timer line{stroke-width:1.8;stroke-linecap:round}
+.vr-tick-timer .vr-tick{stroke:currentColor;opacity:.31}
+.vr-tick-timer .vr-tick-done{stroke:var(--accent-primary);stroke-width:2.4}
+.vr-tick-timer .vr-clock{font-size:clamp(42px,12vw,65px)!important;font-weight:500!important;letter-spacing:-1px!important}
+.vr-tick-timer p{position:absolute;top:64%;width:70%;direction:rtl;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:center}
+.vr-focus-actions{display:flex;align-items:center;justify-content:center;gap:15px;width:100%}
+.vr-focus-start{display:flex;align-items:center;justify-content:center;gap:9px;background:var(--accent-primary);color:var(--bg-app);border-radius:30px;font-weight:750;padding:12px 20px;min-height:48px;min-width:160px}
+.vr-focus-finish{display:flex;align-items:center;gap:6px;color:var(--accent-primary);font-size:14px;min-height:42px}
+.vr-duration-form{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.vr-duration-form input{width:78px;background:transparent;border:0;border-bottom:1px solid var(--border-input);text-align:center;min-height:44px}
+.vr-duration-form button{min-height:44px;color:var(--accent-primary);font-weight:700}
+.vr-focus-task{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;border-block:1px solid var(--border-subtle);font-size:14px}
+.vr-focus-task span{flex:none;color:var(--text-secondary)}
+.vr-focus-task select{max-width:68%;min-height:44px;background:transparent;text-align:start;border:0;color:var(--text-primary)}
+.vr-music-list{width:100%;display:grid;gap:0}
+.vr-music-list h2{display:flex;gap:7px;align-items:center;font-size:15px;font-weight:650}
+.vr-music-add{position:relative;width:44px;height:44px;display:grid;place-items:center;color:var(--accent-primary);cursor:pointer}
+.vr-music-add input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.vr-music-add:focus-within{outline:2px solid var(--accent-primary)}
+.vr-track-name{display:flex;align-items:center;gap:8px;min-width:0;flex:1;min-height:44px;text-align:start;font-size:13px;color:var(--text-secondary)}
+.vr-track-name[aria-pressed=true]{color:var(--accent-primary)}.vr-track-name svg{flex:none}.vr-track-name span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vr-music-track+.vr-music-track{border-top:1px solid var(--border-subtle)}
+.vr-track-seek{display:flex;align-items:center;gap:8px;font-size:11px;padding:5px 0 12px}
+.vr-track-seek input{flex:1;min-width:0;accent-color:var(--accent-primary)}
+.vr-music-empty,.vr-music-list>p{font-size:13px;color:var(--text-muted)}
+:root:not(.dark)[data-scene=moon] .vr-focus-clean .vr-tick-timer,:root:not(.dark)[data-scene=moon] .vr-focus-clean .vr-focus-phase{color:white;text-shadow:0 1px 5px #000b}
+.dark .vr-focus-clean .vr-tick-timer{text-shadow:0 1px 6px #0009}
+.valorost-app .vr-menu-head{justify-content:flex-end;margin-bottom:0}
+.valorost-app .vr-menu-icon-button{background:none;border:0;box-shadow:none}
+.valorost-app .vr-menu-icon{background:transparent;box-shadow:none;border:0;width:26px;height:30px}
+.valorost-app .vr-menu-icon svg{color:var(--accent-primary);width:22px;height:22px}
+.valorost-app .vr-menu-list{border:0;box-shadow:none;border-radius:13px}
+.valorost-app .vr-menu-row{min-height:52px;padding:7px 12px}
+.valorost-app .vr-menu-group h2{margin-block:8px 5px}
+.valorost-app .valorost-work-tabs{background:none;border:0;box-shadow:none;padding:0;gap:12px}
+.valorost-app .valorost-work-tabs button,.kp .valorost-work-tabs button{background:none;border:0;box-shadow:none;border-bottom:2px solid transparent;border-radius:0}
+.valorost-app .valorost-work-tabs button[aria-pressed=true]{background:none;border-bottom-color:var(--accent-primary);color:var(--accent-primary)}
+.valorost-app .vr-setting-panel{border:0;border-radius:13px;box-shadow:none}
+.kp :focus-visible{outline-color:var(--accent-primary)}
+.kp input[type=checkbox],.kp progress{accent-color:var(--accent-primary)}
+@media(max-width:1023px){.valorost-app{padding-bottom:calc(82px + env(safe-area-inset-bottom))}.valorost-app .vr-shell{padding-inline:12px}.valorost-app .vr-task-list:has(.vr-task-row){padding-inline:7px}.valorost-app .vr-focus-clean{gap:12px}}
+@media(max-width:360px){.vr-text-tabs{gap:16px}.vr-text-tabs button{font-size:13px}.vr-matrix-panel{padding:7px!important}.vr-sort select{max-width:62px}.vr-quadrant-open{font-size:12px}.vr-focus-actions{gap:7px}}
+.valorost-app .valorost-quick button{background:transparent;border:0;box-shadow:none;padding-block:9px}
+.valorost-app .valorost-home .valorost-quick-heading{font-size:15px!important;margin-block:12px 4px}
+.valorost-app .valorost-greeting{min-height:110px;padding-top:12px}
+.valorost-app .valorost-home-cards{gap:9px}
+.valorost-app .vr-tick-timer p{color:inherit}
+.valorost-app :is(.vr-project-summary-clean,.vr-menu-row,.vr-list-switch,.vr-plain-icon):focus-visible{outline:2px solid var(--accent-primary);outline-offset:-2px}
+.valorost-app .vr-calendar .vr-month{background:transparent;border:0;border-radius:0;box-shadow:none;padding-inline:0}
+.valorost-app .vr-calendar .vr-month>.vr-between button,.valorost-app .vr-calendar .vr-year button,.valorost-app .vr-habits .vr-icon{background:transparent;border:0;box-shadow:none}
+.valorost-app .vr-calendar .vr-month+.vr-month{border-top:1px solid var(--border-subtle)}
+.valorost-app .vr-days button{min-height:44px}
+.valorost-app .vr-habits .vr-setting-panel{background:transparent;padding-inline:4px;padding-block:6px;box-shadow:none}
+.valorost-app .vr-habits .vr-habit-symbol{background:none;border:0;box-shadow:none}
+.valorost-app .vr-note-editor{padding:10px 4px;border:0;box-shadow:none}
+.valorost-app .valorost-project-list{grid-template-columns:1fr;gap:0}
+.vr-menu-group[data-group] .vr-menu-icon{background:transparent}
+.valorost-app .vr-menu-group[data-group=planning] .vr-menu-icon svg,.valorost-app .vr-menu-group[data-group=records] .vr-menu-icon svg{color:inherit}

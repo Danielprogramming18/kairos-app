@@ -39,7 +39,7 @@ function loadInitialTimerState(): ExtendedActiveTimerState {
   } catch {
     // Fallback to clean state
   }
-  return createInitialTimerState(45);
+  return createInitialTimerState(25);
 }
 
 export interface PendingTimerConfirmation {

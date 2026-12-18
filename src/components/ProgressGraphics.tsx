@@ -1,5 +1,4 @@
 import {useId, useState} from 'react';
-import {Check} from 'lucide-react';
 import type {DailyAnalyticsPoint} from '../utils/analyticsCalculator';
 import type {Task} from '../types';
 import type {Project} from '../domain/planning';
@@ -19,8 +18,8 @@ const contours = Array.from({length: 34}, (_, layer) => {
   }).join(' ');
 });
 
-export function ProjectPath({project, tasks, onStage, stageFilter, motionEnabled=true, marker='climber'}: {
-  project?: Project; tasks: Task[]; onStage: (id:string) => void; stageFilter:string; motionEnabled?:boolean; marker?:'climber'|'dot';
+export function ProjectPath({project, tasks, motionEnabled=true, marker='climber'}: {
+  project?: Project; tasks: Task[]; motionEnabled?:boolean; marker?:'climber'|'dot';
 }) {
   const id = useId();
   const {completed, total, percent, fraction} = taskProgress(tasks);
@@ -48,16 +47,6 @@ export function ProjectPath({project, tasks, onStage, stageFilter, motionEnabled
         <MountainTrail key={project?.id ?? 'overview'} fraction={fraction} animate={motionEnabled} marker={marker}/>
       </svg>
     </div>
-    {project && !!project.stages.length && <div className="vr-stages" aria-label="مرحله‌ها">
-      {project.stages.map(stage => {
-        const progress = taskProgress(tasks.filter(t => t.projectId === project.id && t.planning?.stageId === stage.id));
-        const complete = progress.total > 0 && progress.completed === progress.total;
-        return <button type="button" key={stage.id} aria-pressed={stageFilter === stage.id}
-          onClick={() => onStage(stageFilter === stage.id ? 'all' : stage.id)}>
-          <span className={complete ? 'done' : ''}>{complete && <Check size={14}/>}</span>{stage.title}
-        </button>;
-      })}
-    </div>}
   </section>;
 }
 

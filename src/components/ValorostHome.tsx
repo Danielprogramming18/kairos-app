@@ -1,5 +1,6 @@
 import {tasksForToday} from '../utils/dayTasks';
-import { CalendarDays, ChevronLeft, Layers, Leaf, LayoutGrid, Play, Pause } from 'lucide-react';
+import { ChevronLeft, LayoutGrid, Play, Pause } from 'lucide-react';
+import {FEATURE_ICONS} from './featureIcons';
 import type { NavTabId, Task } from '../types';
 import { formatPersianDateFull, getTodayKey, displayNumber } from '../utils/persianDate';
 import { formatTimerClockLatin } from '../utils/pomodoroEngine';
@@ -11,7 +12,7 @@ export function ValorostHome({tasks,onNavigate,controller}:{tasks:Task[];onNavig
   const done=scheduled.filter(t=>t.completed).length;
   const percent=scheduled.length?(done===scheduled.length?100:Math.min(99,Math.round(done/scheduled.length*100))):0;
   return <section className="valorost-home" aria-label="خلاصه امروز">
-    <div className="valorost-greeting"><p>{formatPersianDateFull(new Date())}</p><h2>امروز، یک قدم جلوتر.</h2><span className="valorost-swoosh" /></div>
+    <div className="valorost-greeting"><p>{formatPersianDateFull(new Date())}</p></div>
     <div className="valorost-home-cards">
       <button className="valorost-glass valorost-progress" onClick={()=>onNavigate('workspace')}>
         <ChevronLeft size={24}/><div className="valorost-progress-copy"><h3>پیشرفت امروز</h3><p>{scheduled.length?`${displayNumber(done)} از ${displayNumber(scheduled.length)} کار انجام شده`:'اولین قدم امروزت را ثبت کن'}</p></div>
@@ -25,7 +26,7 @@ export function ValorostHome({tasks,onNavigate,controller}:{tasks:Task[];onNavig
     </div>
     <h3 className="valorost-quick-heading">دسترسی سریع</h3>
     <div className="valorost-quick">
-      {([{id:'calendar',label:'تقویم',Icon:CalendarDays},{id:'workspace',label:'اولویت‌ها',Icon:LayoutGrid},{id:'projects',label:'پروژه‌ها',Icon:Layers},{id:'habits',label:'عادت‌ها',Icon:Leaf}] as const).map(({id,label,Icon})=><button className="valorost-glass" key={id} onClick={()=>{onNavigate(id);if(id==='workspace')location.hash='/tasks?view=priorities';}}><Icon/><span>{label}</span></button>)}
+      {([{id:'calendar',label:'تقویم',Icon:FEATURE_ICONS.calendar},{id:'workspace',label:'اولویت‌ها',Icon:LayoutGrid},{id:'projects',label:'پروژه‌ها',Icon:FEATURE_ICONS.projects},{id:'habits',label:'عادت‌ها',Icon:FEATURE_ICONS.habits}] as const).map(({id,label,Icon})=><button className="valorost-glass" key={id} onClick={()=>{onNavigate(id);if(id==='workspace')location.hash='/tasks?view=priorities';}}><Icon/><span>{label}</span></button>)}
     </div>
   </section>;
 }

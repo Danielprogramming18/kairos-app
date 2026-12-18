@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, GripVertical, Pin, Settings2, ChevronLeft, LayoutGrid, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, GripVertical, Pin, Settings2, ChevronLeft, LayoutGrid, X } from 'lucide-react';
 import type { NavTabId } from '../types';
 import { usePlanning } from '../app/PlanningContext';
-import { normalizeText } from '../domain/planning';
 import { useModalFocusTrap } from '../utils/useModalFocusTrap';
 import { defaultMenuLayout, featureLocation, menuGroup, moveFeatureAfter, moveFeatureBefore, displayMenuLayout, MOBILE_MAIN_CAPACITY, orderedMain, reorderFeature, setFeatureLocation, setFeaturePinned, type MenuLocation, type MenuMode } from '../utils/menuLayout';
 import { FEATURES, FEATURE_GROUP_LABELS, NAV_LABELS, isVisibleFeature, type FeatureId } from './planningNavigation';
@@ -89,26 +88,21 @@ export function MoreFeaturesView({ onNavigate }: FeatureViewProps) {
   const mode = useDeviceMode();
   const { state, ready, error, refresh } = usePlanning();
   const layout = displayMenuLayout(state.layout[mode], mode);
-  const [query, setQuery] = useState('');
-  const search = normalizeText(query);
-  const visible = FEATURES.filter(feature => isVisibleFeature(feature.id) && !layout.hidden.includes(feature.id) && normalizeText(`${feature.title} ${feature.description} ${feature.keywords ?? ''}`).includes(search));
-  const matrixVisible = !search || normalizeText('ماتریس اولویت‌ها مهم فوری آیزنهاور').includes(search);
+  const visible = FEATURES.filter(feature=>isVisibleFeature(feature.id)&&!layout.hidden.includes(feature.id));
   if (!ready) return <p role="status">در حال خواندن منو…</p>;
   return <section className="vr-menu" aria-label="همه بخش‌ها">
     {error && <p role="alert">{error}<button onClick={() => void refresh()}>تلاش دوباره</button></p>}
-    <div className="vr-menu-head">
-      <label className="vr-menu-search"><Search size={18}/><input aria-label="جست‌وجوی بخش‌ها" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="جست‌وجوی بخش‌ها"/></label>
-      <button className="vr-menu-icon-button" type="button" aria-label="شخصی‌سازی منو" title="شخصی‌سازی منو" onClick={() => onNavigate('customize')}><Settings2 size={20}/></button></div>
     {Object.entries(FEATURE_GROUP_LABELS).map(([group, title]) => {
       const features = visible.filter(feature => feature.group === group);
-      const showMatrix = group === 'planning' && matrixVisible;
-      if (!features.length && !showMatrix) return null;
+      const showMatrix = group === 'planning';
+      const showCustomize = group==='settings';
+      if (!features.length && !showMatrix && !showCustomize) return null;
       return <section className="vr-menu-group" data-group={group} key={group} aria-label={title}><h2>{title}</h2><div className="vr-menu-list">
         {showMatrix && <button className="vr-menu-row" type="button" onClick={() => onNavigate('workspace', 'priorities')}><span className="vr-menu-icon"><LayoutGrid size={20}/></span><span className="vr-menu-copy"><strong>ماتریس اولویت‌ها</strong></span><ChevronLeft className="vr-menu-chevron" size={17}/></button>}
+        {showCustomize&&<button className="vr-menu-row" type="button" onClick={()=>onNavigate('customize')}><span className="vr-menu-icon"><Settings2 size={20}/></span><span className="vr-menu-copy"><strong>شخصی‌سازی منو</strong></span><ChevronLeft className="vr-menu-chevron" size={17}/></button>}
         {features.map(feature => { const Icon = FEATURE_ICONS[feature.id]; return <button className="vr-menu-row" key={feature.id} type="button" onClick={() => onNavigate(feature.id)}><span className="vr-menu-icon"><Icon size={20}/></span><span className="vr-menu-copy"><strong>{feature.title}</strong></span><ChevronLeft className="vr-menu-chevron" size={17}/></button>; })}
       </div></section>;
     })}
-    {!visible.length && !matrixVisible && <p role="status">بخشی پیدا نشد.</p>}
   </section>;
 }
 
@@ -116,7 +110,6 @@ export function CustomizeView({ onNavigate }: FeatureViewProps) {
   const { change } = usePlanning();
   const [mode, setMode] = useState<MenuMode>(useDeviceMode());
   const { layout, message, setMessage, perform, replacementDialog } = useMenuActions(mode);
-  const [query, setQuery] = useState('');
   const [dragged, setDragged] = useState<FeatureId | null>(null);
 
   const canDrag = mode === 'desktop' && (typeof matchMedia === 'undefined' || matchMedia('(pointer:fine)').matches);
@@ -138,11 +131,10 @@ export function CustomizeView({ onNavigate }: FeatureViewProps) {
       </select>
       <button type="button" onClick={() => onNavigate('more')}>پایان ویرایش</button>
     </div>
-    <input type="search" aria-label="جست‌وجوی قابلیت‌ها و موارد مخفی" placeholder="جست‌وجوی میان‌برها" value={query} onChange={event => setQuery(event.target.value)} />
     {mode === 'mobile' && <p className="kp-subtle">برای تنظیم نوار پایین روی نام هر میان‌بر بزن.</p>}
     {Object.entries(groupTitles).map(([group, title]) => {
       const allGroup = layout.order.filter(id => isVisibleFeature(id) && menuGroup(layout, id) === group);
-      const ids = allGroup.filter(id => normalizeText(`${NAV_LABELS[id]} ${FEATURES.find(feature => feature.id === id)?.description ?? ''}`).includes(normalizeText(query)));
+      const ids = allGroup;
       if (!ids.length) return null;
       return <section key={group} className="km-group" aria-label={title}><h3>{title}</h3><div className="vr-menu-list">{ids.map(rawId => {
         const id = rawId as FeatureId, Icon = FEATURE_ICONS[id], position = allGroup.indexOf(id);

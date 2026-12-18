@@ -1,4 +1,5 @@
 import type {Task} from '../types';
+import {QUADRANT_COLORS} from './taskQuadrants';
 import type {TaskList} from '../domain/planning';
 export const LIST_COLORS=['#8b6bd3','#298276','#c77938','#4478c7','#c75a72','#75757e'];
 export const LIST_ICONS=['list','book','work','home','idea','shopping','heart'] as const;
@@ -16,6 +17,7 @@ export function groupTasks(tasks:Task[],today:string,tomorrow:string) {
  return groups.filter(g=>g.tasks.length);
 }
 export function priorityColor(priority:number,quadrant?:number) {
- const p=quadrant??priority;
+ if(quadrant&&quadrant>=1&&quadrant<=4)return QUADRANT_COLORS[quadrant-1];
+ const p=priority;
  return p===1?'#e26c76':p===2?'#d8a52d':p===3?'#6798e5':'#96969e';
 }

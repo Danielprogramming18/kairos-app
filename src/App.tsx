@@ -1,7 +1,6 @@
 import {applyAppearance,readAppearance,saveAppearance} from './utils/appearance';
 import {nextRepeatedTask, delayReminder} from './utils/repeatingTasks';
 import {resolveReminder, taskReminderTiming} from './domain/reminders';
-import {ReleaseTools} from './components/ReleaseTools';
 import {ChoiceMenu} from './components/ChoiceMenu';
 import {useFocusMusic} from './app/useFocusMusic';
 import {usePlanning} from './app/PlanningContext';
@@ -30,7 +29,6 @@ import { AnalyticsView } from './components/AnalyticsView';
 import { BackupAndSyncView, DeletedTrashItem } from './components/BackupAndSyncView';
 import { GlobalMiniTimer } from './components/GlobalMiniTimer';
 import { useGlobalPomodoro } from './app/useGlobalPomodoro';
-import { formatTimerClockLatin, isFloatingTimerSessionActive } from './utils/pomodoroEngine';
 import { HabitModal } from './components/HabitModal';
 import { TaskModal } from './components/TaskModal';
 import { ProjectsView, EventsView } from './components/PlanningViews';
@@ -159,8 +157,6 @@ export default function App() {
     typeof window === 'undefined' ? '' : parseHashRoute(window.location.hash).projectId
   );
 
-  const lastProjectId=useRef(selectedProjectId);
-  useEffect(()=>{if(activeTab==='projects')lastProjectId.current=selectedProjectId;},[activeTab,selectedProjectId]);
   const setActiveTab = useCallback((tab: NavTabId, customHash?: string) => {
     if (tab === 'planner' || tab === 'tracking' || tab === 'capacity') { tab = 'more'; customHash = '#/more'; }
     setActiveTabState(tab);
@@ -170,6 +166,7 @@ export default function App() {
       setWorkspaceDateFilter(parseHashRoute(targetHash).dateParam);
       if (window.location.hash !== targetHash) {
         window.history.pushState(null, '', targetHash);
+        window.dispatchEvent(new Event('hashchange'));
       }
     }
   }, []);
@@ -1499,7 +1496,8 @@ export default function App() {
 
   const openAdd = () => {
     if (addContext.current) return addContext.current();
-    if (editingMenu) return;
+    if (editingMenu || activeTab==='sync' || activeTab==='analytics' || activeTab==='capacity' || activeTab==='tracking') return;
+    if (activeTab==='habits') return handleOpenHabitModal();
     handleOpenTaskModal(undefined,activeTab==='calendar' ? selectedDateKey : getTodayKey());
   };
 
@@ -1519,42 +1517,23 @@ export default function App() {
     sync: 'تنظیمات',
   };
 
+  const currentProject=activeTab==='projects'?planning.projects.find(p=>p.id===selectedProjectId):undefined;
+  const headerBack=()=>{
+    if(currentProject){
+      const parent=currentProject.parentProjectId;
+      return setActiveTab('projects',parent?'#/projects?project='+encodeURIComponent(parent):'#/projects');
+    }
+    if(activeTab==='workspace'&&new URLSearchParams(location.hash.split('?')[1]).has('quadrant'))return setActiveTab('workspace','#/tasks?view=priorities');
+    setActiveTab('dashboard');
+  };
   const music = useFocusMusic(pomodoroController.timerState.isRunning && pomodoroController.timerState.phase === 'work');
-  useEffect(()=>{if(activeTab!=='pomodoro'&&activeTab!=='deep_focus')music.stopPreview();},[activeTab]);
-  const formattedHeaderTimer = formatTimerClockLatin(pomodoroController.timeLeft);
-  const showHeaderTimerPill = isFloatingTimerSessionActive(
-    pomodoroController.timerState,
-    pomodoroController.timeLeft
-  );
 
   return (
     <div data-page={activeTab} className="valorost-app min-h-screen bg-app text-token-primary pb-24 lg:pb-16 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
       {['dashboard','pomodoro','deep_focus'].includes(activeTab) && <ValorostScene scene={appearance.scene}/>}
       {/* Header */}
-      <Header
-        isHome={activeTab === 'dashboard'}
-        onGoHome={() => setActiveTab('dashboard')}
-        pageTitle={PAGE_TITLES[activeTab] || 'امروز'}
-        themePreference={themePreference}
-        resolvedTheme={resolvedTheme}
-        onChangeThemePreference={handleChangeThemePreference}
-        soundEnabled={soundEnabled}
-        onToggleSound={handleToggleSound}
-        onOpenNewTaskModal={editingMenu ? undefined : openAdd}
-        isStorageReady={isHydrated}
-        storageStatus={storageStatus}
-        activeTimerSummary={
-          showHeaderTimerPill
-            ? {
-                isRunning: pomodoroController.timerState.isRunning,
-                formattedTime: formattedHeaderTimer,
-                phaseLabel:
-                  pomodoroController.timerState.phase === 'work' ? 'تمرکز' : 'استراحت',
-                onOpenTimer: () => setActiveTab('pomodoro'),
-              }
-            : null
-        }
-      />
+      <Header isHome={activeTab === 'dashboard'} onGoHome={headerBack} backLabel={currentProject||activeTab==='workspace'?'بازگشت':'بازگشت به خانه'}
+        pageTitle={PAGE_TITLES[activeTab] || 'امروز'} storageStatus={storageStatus}/>
 
       {/* Storage Initialization / Error / Migration Diagnostic Banner */}
       {(bridgeError ||
@@ -1658,16 +1637,16 @@ export default function App() {
       )}
 
       {/* Workspace Shell: RTL Desktop Sidebar + Main Content Canvas */}
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 lg:pt-6 flex flex-col lg:flex-row items-start gap-6">
+      <div className="max-w-[1440px] mx-auto vr-shell px-3 sm:px-5 lg:px-8 pt-1 lg:pt-4 flex flex-col lg:flex-row items-start gap-6">
         <Navigation
           onAdd={openAdd}
-          canAdd={isHydrated}
+          canAdd={isHydrated && !bridgeError && !['sync','analytics','capacity','tracking'].includes(activeTab)}
           activeTab={activeTab}
           onSelectTab={(tab: NavTabId) => {
             if (tab === 'workspace') {
               setWorkspaceDateFilter(null);
             }
-            setActiveTab(tab,tab==='projects'&&lastProjectId.current?'#/projects?project='+encodeURIComponent(lastProjectId.current):undefined);
+            setActiveTab(tab);
           }}
           pendingTasksCount={pendingTasksCount}
           ideasCount={ideas.length}
@@ -1681,9 +1660,6 @@ export default function App() {
           data-storage-status={storageStatus}
         >
           <ChoiceMenu />
-          <ReleaseTools tab={activeTab} tasks={tasks} projects={planning.projects} enabled={isHydrated&&!bridgeError}
-            motionEnabled={motionEnabled} onMotion={changeMotion} onTask={task=>{setActiveTab(task.projectId?'projects':'workspace',task.projectId?'#/projects?project='+encodeURIComponent(task.projectId):undefined);handleOpenTaskModal(task.id,task.targetDate);}}
-            onProject={id=>setActiveTab('projects','#/projects?project='+encodeURIComponent(id))}/>
           {activeTab === 'dashboard' && <ValorostHome tasks={tasks} controller={pomodoroController} onNavigate={tab=>{if(tab==='workspace')setWorkspaceDateFilter(null);setActiveTab(tab);}} />}
           {activeTab === 'projects' && isHydrated && !bridgeError && <ProjectsView addRef={addContext} motionEnabled={motionEnabled} marker={appearance.marker} onFocus={handleStartFocusOnTask}
             tasks={tasks}
@@ -1694,7 +1670,7 @@ export default function App() {
             onToggle={handleToggleTask} onUpdateTask={async task=>{const saved=await executeStorageMutation('انتقال کار بین مرحله‌ها',()=>container.tasks.upsertTask(taskToDomainEntity(task),{expectedRevision:task.revision??taskRevisionsRef.current.get(task.id)}));return saved!==null;}} />}
           {editingMenu && <ShortcutPicker key={activeTab} addRef={addContext} />}
           {reminders.summary && (activeTab === 'sync' || activeTab === 'events' || activeTab === 'workspace' || activeTab==='projects' || reminders.needsAttention) && <div className="mb-3 text-sm vr-reminder-notice" role="status">{reminders.summary}{container.reminders && reminders.needsAttention && <button className="vr-more" onClick={()=>void reminders.request()}>بررسی مجوز اعلان</button>}</div>}
-          {activeTab === 'events' && <EventsView openId={openReminderEvent} onOpenHandled={() => setOpenReminderEvent(undefined)} reminders={reminders} />}
+          {activeTab === 'events' && <EventsView addRef={addContext} openId={openReminderEvent} onOpenHandled={() => setOpenReminderEvent(undefined)} reminders={reminders} />}
 
 
           {activeTab === 'customize' && <CustomizeView onNavigate={setActiveTab} />}
@@ -1787,7 +1763,7 @@ export default function App() {
           )}
 
           {(activeTab === 'useful_info' || activeTab === 'ideas') && (
-            <UsefulInfoView
+            <UsefulInfoView addRef={addContext}
               items={usefulInfos}
               onAddItem={handleAddUsefulInfo}
               onUpdateItem={handleUpdateUsefulInfo}
@@ -1812,15 +1788,7 @@ export default function App() {
             <FocusTimerView
               music={music}
               tasks={tasks}
-              focusSessions={focusSessions}
-              soundEnabled={soundEnabled}
-              onToggleSound={handleToggleSound}
               controller={pomodoroController}
-              initialMode={activeTab === 'deep_focus' ? 'focus_list' : 'timer'}
-              onToggleTask={handleToggleTask}
-              onToggleSubtask={handleToggleSubtask}
-              onAddSubtask={handleAddSubtask}
-              onOpenNewTaskModal={() => handleOpenTaskModal(undefined, getTodayKey())}
             />
           )}
 

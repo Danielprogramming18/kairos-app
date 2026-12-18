@@ -1,5 +1,5 @@
 import { ValorostBrand } from './ValorostBrand';
-import { Plus, House } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import React, { useState } from 'react';
 import { MoreHorizontal, PanelRightClose, PanelRightOpen, Settings2 } from 'lucide-react';
 import type { NavTabId } from '../types';
@@ -32,6 +32,7 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
   const desktopMain = orderedMain(desktop).filter(isVisibleFeature);
   const mobileMain = orderedMain(mobile);
   const editingMenu = activeTab === 'more' || activeTab === 'customize';
+  const addLabel=editingMenu?'افزودن میان‌بر':activeTab==='projects'?'افزودن در پروژه‌ها':activeTab==='calendar'?'افزودن کار در تقویم':activeTab==='habits'?'افزودن عادت':activeTab==='events'?'افزودن رویداد':activeTab==='useful_info'||activeTab==='ideas'?'افزودن یادداشت':'افزودن کار';
   const splitIndex = Math.ceil(mobileMain.length / 2);
   const active = activeTab === 'deep_focus' ? 'pomodoro' : activeTab === 'ideas' ? 'useful_info' : activeTab;
   const badge = (id: FeatureId) => id === 'workspace' ? pendingTasksCount : id === 'useful_info' ? ideasCount + usefulInfoCount : 0;
@@ -48,7 +49,7 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
     </button>;
   };
   const mobileButton = (id: FeatureId) => {
-    const Icon = id === 'dashboard' ? House : FEATURE_ICONS[id], selected = active === id;
+    const Icon = FEATURE_ICONS[id], selected = active === id;
     return <button type="button" key={id} onClick={() => onSelectTab(id)} aria-current={selected ? 'page' : undefined} className="vr-mobile-item"><Icon className="w-5 h-5" /><span>{NAV_LABELS[id]}</span></button>;
   };
   const moreActive = active === 'more' || active === 'customize' || !mobileMain.includes(active as FeatureId);
@@ -61,6 +62,7 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
           {collapsed ? <PanelRightOpen className="w-4 h-4" /> : <PanelRightClose className="w-4 h-4" />}
         </button>
       </div>
+      <button type="button" className="vr-desktop-add" disabled={!canAdd} onClick={onAdd} aria-label={addLabel}><Plus size={20}/>{!collapsed&&<span>{addLabel}</span>}</button>
       <nav className="flex-1 min-h-0 overflow-y-auto px-2.5 py-4 space-y-1">
         {desktop.pinned.length > 0 && <div className="space-y-1 pb-3 mb-3 border-b border-token-subtle">{!collapsed && <p className="px-3 pb-1 text-[10px] text-token-muted">سنجاق‌شده‌ها</p>}{desktopMain.filter(id => desktop.pinned.includes(id)).map(desktopButton)}</div>}
         {desktopMain.filter(id => !desktop.pinned.includes(id)).map(desktopButton)}
@@ -73,7 +75,7 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
     </aside>
     <nav aria-label="ناوبری پایین موبایل" className="valorost-mobile-nav lg:hidden fixed bottom-0 inset-x-0 z-40">
       <div className="valorost-nav-side">{mobileMain.slice(0, splitIndex).map(mobileButton)}</div>
-      <button type="button" className="valorost-nav-add" disabled={!canAdd} onClick={onAdd} aria-label={editingMenu ? 'افزودن میان‌بر' : 'افزودن کار'}><span><Plus/></span><small>{editingMenu ? 'میان‌بر' : 'افزودن'}</small></button>
+      <button type="button" className="valorost-nav-add" disabled={!canAdd} onClick={onAdd} aria-label={addLabel}><span><Plus/></span><small>{editingMenu ? 'میان‌بر' : 'افزودن'}</small></button>
       <div className="valorost-nav-side">
         {mobileMain.slice(splitIndex).map(mobileButton)}
       <button type="button" onClick={() => onSelectTab('more')} aria-label="بیشتر" aria-current={moreActive ? 'page' : undefined} className="vr-mobile-item"><MoreHorizontal className="w-5 h-5" /><span>بیشتر</span></button>

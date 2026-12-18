@@ -18,14 +18,15 @@ const today=()=>localDate(new Date());
 const formatDate=(s:string)=>new Date(s+'T12:00:00').toLocaleDateString('fa-IR-u-nu-latn');
 const blankEvent=():PlanningEvent=>({id:uid(),title:'',date:today(),time:''});
 const repeatLabels: Record<RepeatFrequency,string> = {daily:'هر روز',weekly:'هر هفته',monthly:'هر ماه'};
-export function EventsView({openId,onOpenHandled,reminders}: {
-  openId?:string; onOpenHandled:()=>void; reminders:ReturnType<typeof useReminders>;
+export function EventsView({openId,onOpenHandled,reminders,addRef}: {
+  addRef?:React.Ref<()=>void>; openId?:string; onOpenHandled:()=>void; reminders:ReturnType<typeof useReminders>;
 }) {
   const {state,change,ready} = usePlanning();
   const [draft,setDraft] = useState(blankEvent);
   const [remove,setRemove] = useState('');
   const [error,setError] = useState('');
   const form = useRef<HTMLFormElement>(null);
+  React.useImperativeHandle(addRef,()=>()=>{if(!draft.title.trim()){setDraft(blankEvent());setError('');}form.current?.scrollIntoView({block:'start'});form.current?.querySelector('input')?.focus();});
   const now = useClock();
   const update = (patch:Partial<PlanningEvent>) => {setDraft(current=>({...current,...patch}));setError('');};
   const edit = (event:PlanningEvent) => {

@@ -1,6 +1,6 @@
 import {displayTimestamp} from '../utils/persianDate';
 import React, { useState, useRef, useEffect } from 'react';
-import { Lightbulb, Plus, Trash2, ArrowUpRight, Search, Edit3, X, Check } from 'lucide-react';
+import { Lightbulb, Plus, Trash2, ArrowUpRight, Edit3, X, Check } from 'lucide-react';
 import { Idea, IdeaCategory, Task } from '../types';
 import { displayNumber } from '../utils/persianDate';
 
@@ -15,6 +15,7 @@ export const IDEA_CATEGORIES: Record<string, { label: string; color: string }> =
 const IDEA_DRAFT_STORAGE_KEY = 'kairos_idea_draft_v1';
 
 interface NotesAndIdeasViewProps {
+  addRef?:React.Ref<()=>void>;
   ideas: Idea[];
   tasks?: Task[];
   onAddIdea: (idea: Omit<Idea, 'id' | 'createdAt'>) => Promise<boolean> | boolean | void;
@@ -24,7 +25,7 @@ interface NotesAndIdeasViewProps {
 }
 
 export const NotesAndIdeasView: React.FC<NotesAndIdeasViewProps> = ({
-  ideas,
+  ideas, addRef,
   tasks = [],
   onAddIdea,
   onUpdateIdea,
@@ -62,9 +63,9 @@ export const NotesAndIdeasView: React.FC<NotesAndIdeasViewProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [confirmCancelEdit, setConfirmCancelEdit] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState<number>(50);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  React.useImperativeHandle(addRef,()=>()=>{titleInputRef.current?.scrollIntoView({block:'center'});titleInputRef.current?.focus();});
 
   useEffect(() => {
     if (!editingId) {
@@ -147,13 +148,7 @@ export const NotesAndIdeasView: React.FC<NotesAndIdeasViewProps> = ({
     setCategory('project');
   };
 
-  const filteredIdeas = ideas.filter((item) => {
-    const matchesCat = selectedCategory === 'all' || item.category === selectedCategory;
-    const matchesSearch =
-      item.title.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
-      (item.note && item.note.toLowerCase().includes(searchQuery.trim().toLowerCase()));
-    return matchesCat && matchesSearch;
-  });
+  const filteredIdeas=ideas.filter(item=>selectedCategory==='all'||item.category===selectedCategory);
 
   const visibleIdeas = filteredIdeas.slice(0, visibleCount);
   const hasMoreIdeas = filteredIdeas.length > visibleCount;
@@ -255,7 +250,7 @@ export const NotesAndIdeasView: React.FC<NotesAndIdeasViewProps> = ({
         </form>
       </section>
 
-      {/* 2. Filters & Search */}
+      {/* 2. Filters */}
       <section className="bg-surface-1 p-6 rounded-[18px] border border-token-subtle space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-token-subtle">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
@@ -289,16 +284,7 @@ export const NotesAndIdeasView: React.FC<NotesAndIdeasViewProps> = ({
             })}
           </div>
 
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="جست‌وجو در ایده‌ها..."
-              className="w-full sm:w-48 pr-9 pl-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-          </div>
+
         </div>
 
         {/* Ideas Cards Grid */}
@@ -419,12 +405,11 @@ export const NotesAndIdeasView: React.FC<NotesAndIdeasViewProps> = ({
                   <Plus className="w-4 h-4" />
                   ثبت اولین ایده
                 </button>
-                {(selectedCategory !== 'all' || searchQuery.trim() !== '') && (
+                {selectedCategory !== 'all' && (
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedCategory('all');
-                      setSearchQuery('');
                     }}
                     className="inline-flex items-center gap-2 bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer"
                   >

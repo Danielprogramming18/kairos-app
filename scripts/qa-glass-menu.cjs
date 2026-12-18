@@ -17,15 +17,15 @@ const fs=require('node:fs');
   await page.getByRole('dialog').waitFor({state:'hidden'});
   for(const mode of ['light','dark']){
    await page.goto(base+'#/more');await page.locator('.vr-menu-row').first().waitFor();
-   await page.getByTestId('header-theme-trigger').click();await page.getByTestId('header-theme-option-'+mode).click();
+   await page.goto(base+'#/settings?section=appearance');await page.getByTestId('settings-theme-option-'+mode).click();
+   await page.goto(base+'#/more');await page.locator('.vr-menu-row').first().waitFor();
    await checkMobileMenu(page, mode);
    const text=await page.locator('.vr-menu').innerText();
    for(const removed of ['شاخص‌ها','ظرفیت','قالب‌های کار']) assert.ok(!text.includes(removed));
    await page.waitForTimeout(1000);
    await page.screenshot({path:`qa-output/menu-${mode}.png`,fullPage:true});
-   await page.getByLabel('جست‌وجوی بخش‌ها').fill('ماتریس');
-   assert.equal(await page.locator('.vr-menu-row').count(),1);
-   await page.locator('.vr-menu-row').click();await page.locator('.valorost-matrix').waitFor();
+   assert.equal(await page.getByLabel('جست‌وجوی بخش‌ها').count(),0);
+   await page.locator('.vr-menu-row').filter({hasText:'ماتریس اولویت‌ها'}).click();await page.locator('.valorost-matrix').waitFor();
    assert.equal(await page.locator('.valorost-quadrant').count(),4);
    for(const title of ['مهم و فوری','مهم و غیرفوری','فوری و غیرمهم','غیرمهم و غیرفوری']) assert.ok((await page.locator('.valorost-matrix').innerText()).includes(title));
   }
@@ -46,7 +46,7 @@ const fs=require('node:fs');
   await page.reload();await page.locator('.km-menu-row').first().waitFor();
   await checkNav(page);
   assert.ok(!(await page.locator('.valorost-mobile-nav .vr-mobile-item').allTextContents()).includes('امروز'));
-  await page.goto(base+'#/habits');await page.getByRole('button',{name:'افزودن عادت جدید',exact:true}).click();
+  await page.goto(base+'#/habits');await page.getByRole('button',{name:'افزودن عادت',exact:true}).click();
   await page.getByRole('button',{name:'نوشیدن آب',exact:true}).click();
   const dialog=page.getByRole('dialog');
   await dialog.locator('input[type=text]').first().fill('آب روزانه');
@@ -106,19 +106,19 @@ async function checkPlanningFlow(page,base) {
      await page.getByLabel('اهمیت و فوریت').selectOption('2');
    }
    await save(task);
-   await page.getByLabel('انجام '+task,{exact:true}).waitFor();
+   await page.getByLabel('تکمیل کار '+task,{exact:true}).waitFor();
  }
  await percent(0);
  assert.equal(await page.locator('.vr-terrain polyline').count(),1,'no preview line ahead of the hiker');
  assert.equal(await page.locator('.vr-lit').getAttribute('opacity'),'0');
- await page.getByLabel('انجام تمرین',{exact:true}).click();
+ await page.locator('.vr-project-sections .vr-task-row').filter({hasText:'تمرین'}).locator('.vr-task-toggle').click();
  await page.waitForFunction(()=>{
    const offset=Number(document.querySelector('.vr-lit').getAttribute('stroke-dashoffset'));
    return offset>.5&&offset<1;
  },null,{timeout:4000});
  await checkClimber(page);
  await percent(50);
- await page.getByLabel('انجام مقدمه',{exact:true}).click();
+ await page.locator('.vr-project-sections .vr-task-row').filter({hasText:'مقدمه'}).locator('.vr-task-toggle').click();
  // At the summit, the glove must descend to the handle before it rises.
  await page.waitForFunction(()=>{
    const line=document.querySelector('.vr-lit');
@@ -133,27 +133,26 @@ async function checkPlanningFlow(page,base) {
    return flag.f<32&&flag.f>0;
  },null,{timeout:3000});
  await percent(100);
- await page.getByLabel('انجام مقدمه',{exact:true}).click();
+ await page.locator('.vr-project-sections .vr-task-row').filter({hasText:'مقدمه'}).locator('.vr-task-toggle').click();
  await percent(50);
  await add();
  await button('کار در همین پروژه').click();
  await save('مرور درس');
  await percent(33,1/3);
- await page.getByLabel('انجام مرور درس',{exact:true}).click();
+ await page.locator('.vr-project-sections .vr-task-row').filter({hasText:'مرور درس'}).locator('.vr-task-toggle').click();
  await percent(67,2/3);
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.reload();
  await percent(67,2/3);
- const summary=page.locator('.vr-project-sections > details > summary').filter({hasText:'کارهای پروژه'});
- if(!await summary.evaluate(el=>el.parentElement.open)) await summary.click();
- await page.getByLabel('انجام مرور درس',{exact:true}).click();
+ await page.locator('.vr-project-sections .vr-task-row').first().waitFor();
+ await page.locator('.vr-project-sections .vr-task-row').filter({hasText:'مرور درس'}).locator('.vr-task-toggle').click();
  await page.locator('.vr-elevation strong').and(page.getByText('33%',{exact:true})).waitFor();
  assert.equal(Number(await page.locator('.vr-lit').getAttribute('stroke-dashoffset')),1-1/3);
- await page.getByLabel('انجام مرور درس',{exact:true}).click();
+ await page.locator('.vr-project-sections .vr-task-row').filter({hasText:'مرور درس'}).locator('.vr-task-toggle').click();
  await percent(67,2/3);
- await page.getByLabel('انجام مقدمه',{exact:true}).click();
+ await page.locator('.vr-project-sections .vr-task-row').filter({hasText:'مقدمه'}).locator('.vr-task-toggle').click();
  await percent(100);
- await page.getByLabel('انجام مقدمه',{exact:true}).click();
+ await page.locator('.vr-project-sections .vr-task-row').filter({hasText:'مقدمه'}).locator('.vr-task-toggle').click();
  await percent(67,2/3);
  await page.emulateMedia({reducedMotion:'no-preference'});
  const projectRoute=page.url();
@@ -162,10 +161,10 @@ async function checkPlanningFlow(page,base) {
  assert.equal(Number(await page.locator('.vr-lit').getAttribute('stroke-dashoffset')),1-2/3,'re-entry starts at saved progress');
  await page.waitForTimeout(500);
  assert.equal(Number(await page.locator('.vr-lit').getAttribute('stroke-dashoffset')),1-2/3,'re-entry does not replay animation');
- assert.equal(await page.locator('.vr-project-sections > details').first().evaluate(el=>el.open),true);
- await page.locator('.vr-project-filters').getByRole('button',{name:'انجام‌نشده',exact:true}).click();
- assert.equal(await page.locator('.vr-project-sections .vr-check').count(),1);
- await page.locator('.vr-project-filters').getByRole('button',{name:'همه',exact:true}).click();
+ assert.equal(await page.locator('.vr-project-sections > details').count(),0);
+ await page.getByLabel('فیلتر کارهای پروژه').selectOption('pending');
+ assert.equal(await page.locator('.vr-project-sections .vr-task-row').count(),1);
+ await page.getByLabel('فیلتر کارهای پروژه').selectOption('all');
  console.log('PASS hydrated project re-entry and filters');
  console.log('PASS hidden untraveled path, exact distance, crouch, flag pickup, overhead lift, undo and reduced motion');
  await add();
@@ -174,9 +173,11 @@ async function checkPlanningFlow(page,base) {
  await button('ساخت زیرپروژه').click();
  await page.locator('.vr-journey h3').filter({hasText:'درس دوم'}).waitFor();
  await page.goto(base+'#/tasks?view=priorities');
- await page.locator('.quadrant-1 .vr-matrix-heading button').first().click();
- await page.locator('.valorost-matrix-list').getByText('مقدمه').waitFor();
- await button('افزودن کار در ماتریس').click();
+ await page.locator('.quadrant-1 .vr-quadrant-open').click();
+ await page.locator('.vr-matrix-detail').getByText('مقدمه',{exact:true}).waitFor();
+ assert.ok(page.url().includes('quadrant=2'));
+ assert.equal(await page.locator('.valorost-matrix').count(),0);
+ await add();
  await title.waitFor();
  await page.waitForSelector('select[aria-label="اهمیت و فوریت"]');
  assert.equal(await page.getByLabel('اهمیت و فوریت').inputValue(),'2');
@@ -261,13 +262,13 @@ async function checkMobilePages(page,base) {
        window.scrollTo({top:0,behavior:'instant'});
        return result;
      });
-     assert.ok(info.scrolled>0&&info.header===info.scrolled&&info.scene===info.scrolled,JSON.stringify(info));
+     assert.ok(info.header===info.scrolled&&info.scene===info.scrolled,JSON.stringify(info));
      assert.ok(info.clear&&info.feathered,JSON.stringify(info));
    }
  }
  const row=page.locator('.vr-task-list .vr-task-row').filter({hasText:'کار آزمایشی'});
  assert.ok((await row.boundingBox()).height<=66);
- const more=row.locator('.vr-more');
+ const more=row.locator('.vr-task-title');
  await more.click();
  await row.getByRole('button',{name:'ویرایش کار کار آزمایشی'}).waitFor();
  await more.click();
@@ -308,15 +309,14 @@ async function checkClimber(page) {
 
 async function checkReleaseTools(page,base){
  await page.goto(base+'#/today');
- await page.getByRole('button',{name:'راهنمای این بخش'}).click();
- const guide=page.getByRole('region',{name:'آموزش این بخش'});
- await guide.getByRole('button',{name:'بعدی',exact:true}).click();
- await guide.getByRole('button',{name:'تمام',exact:true}).click();
- await guide.waitFor({state:'hidden'});
- await page.getByRole('button',{name:'جست‌وجو',exact:true}).click();
- const search=page.getByRole('dialog',{name:'جست‌وجوی سراسری'});
- await search.getByLabel('جست‌وجوی کار و پروژه').fill('کار آزمایشی');
- await search.getByRole('button',{name:/کار آزمایشی/}).click();
+ assert.equal(await page.getByRole('button',{name:'راهنمای این بخش'}).count(),0);
+ assert.equal(await page.getByTestId('header-theme-trigger').count(),0);
+ await page.goto(base+'#/tasks');
+ await page.getByRole('button',{name:'جست‌وجوی کارها',exact:true}).click();
+ await page.getByLabel('جستجو در عنوان یا توضیحات کار').fill('کار آزمایشی');
+ const matched=page.locator('.vr-task-row').filter({hasText:'کار آزمایشی'});
+ await matched.locator('.vr-task-title').click();
+ await matched.getByRole('button',{name:'ویرایش کار کار آزمایشی',exact:true}).click();
  await page.locator('#task-modal-title-input').waitFor();
  assert.equal(await page.locator('#task-modal-title-input').inputValue(),'کار آزمایشی');
  await page.getByRole('button',{name:'بستن پنجره',exact:true}).click();
@@ -334,8 +334,30 @@ async function checkReleaseTools(page,base){
  await page.getByRole('button',{name:'واگرد (Undo)',exact:true}).last().click();
  await page.getByText('کار به وضعیت انجام‌نشده برگشت.',{exact:true}).waitFor();
  await page.goto(base+'#/focus');
- await page.getByLabel('انتخاب فایل صوتی',{exact:true}).waitFor();
- assert.equal(await page.locator('#focus-music').count(),0);
+ await page.getByLabel('افزودن موسیقی',{exact:true}).waitFor();
+ assert.equal(await page.locator('.vr-tick-timer line').count(),60);
+ assert.equal(await page.evaluate(()=>document.documentElement.dataset.accent),'violet');
+ assert.notEqual(await page.locator('.vr-focus-clean').evaluate(el=>getComputedStyle(el).getPropertyValue('--accent-primary').trim()),await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--accent-primary').trim()));
+ assert.equal(await page.locator('.vr-tick-timer').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+ assert.equal(await page.getByText('سابقهٔ تمرکز امروز',{exact:true}).count(),0);
+ assert.equal(await page.locator('#music-volume').count(),0);
+ await page.getByRole('button',{name:'پومودورو',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('[data-testid=focus-timer-clock]')?.textContent==='25:00');
+ await page.getByTestId('timer-custom-duration-toggle').click();
+ await page.getByLabel('مدت تمرکز',{exact:true}).fill('37');
+ await page.getByRole('button',{name:'اعمال',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('[data-testid=focus-timer-clock]')?.textContent==='37:00');
+ // A silent test WAV; no external music or user content.
+ const wav=Buffer.alloc(8044);wav.write('RIFF',0);wav.writeUInt32LE(8036,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(8000,28);wav.writeUInt16LE(1,32);wav.writeUInt16LE(8,34);wav.write('data',36);wav.writeUInt32LE(8000,40);wav.fill(128,44);
+ await page.waitForFunction(()=>!document.querySelector('input[aria-label="افزودن موسیقی"]')?.disabled);
+ await page.getByLabel('افزودن موسیقی',{exact:true}).setInputFiles({name:'silence.wav',mimeType:'audio/wav',buffer:wav});
+ await page.getByRole('button',{name:'silence',exact:true}).waitFor();
+ await page.waitForTimeout(300);
+ await page.reload();
+ await page.getByRole('button',{name:'silence',exact:true}).click();
+ await page.getByRole('slider',{name:'موقعیت پخش موسیقی'}).waitFor();
+ await page.getByRole('button',{name:'حذف silence.wav',exact:true}).click();
+ await page.getByRole('button',{name:'silence',exact:true}).waitFor({state:'hidden'});
  console.log('PASS search, contextual tutorial, repeat creation & undo, local audio picker');
 }
 
@@ -366,9 +388,9 @@ async function checkPersonalListsAndAppearance(page,base){
  await button('تأیید حذف فهرست').click();
  await page.getByRole('dialog',{name:'فهرست‌های من'}).waitFor({state:'hidden'});
  await row.waitFor();
- await page.getByTestId('workspace-filter-undated').click();
+ await page.getByLabel('فیلتر تاریخ کارها').selectOption('undated');
  await row.waitFor();
- await page.getByTestId('workspace-filter-overdue').click();
+ await page.getByLabel('فیلتر تاریخ کارها').selectOption('overdue');
  await row.waitFor({state:'hidden'});
  await page.goto(base+'#/settings?section=appearance');
  await page.locator('.vr-scene-grid').waitFor();

@@ -8,7 +8,7 @@ export function Field({label,children}:{label:string;children:React.ReactNode}) 
 }
 export function PlanningShell({title,children,disabled=false}:{title:string;children:React.ReactNode;disabled?:boolean}) {
   const p=usePlanning();
-  return <section className="kp" dir="rtl"><h2>{title}</h2>{p.error&&<div role="alert" className="kp-error">{p.error}<button onClick={()=>void p.refresh()}>تازه‌سازی</button></div>}{!p.ready?<p>در حال خواندن اطلاعات…</p>:<fieldset disabled={p.busy || disabled}>{children}</fieldset>}</section>;
+  return <section className="kp" dir="rtl">{title&&<h2>{title}</h2>}{p.error&&<div role="alert" className="kp-error">{p.error}<button onClick={()=>void p.refresh()}>تازه‌سازی</button></div>}{!p.ready?<p>در حال خواندن اطلاعات…</p>:<fieldset disabled={p.busy || disabled}>{children}</fieldset>}</section>;
 }
 export function useClock() {
   const [now,setNow]=useState(()=>new Date());

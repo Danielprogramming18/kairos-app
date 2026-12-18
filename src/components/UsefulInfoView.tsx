@@ -3,7 +3,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   Bookmark,
   Plus,
-  Search,
   Copy,
   Check,
   Pin,
@@ -23,6 +22,7 @@ import { NotesAndIdeasView } from './NotesAndIdeasView';
 const NOTE_DRAFT_STORAGE_KEY = 'kairos_note_draft_v1';
 
 interface UsefulInfoViewProps {
+  addRef?: React.Ref<()=>void>;
   items: UsefulInfoItem[];
   onAddItem: (data: Omit<UsefulInfoItem, 'id' | 'createdAt'>) => Promise<boolean> | boolean | void;
   onUpdateItem: (id: string, data: Partial<UsefulInfoItem>) => Promise<boolean> | boolean | void;
@@ -77,7 +77,7 @@ function isSafeExternalUrl(candidate: string): boolean {
 }
 
 export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
-  items,
+  items, addRef,
   onAddItem,
   onUpdateItem,
   onDeleteItem,
@@ -127,11 +127,12 @@ export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [confirmCancelEdit, setConfirmCancelEdit] = useState(false);
 
-  const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<UsefulInfoCategory | 'all'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState<number>(50);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const ideaAddRef=useRef<()=>void>(null);
+  React.useImperativeHandle(addRef,()=>()=>{if(activeSubTab==='ideas'&&ideaAddRef.current)return ideaAddRef.current();titleInputRef.current?.scrollIntoView({block:'center'});titleInputRef.current?.focus();});
 
   useEffect(() => {
     if (!editingId) {
@@ -236,15 +237,7 @@ export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
   };
 
   const filteredItems = items
-    .filter((item) => {
-      const matchesCat = selectedCategory === 'all' || item.category === selectedCategory;
-      const q = searchQuery.trim().toLowerCase();
-      const matchesSearch =
-        !q ||
-        item.title.toLowerCase().includes(q) ||
-        item.content.toLowerCase().includes(q);
-      return matchesCat && matchesSearch;
-    })
+    .filter(item=>selectedCategory==='all'||item.category===selectedCategory)
     .sort((a, b) => {
       if (a.pinned && !b.pinned) return -1;
       if (!a.pinned && b.pinned) return 1;
@@ -294,7 +287,7 @@ export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
       )}
 
       {activeSubTab === 'ideas' && hasIdeasSupport && ideas && onAddIdea && onConvertIdeaToTask && onDeleteIdea ? (
-        <NotesAndIdeasView
+        <NotesAndIdeasView addRef={ideaAddRef}
           ideas={ideas}
           tasks={tasks}
           onAddIdea={onAddIdea}
@@ -305,20 +298,9 @@ export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
       ) : (
         <>
           {/* Header & Quick Add Form */}
-          <section className="bg-surface-1 p-6 sm:p-8 rounded-[18px] border border-token-subtle space-y-5">
+          <section className="vr-note-editor space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
-                  <Bookmark className="w-5 h-5 text-indigo-500" />
-                  <span>یادداشت‌ها و مراجع کاربردی</span>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold tabular-nums">
-                    {displayNumber(items.length)} مورد
-                  </span>
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  محلی برای نگهداری نکات مهم، دستورات، لینک‌های پرکاربرد و چک‌لیست‌هایی که همیشه به آن‌ها نیاز دارید.
-                </p>
-              </div>
+              <h2 className="text-base font-semibold">{editingId?'ویرایش یادداشت':'یادداشت جدید'}</h2>
               {editingId && (
                 <div className="flex items-center gap-2 self-start sm:self-center">
                   {confirmCancelEdit ? (
@@ -444,19 +426,8 @@ export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
             </form>
           </section>
 
-          {/* Search & Category Filter Bar */}
-          <section className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-surface-1 p-4 rounded-[18px] border border-token-subtle">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="جست‌وجو در عنوان یا متن یادداشت‌ها..."
-                className="w-full pr-10 pl-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-
+          {/* Category filter */}
+          <section className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               <button
                 type="button"
@@ -523,12 +494,11 @@ export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
                   <Plus className="w-4 h-4" />
                   ثبت یادداشت جدید
                 </button>
-                {(selectedCategory !== 'all' || searchQuery.trim() !== '') && (
+                {selectedCategory !== 'all' && (
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedCategory('all');
-                      setSearchQuery('');
                     }}
                     className="inline-flex items-center gap-2 bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer"
                   >

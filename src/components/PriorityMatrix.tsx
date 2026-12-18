@@ -1,25 +1,24 @@
-import {useState} from 'react';
-import {Plus,Zap,CalendarDays,Users,Archive,ChevronLeft} from 'lucide-react';
+import {ChevronLeft, ChevronRight} from 'lucide-react';
 import type {Task} from '../types';
-import {getTodayKey,displayNumber} from '../utils/persianDate';
-import {priorityColor} from '../utils/taskLists';
-export const quadrants=[{title:'مهم و فوری',hint:'انجام بده',Icon:Zap},{title:'مهم و غیرفوری',hint:'زمان‌بندی کن',Icon:CalendarDays},{title:'فوری و غیرمهم',hint:'واگذار کن',Icon:Users},{title:'غیرمهم و غیرفوری',hint:'بازنگری کن',Icon:Archive}];
-export function PriorityMatrix({tasks,onEdit,onAdd,onToggle}:{tasks:Task[];onEdit:(t:Task)=>void;onAdd:(q?:number)=>void;onToggle:(id:string)=>void}){
- const [selected,setSelected]=useState<number|null>(null),today=getTodayKey(),buckets=quadrants.map(()=>[] as Task[]);
- for(const t of tasks.filter(t=>!t.completed&&!t.deletedAt&&t.status!=='archived')){
-  const urgent=!!t.targetDate&&t.targetDate<=today,important=t.priority<=2;
-  const index=t.planning?.quadrant&&t.planning.quadrant>=1&&t.planning.quadrant<=4?t.planning.quadrant-1:important?(urgent?0:1):(urgent?2:3);
-  buckets[index].push(t);
+import {getTodayKey,getTomorrowKey,displayNumber,formatDateKeyToPersian} from '../utils/persianDate';
+import {groupTasks} from '../utils/taskLists';
+import {usePlanning} from '../app/PlanningContext';
+import {taskQuadrant,QUADRANT_COLORS} from '../utils/taskQuadrants';
+
+export const quadrants=[{title:'مهم و فوری'},{title:'مهم و غیرفوری'},{title:'فوری و غیرمهم'},{title:'غیرمهم و غیرفوری'}];
+export function PriorityMatrix({tasks,onEdit,onToggle,selected,onSelect}:{tasks:Task[];onEdit:(t:Task)=>void;onToggle:(id:string)=>void;selected:number|null;onSelect:(q:number|null)=>void}){
+ const {state}=usePlanning(),today=getTodayKey();
+ const buckets=quadrants.map(()=>[] as Task[]);
+ for(const t of tasks.filter(t=>!t.completed&&!t.deletedAt&&t.status!=='archived'))buckets[taskQuadrant(t,today)-1].push(t);
+ const row=(t:Task,i:number,detail=false)=><div className={detail?'vr-task-row':'vr-matrix-task'} key={t.id}><div className={detail?'vr-task-line':'vr-matrix-task-line'}><button type="button" className="vr-task-toggle" style={{'--task-priority':QUADRANT_COLORS[i]} as React.CSSProperties} aria-label={'تکمیل کار '+t.title} aria-pressed={false} onClick={()=>onToggle(t.id)}><span/></button><button type="button" className="vr-task-title" onClick={()=>onEdit(t)}><strong>{t.title}</strong>{detail&&<small>{[state.projects.find(p=>p.id===t.projectId)?.title??state.taskLists?.find(l=>l.id===t.planning?.listId)?.title??'صندوق ورودی',t.targetDate?formatDateKeyToPersian(t.targetDate):''].filter(Boolean).join(' · ')}</small>}</button></div></div>;
+ if(selected!==null&&selected>=1&&selected<=4){
+   const i=selected-1,groups=groupTasks(buckets[i],today,getTomorrowKey());
+   return <section className="vr-matrix-detail" style={{'--quadrant-color':QUADRANT_COLORS[i]} as React.CSSProperties}><button type="button" className="vr-matrix-back" onClick={()=>onSelect(null)}><ChevronRight size={21}/>ماتریس اولویت‌ها</button><h2>{quadrants[i].title}</h2><p className="text-sm text-token-secondary">{displayNumber(buckets[i].length)} کار</p>{groups.map(g=><section key={g.id} className="vr-task-group"><div className="vr-group-header"><strong>{g.title}</strong><small>{displayNumber(g.tasks.length)}</small></div><div className="vr-task-list">{g.tasks.map(t=>row(t,i,true))}</div></section>)}{!groups.length&&<p className="vr-list-empty">کاری در این بخش نیست.</p>}</section>;
  }
- const row=(t:Task,i:number)=><div className="vr-matrix-task" key={t.id}><button className="vr-task-toggle" style={{'--task-priority':priorityColor(i+1)} as React.CSSProperties} aria-label={'تکمیل کار '+t.title} aria-pressed={false} onClick={()=>onToggle(t.id)}><span/></button><button type="button" onClick={()=>onEdit(t)}>{t.title}</button></div>;
- return <section className="valorost-priorities"><div className="vr-between"><h2>ماتریس اولویت‌ها</h2><button className="vr-icon" aria-label="افزودن کار در ماتریس" onClick={()=>onAdd(selected===null?undefined:selected+1)}><Plus size={19}/></button></div>
- <div className="valorost-matrix">{quadrants.map(({title,hint,Icon},i)=><article key={title} className={'vr-matrix-panel valorost-quadrant quadrant-'+i} onClick={e=>{if(e.target===e.currentTarget)setSelected(selected===i?null:i);}} style={{'--quadrant-color':priorityColor(i+1)} as React.CSSProperties}>
- <div className="vr-matrix-heading"><button type="button" aria-pressed={selected===i} onClick={()=>setSelected(selected===i?null:i)}><Icon size={16}/><span>{title}</span></button><button aria-label={'افزودن کار '+title} onClick={()=>onAdd(i+1)}><Plus size={18}/></button></div>
- <small>{hint} · {displayNumber(buckets[i].length)}</small>
- {buckets[i].slice(0,3).map(t=>row(t,i))}
- {!buckets[i].length&&<p className="vr-matrix-empty">بدون کار</p>}
- {buckets[i].length>3&&<button className="vr-more" onClick={()=>setSelected(i)}>همهٔ {displayNumber(buckets[i].length)} کار <ChevronLeft size={14}/></button>}
- </article>)}</div>
- {selected!==null&&<div className="valorost-glass valorost-matrix-list"><div className="vr-between"><h3>{quadrants[selected].title}</h3><button className="vr-more" onClick={()=>setSelected(null)}>بستن</button></div>{buckets[selected].length?buckets[selected].map(t=>row(t,selected)):<p>کاری در این بخش نیست.</p>}</div>}
- </section>;
+ return <section className="valorost-priorities" aria-label="ماتریس اولویت‌ها"><div className="valorost-matrix">{quadrants.map(({title},i)=><article key={title} className={'vr-matrix-panel valorost-quadrant quadrant-'+i} style={{'--quadrant-color':QUADRANT_COLORS[i]} as React.CSSProperties}>
+ <button type="button" className="vr-quadrant-open" aria-label={'باز کردن '+title} onClick={()=>onSelect(i+1)}><strong>{title}</strong><ChevronLeft size={17}/></button>
+ <small>{displayNumber(buckets[i].length)} کار</small>
+ {buckets[i].slice(0,4).map(t=>row(t,i))}
+ <button type="button" className="vr-matrix-space" aria-label={'مشاهدهٔ همهٔ کارهای '+title} onClick={()=>onSelect(i+1)}>{buckets[i].length>4?'مشاهدهٔ همه':!buckets[i].length?'بدون کار':''}</button>
+ </article>)}</div></section>;
 }
