@@ -89,7 +89,7 @@ async function checkPlanningFlow(page,base) {
  await page.locator('.valorost-home').waitFor();
  assert.deepEqual(await nav.locator('.valorost-nav-side').evaluateAll(sides=>sides.map(s=>s.children.length)),[3,3]);
  await page.goto(base+'#/projects');
- await page.locator('.vr-project-cards').waitFor();
+ await page.locator('.valorost-project-overview .vr-project-empty').waitFor();
  assert.equal(await page.locator('.vr-journey').count(),0);
  await add();
  await button('پروژهٔ جدید').click();
@@ -489,7 +489,7 @@ async function checkCleanViews(page,base){
  }
  console.log('PASS home scenery, compact matrix, focus picker, light-mode add, density preview, notes and ideas');
  await page.goto(base+'#/projects');
- await page.locator('.vr-project-cards').waitFor();
+ await button('باز کردن پروژه مسیر یادگیری').waitFor();
  await add();await button('پروژهٔ جدید').click();
  await page.getByLabel('نام پروژه',{exact:true}).fill('پروژه دوم');
  await button('ساخت پروژه').click();
