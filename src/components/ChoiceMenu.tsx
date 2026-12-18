@@ -46,8 +46,10 @@ export function ChoiceMenu() {
   }, [field]);
 
   if (!field) return null;
-  const title = field.getAttribute('aria-label') || field.labels?.[0]?.innerText ||
-    field.parentElement?.querySelector('label')?.innerText || 'انتخاب گزینه';
+  // An enclosing label also contains the select, including every option.
+  const label=field.labels?.[0]?.cloneNode(true) as HTMLElement|undefined;
+  label?.querySelectorAll('select, input, textarea, small, svg').forEach(node=>node.remove());
+  const title=field.getAttribute('aria-label')||label?.textContent?.trim()||'انتخاب گزینه';
   const options = Array.from(field.options);
   const matches = options.filter(option => !option.hidden && option.label.toLowerCase().includes(query.trim().toLowerCase()));
   function choose(option: HTMLOptionElement) {

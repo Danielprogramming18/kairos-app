@@ -95,7 +95,7 @@ export function FocusTimerView({tasks,music,controller}:FocusTimerViewProps) {
               </div>
             )}
 
-    <label className="vr-focus-task"><span>کار این جلسه</span><select id="focus-task-select" value={timerState.taskId||''} onChange={e=>handleSelectTask(e.target.value)}><option value="">تمرکز آزاد</option>{tasks.filter(t=>!t.completed&&!t.deletedAt&&t.status!=='archived'||t.id===timerState.taskId).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
+    <label className="vr-focus-task"><span>کار این جلسه</span><select id="focus-task-select" aria-label="کار این جلسه" value={timerState.taskId||''} onChange={e=>handleSelectTask(e.target.value)}><option value="">تمرکز آزاد</option>{tasks.filter(t=>!t.completed&&!t.deletedAt&&t.status!=='archived'||t.id===timerState.taskId).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
     <section className="vr-music-list" aria-label="موسیقی تمرکز">
       <div className="vr-between"><h2><Music2 size={19}/>موسیقی تمرکز</h2><label className="vr-music-add" title="افزودن موسیقی"><Plus size={24}/><input disabled={!music.ready} type="file" multiple accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.opus" aria-label="افزودن موسیقی" onChange={e=>{music.add(e.target.files);e.target.value='';}}/></label></div>
       {music.tracks.map(track=><div key={track.id} className="vr-music-track">

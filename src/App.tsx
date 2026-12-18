@@ -1496,7 +1496,7 @@ export default function App() {
 
   const openAdd = () => {
     if (addContext.current) return addContext.current();
-    if (editingMenu || activeTab==='sync' || activeTab==='analytics' || activeTab==='capacity' || activeTab==='tracking') return;
+    if (editingMenu) return;
     if (activeTab==='habits') return handleOpenHabitModal();
     handleOpenTaskModal(undefined,activeTab==='calendar' ? selectedDateKey : getTodayKey());
   };
@@ -1519,6 +1519,7 @@ export default function App() {
 
   const currentProject=activeTab==='projects'?planning.projects.find(p=>p.id===selectedProjectId):undefined;
   const headerBack=()=>{
+    if(activeTab==='sync'&&location.hash.includes('?section=')){window.scrollTo(0,0);return setActiveTab('sync');}
     if(currentProject){
       const parent=currentProject.parentProjectId;
       return setActiveTab('projects',parent?'#/projects?project='+encodeURIComponent(parent):'#/projects');
@@ -1532,7 +1533,7 @@ export default function App() {
     <div data-page={activeTab} className="valorost-app min-h-screen bg-app text-token-primary pb-24 lg:pb-16 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
       {['dashboard','pomodoro','deep_focus'].includes(activeTab) && <ValorostScene scene={appearance.scene}/>}
       {/* Header */}
-      <Header isHome={activeTab === 'dashboard'} onGoHome={headerBack} backLabel={currentProject||activeTab==='workspace'?'بازگشت':'بازگشت به خانه'}
+      <Header isHome={activeTab === 'dashboard'} onGoHome={headerBack} backLabel={currentProject||activeTab==='workspace'||activeTab==='sync'?'بازگشت':'بازگشت به خانه'}
         pageTitle={PAGE_TITLES[activeTab] || 'امروز'} storageStatus={storageStatus}/>
 
       {/* Storage Initialization / Error / Migration Diagnostic Banner */}
@@ -1640,7 +1641,7 @@ export default function App() {
       <div className="max-w-[1440px] mx-auto vr-shell px-3 sm:px-5 lg:px-8 pt-1 lg:pt-4 flex flex-col lg:flex-row items-start gap-6">
         <Navigation
           onAdd={openAdd}
-          canAdd={isHydrated && !bridgeError && !['sync','analytics','capacity','tracking'].includes(activeTab)}
+          canAdd={isHydrated && !bridgeError}
           activeTab={activeTab}
           onSelectTab={(tab: NavTabId) => {
             if (tab === 'workspace') {
@@ -1660,10 +1661,11 @@ export default function App() {
           data-storage-status={storageStatus}
         >
           <ChoiceMenu />
-          {activeTab === 'dashboard' && <ValorostHome tasks={tasks} controller={pomodoroController} onNavigate={tab=>{if(tab==='workspace')setWorkspaceDateFilter(null);setActiveTab(tab);}} />}
+          {activeTab === 'dashboard' && <ValorostHome onToggle={handleToggleTask} onFocus={handleStartFocusOnTask} tasks={tasks} controller={pomodoroController} onNavigate={tab=>{if(tab==='workspace')setWorkspaceDateFilter(null);setActiveTab(tab);}} />}
           {activeTab === 'projects' && isHydrated && !bridgeError && <ProjectsView addRef={addContext} motionEnabled={motionEnabled} marker={appearance.marker} onFocus={handleStartFocusOnTask}
             tasks={tasks}
             selectedProjectId={selectedProjectId}
+            onDelete={t=>handleOpenDeleteModal('task',t.id,t.title)} reloadTasks={reloadAllFromRepository}
             onSelectProject={id => setActiveTab('projects', id ? '#/projects?project=' + encodeURIComponent(id) : undefined)}
             onEdit={handleOpenTaskModal}
             onAdd={id => handleOpenTaskModal(undefined, getTodayKey(), id)}
@@ -1763,7 +1765,7 @@ export default function App() {
           )}
 
           {(activeTab === 'useful_info' || activeTab === 'ideas') && (
-            <UsefulInfoView addRef={addContext}
+            <UsefulInfoView key={activeTab} addRef={addContext} onSwitch={setActiveTab}
               items={usefulInfos}
               onAddItem={handleAddUsefulInfo}
               onUpdateItem={handleUpdateUsefulInfo}

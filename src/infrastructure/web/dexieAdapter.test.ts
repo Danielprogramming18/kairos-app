@@ -793,3 +793,38 @@ test('guarded task batch rolls back both recurrence writes on stale revision', a
     assert.ok(await adapter.tasks.getTaskById(next.id));
   }finally{db.close();await db.delete();}
 });
+
+test('deleting a project keeps its children, events, active and trashed tasks without stale links',async()=>{
+  const {removeProject}=await import('../../utils/projectStages');
+  const db=new KairosWebDatabase('remove_project_'+Date.now());
+  const adapter=new WebDexiePlatformAdapter(db);
+  try{
+    const first=await adapter.planning.getPlanning();
+    const parent={id:'p',title:'پروژه',description:'',archived:false,stages:[{id:'s',title:'شروع'}]};
+    first.projects.push(parent,{...parent,id:'child',title:'زیرپروژه',parentProjectId:'p'});
+    first.events.push({id:'ev',title:'جلسه',date:'2026-12-18',projectId:'p'} as typeof first.events[number]);
+    first.revision++;
+    await adapter.planning.savePlanning(first,{expectedRevision:first.revision-1});
+    for(const id of ['active','trashed','other']){
+      await adapter.tasks.upsertTask(taskToDomainEntity({id,title:id,priority:1,duration:20,completed:false,targetDate:'2026-12-18',projectId:id==='other'?'child':'p',planning:{stageId:'s',quadrant:2}}));
+    }
+    await adapter.tasks.softDeleteTask('trashed');
+    const next=await adapter.planning.getPlanning();
+    removeProject(next,'p');
+    next.revision++;
+    await assert.rejects(adapter.planning.savePlanning(next,{expectedRevision:next.revision}));
+    assert.equal((await adapter.tasks.getTaskById('active'))?.projectId,'p');
+    await adapter.planning.savePlanning(next,{expectedRevision:next.revision-1});
+    const result=await adapter.planning.getPlanning();
+    assert.deepEqual(result.projects.map(p=>[p.id,p.parentProjectId]),[['child',undefined]]);
+    assert.equal(result.events[0].projectId,undefined);
+    const all=await adapter.tasks.listTasks({includeDeleted:true});
+    assert.equal(all.length,3);
+    for(const t of all){
+      assert.equal(t.projectId,t.id==='other'?'child':null);
+      assert.equal(t.planning?.stageId,t.id==='other'?'s':undefined);
+      assert.equal(t.planning?.quadrant,2);
+      assert.equal(!!t.deletedAt,t.id==='trashed');
+    }
+  }finally{db.close();await db.delete();}
+});

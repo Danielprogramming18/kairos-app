@@ -777,3 +777,72 @@ html[data-scene=plain] .valorost-greeting{min-height:auto;padding-bottom:24px}
 .valorost-app .valorost-project-list{grid-template-columns:1fr;gap:0}
 .vr-menu-group[data-group] .vr-menu-icon{background:transparent}
 .valorost-app .vr-menu-group[data-group=planning] .vr-menu-icon svg,.valorost-app .vr-menu-group[data-group=records] .vr-menu-icon svg{color:inherit}
+
+/* The summit owns its own space. The plain theme doesn't reserve a photo. */
+.valorost-app[data-page=dashboard]>.valorost-scene{
+ position:relative;inset:auto;height:clamp(155px,28svh,310px);
+ --sky-fade:linear-gradient(to bottom,#000 64%,#000e 73%,transparent 100%)
+}
+.valorost-app[data-page=dashboard] .valorost-landscape{inset:0;background-position:center 65%}
+:root[data-scene=moon] .valorost-app[data-page=dashboard] .valorost-header{color:var(--text-primary)}
+:root[data-scene=moon] .valorost-home .valorost-greeting p{color:var(--text-secondary)}
+.valorost-app[data-page=dashboard]:has(>.valorost-scene) .valorost-header{padding-top:0}
+.valorost-app[data-page=dashboard] .valorost-greeting{min-height:0;padding:0 6px 6px}
+.valorost-home .vr-next{margin:0 0 10px;gap:6px}
+.valorost-home .vr-next span{font-size:15px;font-weight:600}
+.valorost-home .vr-next button{min-width:44px}
+.valorost-app .vr-sort select,.valorost-app .vr-filter-select select,.valorost-app .vr-project-list-heading select{
+ appearance:none;background:none;border:0;border-radius:0;box-shadow:none;padding:0 3px;min-height:44px;min-width:0;max-width:none
+}
+.valorost-app .vr-sort select{width:53px;font-size:13px}
+.valorost-app .vr-matrix-panel{align-items:stretch;justify-content:flex-start;gap:0;box-shadow:none}
+.valorost-app .vr-quadrant-open{justify-content:flex-start;width:100%;gap:4px;padding:0}
+.valorost-app .vr-quadrant-open strong{font-size:clamp(11px,3vw,13px);line-height:1.55;font-weight:600}
+.valorost-app .vr-quadrant-open small{margin-inline-start:auto;font-size:11px;color:var(--text-secondary)}
+.valorost-app .vr-matrix-detail h2{font-size:15px}
+.valorost-app .vr-matrix-task-line .vr-task-title strong{font-size:13px;overflow-wrap:anywhere}
+@media(max-width:370px){.vr-quadrant-open svg{display:none}}
+.vr-project-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,355px),1fr));gap:12px}
+.vr-project-card{position:relative;min-width:0;isolation:isolate}
+.vr-project-card .vr-journey h3{padding-inline:4px 44px;min-height:32px;overflow-wrap:anywhere}
+.kp .vr-project-card .vr-open-card{position:absolute;inset:0;min-height:0;width:100%;height:100%;background:none;box-shadow:none;border:0;border-radius:14px;z-index:1}
+.kp .vr-open-card:is(:hover,:focus-visible){outline:1px solid var(--accent-primary);outline-offset:-1px}
+.kp .vr-card-actions,.kp .vr-task-actions,.kp .vr-item-actions button{background:none;border:0;box-shadow:none}
+.kp .vr-card-actions,.kp .vr-task-actions{display:grid;place-items:center;min-height:44px;width:44px;padding:0;color:var(--text-secondary)}
+.kp .vr-card-actions{position:absolute;inset:5px auto auto 5px;z-index:2}
+.vr-picker header strong{overflow-wrap:anywhere;min-width:0}
+.vr-picker header button{flex:none}
+.kp .vr-item-actions .vr-options button{justify-content:flex-start}
+.vr-confirm-project{font-size:14px}
+.vr-picker .vr-danger,.kp .vr-picker button.vr-danger{color:#bd3449}
+.dark .vr-picker button.vr-danger{color:#ff8795}
+.vr-notebook{max-width:880px;margin:auto}
+.vr-notebook .vr-filter-select select{width:auto;field-sizing:content;max-width:65vw}
+.vr-notebook .vr-entry{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;text-align:right;gap:4px 10px;padding:13px 6px;border-bottom:1px solid var(--border-subtle)}
+.vr-entry strong,.vr-entry span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vr-entry strong{font-size:16px;font-weight:650}
+.vr-entry span{grid-column:1/-1;color:var(--text-secondary);font-size:13px}
+.vr-entry svg,.vr-entry-tools button[aria-pressed=true]{color:var(--accent-primary)}
+.vr-entry:hover{background:var(--accent-subtle)}
+.vr-entry-dialog{width:min(540px,calc(100vw - 22px));background:var(--bg-surface-1);overflow:auto}
+.vr-entry-dialog article{padding:10px 4px;overflow-wrap:anywhere}
+.vr-entry-dialog article small{color:var(--text-secondary)}
+.vr-entry-dialog article p{padding:18px 0;white-space:pre-wrap;line-height:2;user-select:text}
+.vr-entry-dialog a{color:var(--accent-primary);text-decoration:underline}
+.vr-entry-tools{display:flex;gap:6px 16px;flex-wrap:wrap;border-top:1px solid var(--border-subtle);padding-top:8px}
+.vr-entry-dialog button{min-height:44px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:14px}
+.vr-entry-dialog form,.vr-entry-dialog label{display:grid;gap:6px;font-size:14px;min-width:0}
+.vr-entry-dialog form{gap:14px;padding-top:14px}
+.vr-entry-dialog :is(input:not([type=checkbox]),textarea,select){margin:0;width:100%;font-size:16px;padding:11px;border-radius:10px;border:1px solid var(--border-subtle);background:var(--bg-surface-2);color:var(--text-primary)}
+.vr-entry-dialog .vr-pin-toggle{display:flex;align-items:center;gap:9px;min-height:44px}
+.vr-entry-dialog input[type=checkbox]{width:19px;height:19px;margin:0;accent-color:var(--accent-primary)}
+.vr-entry-dialog button[type=submit]{background:var(--accent-primary);color:var(--bg-app);border-radius:11px;font-weight:650}
+.vr-entry-dialog button:disabled{opacity:.55}
+:root:not(.dark) .valorost-app .valorost-mobile-nav .valorost-nav-add:enabled>span{background:var(--accent-primary);color:#fff;opacity:1}
+:root:not(.dark) .valorost-app .valorost-nav-add:enabled svg{stroke:currentColor;stroke-width:2.5}
+.vr-appearance .vr-theme-preview>div{min-height:27px}
+html[data-density=comfortable] .valorost-app .vr-task-row{padding-block:12px}
+html[data-density=comfortable] .vr-notebook .vr-entry{padding-block:21px}
+html[data-density=comfortable] .valorost-app .vr-menu-row{min-height:68px}
+html[data-density=comfortable] .vr-appearance .vr-theme-preview>div{min-height:43px}
+html[data-density=comfortable] .valorost-app .vr-matrix-task-line{padding-block:5px}

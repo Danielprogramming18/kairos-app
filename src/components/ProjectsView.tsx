@@ -1,5 +1,5 @@
 import {ProjectPath} from './ProgressGraphics';
-import {Folder,ChevronLeft, ChevronRight, X, Layers, CheckSquare, Pencil, Check} from 'lucide-react';
+import {Folder,ChevronLeft, Ellipsis, Trash2, X, Layers, CheckSquare, Pencil, Check} from 'lucide-react';
 import React,{useEffect,useRef,useImperativeHandle,useMemo,useState} from 'react';
 import type {Task} from '../types';
 import type {Project} from '../domain/planning';
@@ -10,7 +10,7 @@ import {usePlanning} from '../app/PlanningContext';
 import {taskRevisionSnapshot} from '../utils/scheduleView';
 import {domainEntityToTask,usePlatform} from '../app/PlatformContext';
 
-import {taskProgress} from '../utils/projectStages';
+import {removeProject,unlinkProjectTask,taskProgress} from '../utils/projectStages';
 import {Field,PlanningShell} from './PlanningShared';
 
 const uid=()=>createEntityId('plan');
@@ -24,11 +24,13 @@ function StageEditor({project,stage,index,tasks,onRemove,onMove,onRename,busy}:{
  return <article className="kp-card"><div className="kp-actions"><Field label={`نام مرحله ${stage.title}`}><input value={title} onChange={e=>setTitle(e.target.value)}/></Field><button disabled={busy||!title.trim()||title===stage.title} onClick={()=>void onRename(title.trim())}>ذخیرهٔ نام مرحله</button><button aria-label={`مرحله ${stage.title} بالاتر`} disabled={busy||index===0} onClick={()=>onMove(-1)}>↑</button><button aria-label={`مرحله ${stage.title} پایین‌تر`} disabled={busy||index===project.stages.length-1} onClick={()=>onMove(1)}>↓</button><button disabled={busy} onClick={()=>setConfirm(!confirm)}>حذف مرحله</button></div><Progress tasks={tasks}/>{confirm&&<div className="kp-card"><p>خود کارها حذف نمی‌شوند.</p>{tasks.length>0&&<Field label="کارهای این مرحله به کجا منتقل شوند؟"><select value={destination} onChange={e=>setDestination(e.target.value)}><option value="">انتخاب کن</option><option value="__none">خارج‌کردن از مرحله</option>{project.stages.filter(s=>s.id!==stage.id).map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></Field>}<div className="kp-actions"><button disabled={busy||(tasks.length>0&&!destination)} onClick={()=>void onRemove(destination||'__none')}>تأیید انتقال کارها و حذف مرحله</button><button disabled={busy} onClick={()=>setConfirm(false)}>انصراف</button></div></div>}</article>;
 }
 export function ProjectsView({
- tasks, selectedProjectId, onSelectProject, onEdit, onAdd, addRef, onUpdateTask, onToggle, motionEnabled, marker
+ tasks, selectedProjectId, onSelectProject, onDelete, reloadTasks, onEdit, onAdd, addRef, onUpdateTask, onToggle, motionEnabled, marker
 }: {
  tasks: Task[];
  selectedProjectId: string;
  onSelectProject: (id: string) => void;
+ onDelete: (task:Task)=>void;
+ reloadTasks: ()=>Promise<void>;
  onEdit: (id: string) => void;
  onAdd: (projectId: string) => void;
  addRef: React.Ref<() => void>;
@@ -47,6 +49,13 @@ export function ProjectsView({
  const [parentId,setParentId]=useState('');
  const [title,setTitle]=useState(''),[description,setDescription]=useState('');
  const dialog=useRef<HTMLDialogElement>(null);
+ const actions=useRef<HTMLDialogElement>(null);
+ const [action,setAction]=useState<{project:Project;task?:Task;confirm?:boolean}|null>(null);
+ const showActions=(project:Project,task?:Task)=>{
+   setMessage('');
+   setAction({project,task});
+   actions.current?.showModal();
+ };
  const project = state.projects.find(p => p.id === selectedProjectId);
  const selected = project?.id ?? '';
  const parent = state.projects.find(p => p.id === project?.parentProjectId);
@@ -72,6 +81,7 @@ export function ProjectsView({
    setMessage('');
    setTaskFilter('all');
    dialog.current?.close();
+   actions.current?.close();
    window.scrollTo({top:0});
  },[selected]);
  function open(mode:'choose'|'edit') {
@@ -142,23 +152,46 @@ export function ProjectsView({
  };
  const visibleProjects = state.projects.filter(p => projectTab === 'all' || (projectTab === 'archived' ? p.archived : !p.archived));
  const visibleIds = new Set(visibleProjects.map(p => p.id));
- const overviewTasks = tasks.filter(task => task.projectId && visibleIds.has(task.projectId));
  const go=(id:string)=>onSelectProject(id);
+ const remove=async(item:Project)=>{
+   if(saving)return;
+   setSaving(true);
+   try {
+     if(container.lifecycle.getPlatformKind()!=='web'){
+       const linked=(await container.tasks.listTasks({includeDeleted:true})).filter(t=>t.projectId===item.id);
+       if(linked.length)await container.tasks.upsertTasksBatch(linked.map(unlinkProjectTask),Object.fromEntries(linked.map(t=>[t.id,t.revision])));
+     }
+     const ok=await change(s=>removeProject(s,item.id));
+     await reloadTasks();
+     if(!ok){setMessage('حذف پروژه انجام نشد. صفحه را تازه کن و دوباره تلاش کن.');return;}
+     actions.current?.close();
+     if(selected===item.id)go(item.parentProjectId??'');
+   }catch(e){setMessage((e as Error).message);}
+   finally{setSaving(false);}
+ };
+ const mountain=(item:Project,group:Task[],overview:boolean)=>
+   <div className="vr-project-card" key={item.id}>
+     <ProjectPath motionEnabled={motionEnabled} marker={marker} project={item} tasks={group}/>
+     {overview&&<button type="button" className="vr-open-card" aria-label={'باز کردن پروژه '+item.title} onClick={()=>go(item.id)}/>}
+     <button type="button" className="vr-plain-icon vr-card-actions" aria-label={'گزینه‌های پروژه '+item.title} onClick={()=>showActions(item)}><Ellipsis size={22}/></button>
+   </div>;
+ const childrenByParent=new Map<string,Task[]>();
+ for(const child of visibleProjects){
+   if(!child.parentProjectId)continue;
+   const group=childrenByParent.get(child.parentProjectId)??[];
+   group.push(...(tasksByProject.get(child.id)??[]));
+   childrenByParent.set(child.parentProjectId,group);
+ }
  return <PlanningShell title="">
-   <section className="valorost-project-overview" aria-label="فهرست پروژه‌ها">
-     {project ? <div className="vr-project-top">
-       <button className="vr-project-back" onClick={()=>go(parent?.id??'')}><ChevronRight size={20}/>{parent?.title||'همهٔ پروژه‌ها'}</button>
-       <button className="vr-plain-icon" onClick={()=>open('edit')} aria-label="ویرایش پروژه"><Pencil size={19}/></button>
-     </div> : <div className="vr-text-tabs">
-       {([{id:'active',label:'فعال'},{id:'archived',label:'آرشیو'},{id:'all',label:'همه'}] as const).map(tab=>
-        <button key={tab.id} aria-pressed={projectTab===tab.id} onClick={()=>setProjectTab(tab.id)}>{tab.label}</button>)}
-     </div>}
-     <ProjectPath key={project?.id??projectTab} motionEnabled={motionEnabled} marker={marker} project={project} tasks={project ? progressTasks : overviewTasks}/>
-     {project ? <div className="vr-project-sections" key={selected}>
+   <section key={selected?'detail:'+selected:'overview'} className="valorost-project-overview" aria-label={project?'پروژهٔ انتخابی':'فهرست پروژه‌ها'}>
+     {project ? <>
+       {mountain(project,progressTasks,false)}
+       <div className="vr-project-sections">
        <div className="vr-between vr-project-list-heading"><h3>کارها <small>{displayNumber(activeOwn.filter(t=>t.completed).length)} از {displayNumber(activeOwn.length)}</small></h3><select aria-label="فیلتر کارهای پروژه" value={taskFilter} onChange={e=>setTaskFilter(e.target.value as typeof taskFilter)}><option value="all">همه</option><option value="pending">انجام‌نشده</option><option value="done">انجام‌شده</option></select></div>
        <div className="vr-task-list">{filtered.map(t=><div className="vr-task-row" key={t.id}><div className="vr-task-line">
            <button type="button" className="vr-task-toggle" aria-pressed={t.completed} aria-label={(t.completed?'بازگرداندن کار ':'تکمیل کار ')+t.title} style={{'--task-priority':priorityColor(t.priority,t.planning?.quadrant)} as React.CSSProperties} onClick={()=>onToggle(t.id)}><span>{t.completed&&<Check size={14}/>}</span></button>
            <button type="button" className="vr-task-title" onClick={()=>onEdit(t.id)}><strong className={t.completed?'line-through text-token-muted':''}>{t.title}</strong></button>
+           <button type="button" className="vr-plain-icon vr-task-actions" aria-label={'گزینه‌های کار '+t.title} onClick={()=>showActions(project,t)}><Ellipsis size={20}/></button>
        </div></div>)}</div>
        {!filtered.length && <p className="vr-project-empty">{activeOwn.length?'کاری مطابق فیلتر نیست.':project.archived?'کاری در این بخش نیست.':'برای ثبت کار از + استفاده کن.'}</p>}
        {subprojects.length>0&&<div className="vr-subprojects"><h3>زیرپروژه‌ها</h3>
@@ -166,17 +199,36 @@ export function ProjectsView({
            <Folder size={22}/><span><strong>{item.title}</strong>{item.archived&&<small>آرشیوشده</small>}</span><bdi>{taskProgress(tasksByProject.get(item.id)??[]).percent??0}%</bdi><ChevronLeft size={17}/>
          </button>)}
        </div>}
-     </div> : <>
-       <div className="valorost-project-list">{visibleProjects.filter(p=>!p.parentProjectId || !visibleIds.has(p.parentProjectId)).map(p=>{
-         const children=visibleProjects.filter(c=>c.parentProjectId===p.id);
-         const progress=taskProgress([...(tasksByProject.get(p.id)??[]),...children.flatMap(c=>tasksByProject.get(c.id)??[])]);
-         return <button type="button" key={p.id} className="vr-project-summary-clean valorost-project-summary" onClick={()=>onSelectProject(p.id)}>
-           <Folder size={22}/><span><strong>{p.title}</strong><small>{p.parentProjectId?'زیرپروژه · ':''}{progress.total?displayNumber(progress.completed)+' از '+displayNumber(progress.total)+' کار':'بدون کار'}</small></span><bdi>{progress.total?(progress.percent??0)+'%':'—'}</bdi><ChevronLeft size={17}/>
-         </button>
-       })}</div>
+     </div></> : <>
+       <div className="vr-text-tabs">
+         {([{id:'active',label:'فعال'},{id:'archived',label:'آرشیو'},{id:'all',label:'همه'}] as const).map(tab=>
+          <button key={tab.id} aria-pressed={projectTab===tab.id} onClick={()=>setProjectTab(tab.id)}>{tab.label}</button>)}
+       </div>
+       <div className="vr-project-cards">{visibleProjects.filter(p=>!p.parentProjectId || !visibleIds.has(p.parentProjectId)).map(p=>
+         mountain(p,[...(tasksByProject.get(p.id)??[]),...(childrenByParent.get(p.id)??[])],true)
+       )}</div>
        {!visibleProjects.length&&<p className="vr-project-empty">{projectTab==='archived'?'آرشیو خالی است.':'با + اولین پروژه‌ات را بساز.'}</p>}
      </>}
    </section>
+   <dialog ref={actions} className="vr-picker vr-item-actions" aria-label="گزینه‌ها" onCancel={e=>{if(saving)e.preventDefault();}}
+     onClick={e=>{if(!saving&&e.target===e.currentTarget)actions.current?.close();}}>
+     {action&&<div>
+       <header><strong>{action.task?.title??action.project.title}</strong><button type="button" disabled={saving} aria-label="بستن" onClick={()=>actions.current?.close()}><X size={18}/></button></header>
+       {action.confirm?<div className="vr-confirm-project">
+         <p>«{action.project.title}» حذف شود؟ کارها و رویدادها حفظ می‌شوند و زیرپروژه‌ها مستقل می‌شوند. حذف خود پروژه قابل بازگشت نیست.</p>
+         <div className="vr-between"><button disabled={saving} onClick={()=>actions.current?.close()}>انصراف</button>
+         <button disabled={saving} className="vr-danger" onClick={()=>void remove(action.project)}>تأیید حذف پروژه</button></div>
+         {message&&<p role="alert">{message}</p>}
+       </div>:<div className="vr-options">
+         <button onClick={()=>{actions.current?.close();if(action.task)onEdit(action.task.id);else if(selected)open('edit');else go(action.project.id);}}>
+           <Pencil size={18}/>{action.task?'ویرایش کار':selected?'ویرایش پروژه':'مدیریت پروژه'}
+         </button>
+         <button className="vr-danger" onClick={()=>{if(action.task){actions.current?.close();onDelete(action.task);}else setAction({...action,confirm:true});}}>
+           <Trash2 size={18}/>{action.task?'حذف کار':action.project.parentProjectId?'حذف زیرپروژه':'حذف پروژه'}
+         </button>
+       </div>}
+     </div>}
+   </dialog>
    <dialog className="vr-picker vr-project-menu" ref={dialog} aria-label="مدیریت پروژه"
      onClick={e=>{if(e.target===e.currentTarget) dialog.current?.close();}}>
      <div>

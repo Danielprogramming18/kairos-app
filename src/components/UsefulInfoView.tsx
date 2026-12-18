@@ -1,27 +1,10 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {Check, Copy, Pencil, Pin, Trash2, X, ArrowUpRight, ChevronDown} from 'lucide-react';
+import type {UsefulInfoItem, UsefulInfoCategory, Idea, IdeaCategory, Task} from '../types';
 import {displayTimestamp} from '../utils/persianDate';
-import React, { useState, useRef, useEffect } from 'react';
-import {
-  Bookmark,
-  Plus,
-  Copy,
-  Check,
-  Pin,
-  Trash2,
-  Edit3,
-  Link2,
-  Code2,
-  Briefcase,
-  UserCheck,
-  X,
-  Lightbulb,
-} from 'lucide-react';
-import { UsefulInfoItem, UsefulInfoCategory, Idea, Task } from '../types';
-import { displayNumber } from '../utils/persianDate';
-import { NotesAndIdeasView } from './NotesAndIdeasView';
-
-const NOTE_DRAFT_STORAGE_KEY = 'kairos_note_draft_v1';
 
 interface UsefulInfoViewProps {
+  onSwitch: (tab:'ideas'|'useful_info')=>void;
   addRef?: React.Ref<()=>void>;
   items: UsefulInfoItem[];
   onAddItem: (data: Omit<UsefulInfoItem, 'id' | 'createdAt'>) => Promise<boolean> | boolean | void;
@@ -37,32 +20,6 @@ interface UsefulInfoViewProps {
   initialSubTab?: 'notes' | 'ideas';
 }
 
-const CATEGORY_META: Record<
-  UsefulInfoCategory,
-  { label: string; colorClass: string; icon: React.FC<{ className?: string }> }
-> = {
-  work: {
-    label: 'کاری و چک‌لیست',
-    colorClass: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
-    icon: Briefcase,
-  },
-  links: {
-    label: 'لینک و مرجع',
-    colorClass: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20',
-    icon: Link2,
-  },
-  code: {
-    label: 'کد و دستورالعمل',
-    colorClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-    icon: Code2,
-  },
-  personal: {
-    label: 'شخصی و ضروری',
-    colorClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-    icon: UserCheck,
-  },
-};
-
 function isSafeExternalUrl(candidate: string): boolean {
   try {
     const parsed = new URL(candidate);
@@ -76,581 +33,147 @@ function isSafeExternalUrl(candidate: string): boolean {
   }
 }
 
-export const UsefulInfoView: React.FC<UsefulInfoViewProps> = ({
-  items, addRef,
-  onAddItem,
-  onUpdateItem,
-  onDeleteItem,
-  ideas,
-  tasks = [],
-  onAddIdea,
-  onUpdateIdea,
-  onConvertIdeaToTask,
-  onDeleteIdea,
-  initialSubTab = 'notes',
-}) => {
-  const [activeSubTab, setActiveSubTab] = useState<'notes' | 'ideas'>(initialSubTab);
+const notes={work:'کاری و چک‌لیست',links:'لینک و مرجع',code:'کد و دستورالعمل',personal:'شخصی و ضروری'};
+const ideas={project:'پروژه و کدنویسی',learning:'آموزش و مهارت',business:'کسب‌وکار و محتوا',personal:'شخصی و روزمره'};
+type Draft={title:string;content:string;category:string;pinned:boolean};
+type Entry=Draft & {id:string;date:string;revision?:number};
+type Sheet={mode:'new'|'edit'|'read';draft:Draft;item?:Entry};
 
-  useEffect(() => {
-    setActiveSubTab(initialSubTab);
-  }, [initialSubTab]);
-
-  const [title, setTitle] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem(NOTE_DRAFT_STORAGE_KEY);
-      if (saved) return JSON.parse(saved).title || '';
-    } catch {
-      // ignore
+function readDraft(key:string,initial:Draft):Draft {
+  try {
+    const data=JSON.parse(sessionStorage.getItem(key)??'null');
+    if(data&&typeof data.title==='string'&&typeof (data.content??data.note)==='string'){
+      return {title:data.title,content:data.content??data.note,category:data.category||initial.category,pinned:!!data.pinned};
     }
-    return '';
+  } catch { /* Session storage may be disabled. */ }
+  return initial;
+}
+
+export function UsefulInfoView(props:UsefulInfoViewProps) {
+  const idea=props.initialSubTab==='ideas';
+  const label=idea?'ایده':'یادداشت';
+  const categories:Record<string,string>=idea?ideas:notes;
+  const draftKey=idea?'kairos_idea_draft_v1':'kairos_note_draft_v1';
+  const [filter,setFilter]=useState('all');
+  const [limit,setLimit]=useState(50);
+  const [sheet,setSheet]=useState<Sheet|null>(null);
+  const [saving,setSaving]=useState(false);
+  const [feedback,setFeedback]=useState('');
+  const panel=useRef<HTMLDialogElement>(null);
+  const titleField=useRef<HTMLInputElement>(null);
+  const entries:Entry[]=(idea?(props.ideas??[]):props.items).map(item=>({
+    id:item.id,title:item.title,content:'content' in item?item.content:item.note??'',
+    pinned:!!item.pinned,category:item.category,date:item.updatedAt||item.createdAtIso||item.createdAt,revision:item.revision,
+  }));
+  const shown=entries.filter(item=>filter==='all'||(filter==='pinned'?item.pinned:item.category===filter))
+    .sort((a,b)=>Number(b.pinned)-Number(a.pinned)||(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
+  const open=(next:Sheet)=>{setFeedback('');setSheet(next);};
+  React.useImperativeHandle(props.addRef,()=>()=> {
+    const initial={title:'',content:'',category:filter in categories?filter:idea?'project':'work',pinned:filter==='pinned'};
+    open({mode:'new',draft:readDraft(draftKey,initial)});
   });
-  const [content, setContent] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem(NOTE_DRAFT_STORAGE_KEY);
-      if (saved) return JSON.parse(saved).content || '';
-    } catch {
-      // ignore
+  const mode=sheet?.mode;
+  useEffect(()=>{
+    if(!mode)return;
+    const dialog=panel.current!;
+    if(!dialog.open)dialog.showModal();
+    dialog.scrollTop=0;
+    if(mode!=='read')titleField.current?.focus();
+  },[mode]);
+  const close=()=>{panel.current?.close();setSheet(null);};
+  const dismiss=()=>{
+    if(saving)return;
+    if(sheet?.mode==='edit'&&sheet.item){
+      const {draft,item}=sheet;
+      if((Object.keys(draft) as (keyof Draft)[]).some(k=>draft[k]!==item[k])&&!window.confirm('تغییرات ذخیره نشده کنار گذاشته شود؟'))return;
+      open({mode:'read',draft:item,item});
+    }else close();
+  };
+  const update=(patch:Partial<Draft>)=>{
+    if(!sheet)return;
+    const draft={...sheet.draft,...patch};
+    setSheet({...sheet,draft});
+    if(sheet.mode==='new'){
+      try{sessionStorage.setItem(draftKey,JSON.stringify(draft));}catch{setFeedback('ذخیرهٔ پیش‌نویس در این مرورگر ممکن نیست.');}
     }
-    return '';
-  });
-  const [category, setCategory] = useState<UsefulInfoCategory>(() => {
-    try {
-      const saved = sessionStorage.getItem(NOTE_DRAFT_STORAGE_KEY);
-      if (saved) return JSON.parse(saved).category || 'work';
-    } catch {
-      // ignore
-    }
-    return 'work';
-  });
-  const [pinned, setPinned] = useState<boolean>(true);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const [confirmCancelEdit, setConfirmCancelEdit] = useState(false);
-
-  const [selectedCategory, setSelectedCategory] = useState<UsefulInfoCategory | 'all'>('all');
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [visibleCount, setVisibleCount] = useState<number>(50);
-  const titleInputRef = useRef<HTMLInputElement>(null);
-  const ideaAddRef=useRef<()=>void>(null);
-  React.useImperativeHandle(addRef,()=>()=>{if(activeSubTab==='ideas'&&ideaAddRef.current)return ideaAddRef.current();titleInputRef.current?.scrollIntoView({block:'center'});titleInputRef.current?.focus();});
-
-  useEffect(() => {
-    if (!editingId) {
-      try {
-        sessionStorage.setItem(
-          NOTE_DRAFT_STORAGE_KEY,
-          JSON.stringify({ title, content, category })
-        );
-      } catch {
-        // ignore
-      }
-    }
-  }, [title, content, category, editingId]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  };
+  async function save(e:React.FormEvent){
     e.preventDefault();
-    if (!title.trim() || !content.trim() || isSaving) return;
-
-    setIsSaving(true);
+    if(!sheet||saving)return;
+    const {item,draft}=sheet;
+    const title=draft.title.trim(),content=draft.content.trim();
+    if(!title||(!idea&&!content))return;
+    if(item&&(!entries.some(t=>t.id===item.id&&t.revision===item.revision))){
+      setFeedback('این نوشته تغییر کرده. دوباره بازش کن.');return;
+    }
+    setSaving(true);
     try {
-      let ok: boolean | void = true;
-      if (editingId) {
-        ok = await onUpdateItem(editingId, {
-          title: title.trim(),
-          content: content.trim(),
-          category,
-          pinned,
-          updatedAt: new Intl.DateTimeFormat('fa-IR-u-nu-latn', {
-            month: 'short',
-            day: 'numeric',
-          }).format(new Date()),
-        });
-        if (ok !== false) {
-          setEditingId(null);
-          setConfirmCancelEdit(false);
-        }
-      } else {
-        ok = await onAddItem({
-          title: title.trim(),
-          content: content.trim(),
-          category,
-          pinned,
-        });
-      }
-
-      if (ok !== false) {
-        setTitle('');
-        setContent('');
-        setCategory('work');
-        setPinned(false);
-        try {
-          sessionStorage.removeItem(NOTE_DRAFT_STORAGE_KEY);
-        } catch {
-          // ignore
-        }
-      }
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleStartEdit = (item: UsefulInfoItem) => {
-    setEditingId(item.id);
-    setConfirmCancelEdit(false);
-    setTitle(item.title);
-    setContent(item.content);
-    setCategory(item.category);
-    setPinned(!!item.pinned);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleCancelEdit = (force = false) => {
-    if (!force && editingId) {
-      const original = items.find((i) => i.id === editingId);
-      const isDirty =
-        original &&
-        (title.trim() !== original.title.trim() ||
-          content.trim() !== original.content.trim() ||
-          category !== original.category ||
-          pinned !== !!original.pinned);
-      if (isDirty && !confirmCancelEdit) {
-        setConfirmCancelEdit(true);
-        return;
-      }
-    }
-    setEditingId(null);
-    setConfirmCancelEdit(false);
-    setTitle('');
-    setContent('');
-    setCategory('work');
-    setPinned(false);
-  };
-
-  const handleCopyContent = async (id: string, text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      // Clipboard failed or denied
-    }
-  };
-
-  const filteredItems = items
-    .filter(item=>selectedCategory==='all'||item.category===selectedCategory)
-    .sort((a, b) => {
-      if (a.pinned && !b.pinned) return -1;
-      if (!a.pinned && b.pinned) return 1;
-      return 0;
-    });
-
-  const visibleItems = filteredItems.slice(0, visibleCount);
-  const hasMoreItems = filteredItems.length > visibleCount;
-
-  const hasIdeasSupport = Boolean(ideas && onAddIdea && onConvertIdeaToTask && onDeleteIdea);
-
-  return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      {/* Unified Sub-Tab Switcher (Notes & References vs Ideas) */}
-      {hasIdeasSupport && (
-        <div className="flex items-center justify-between gap-3 bg-surface-1 p-2 rounded-[18px] border border-token-subtle">
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('notes')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                activeSubTab === 'notes'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              <Bookmark className="w-4 h-4" />
-              <span>یادداشت‌ها و مراجع ({displayNumber(items.length)})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('ideas')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                activeSubTab === 'ideas'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              <Lightbulb className="w-4 h-4" />
-              <span>ایده‌ها ({displayNumber(ideas?.length ?? 0)})</span>
-            </button>
-          </div>
-          <span className="hidden sm:inline text-[11px] text-slate-400 pl-2">
-            ذخیرهٔ آفلاین یادداشت‌ها، لینک‌ها و ایده‌های قابل تبدیل به کار
-          </span>
-        </div>
-      )}
-
-      {activeSubTab === 'ideas' && hasIdeasSupport && ideas && onAddIdea && onConvertIdeaToTask && onDeleteIdea ? (
-        <NotesAndIdeasView addRef={ideaAddRef}
-          ideas={ideas}
-          tasks={tasks}
-          onAddIdea={onAddIdea}
-          onUpdateIdea={onUpdateIdea}
-          onConvertIdeaToTask={onConvertIdeaToTask}
-          onDeleteIdea={onDeleteIdea}
-        />
-      ) : (
-        <>
-          {/* Header & Quick Add Form */}
-          <section className="vr-note-editor space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h2 className="text-base font-semibold">{editingId?'ویرایش یادداشت':'یادداشت جدید'}</h2>
-              {editingId && (
-                <div className="flex items-center gap-2 self-start sm:self-center">
-                  {confirmCancelEdit ? (
-                    <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1.5 rounded-xl text-xs">
-                      <span className="text-amber-700 dark:text-amber-300 font-bold">
-                        تغییرات ذخیره نشده است. لغو شود؟
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCancelEdit(true)}
-                        className="px-2 py-0.5 rounded-lg bg-rose-600 text-white font-bold cursor-pointer"
-                      >
-                        بله
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmCancelEdit(false)}
-                        className="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer"
-                      >
-                        ادامه ویرایش
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleCancelEdit(false)}
-                      className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center gap-1 hover:bg-slate-200 transition cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                      <span>انصراف از ویرایش</span>
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="md:col-span-2">
-                  <label
-                    htmlFor="useful-info-title-input"
-                    className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5"
-                  >
-                    عنوان یادداشت
-                  </label>
-                  <input
-                    id="useful-info-title-input"
-                    ref={titleInputRef}
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="مثلاً: دستورات گیت، لینک‌های پروژه، چک‌لیست انتشار یا نکتهٔ مهم..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="useful-info-category-select"
-                    className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5"
-                  >
-                    دسته‌بندی
-                  </label>
-                  <select
-                    id="useful-info-category-select"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value as UsefulInfoCategory)}
-                    aria-label="دسته‌بندی یادداشت"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    <option value="work">کاری و چک‌لیست</option>
-                    <option value="links">لینک و مرجع</option>
-                    <option value="code">کد و دستورالعمل</option>
-                    <option value="personal">شخصی و ضروری</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="useful-info-content-textarea"
-                  className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5"
-                >
-                  متن، جزئیات، کد یا لینک‌ها
-                </label>
-                <textarea
-                  id="useful-info-content-textarea"
-                  rows={3}
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder="متن کامل، لینک‌ها، کدها یا نکات مهم را اینجا وارد کنید..."
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-800 dark:text-white leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                <label className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={pinned}
-                    onChange={(e) => setPinned(e.target.checked)}
-                    className="rounded accent-indigo-600 w-4 h-4"
-                  />
-                  <Pin className="w-3.5 h-3.5 text-amber-500" />
-                  <span>سنجاق شدن در بالای فهرست</span>
-                </label>
-
-                <button
-                  type="submit"
-                  disabled={!title.trim() || !content.trim() || isSaving}
-                  className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition cursor-pointer active:scale-95"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>
-                    {isSaving
-                      ? 'در حال ذخیره...'
-                      : editingId
-                      ? 'ذخیرهٔ تغییرات'
-                      : 'ثبت یادداشت'}
-                  </span>
-                </button>
-              </div>
-            </form>
-          </section>
-
-          {/* Category filter */}
-          <section className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <button
-                type="button"
-                onClick={() => setSelectedCategory('all')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
-                  selectedCategory === 'all'
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                همه ({displayNumber(items.length)})
-              </button>
-              {(Object.keys(CATEGORY_META) as UsefulInfoCategory[]).map((catKey) => {
-                const meta = CATEGORY_META[catKey];
-                const isSelected = selectedCategory === catKey;
-                return (
-                  <button
-                    key={catKey}
-                    type="button"
-                    onClick={() => setSelectedCategory(catKey)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
-                      isSelected
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    {meta.label}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Cards Grid */}
-          {filteredItems.length === 0 ? (
-            <div
-              data-testid="notes-empty-state"
-              className="bg-surface-1 p-12 rounded-[18px] border border-token-subtle text-center space-y-3"
-            >
-              <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 mx-auto flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                <Bookmark className="w-7 h-7" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">
-                  {items.length === 0
-                    ? 'هنوز هیچ یادداشتی ثبت نشده است'
-                    : 'موردی با فیلتر یا جست‌وجوی فعلی یافت نشد'}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-                  {items.length === 0
-                    ? 'دستورات، لینک‌های پرکاربرد، چک‌لیست‌ها یا نکات مهم خود را ذخیره کنید تا همیشه آفلاین در دسترس باشند.'
-                    : 'می‌توانید فیلتر دسته‌بندی یا عبارت جست‌وجو را پاک کنید یا یک یادداشت جدید بسازید.'}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                    titleInputRef.current?.focus();
-                  }}
-                  className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  ثبت یادداشت جدید
-                </button>
-                {selectedCategory !== 'all' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedCategory('all');
-                    }}
-                    className="inline-flex items-center gap-2 bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer"
-                  >
-                    پاک کردن فیلترها
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {visibleItems.map((item) => {
-                  const meta = CATEGORY_META[item.category] || CATEGORY_META.work;
-                  const CatIcon = meta.icon;
-                  const isCopied = copiedId === item.id;
-
-                  return (
-                    <div
-                      key={item.id}
-                      className={`bg-surface-1 p-5 rounded-[18px] border transition-all flex flex-col justify-between gap-4 ${
-                        item.pinned
-                          ? 'border-amber-500/40 dark:border-amber-500/30 ring-1 ring-amber-500/10'
-                          : 'border-token-subtle'
-                      }`}
-                    >
-                      <div className="space-y-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${meta.colorClass}`}
-                            >
-                              <CatIcon className="w-3 h-3" />
-                              <span>{meta.label}</span>
-                            </span>
-                            {item.pinned && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-black bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                                <Pin className="w-3 h-3" />
-                                <span>سنجاق‌شده</span>
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => onUpdateItem(item.id, { pinned: !item.pinned })}
-                              title={item.pinned ? 'برداشتن سنجاق' : 'سنجاق کردن به بالا'}
-                              aria-label={
-                                item.pinned
-                                  ? `برداشتن سنجاق «${item.title}»`
-                                  : `سنجاق کردن «${item.title}»`
-                              }
-                              className={`p-1.5 rounded-xl transition cursor-pointer ${
-                                item.pinned
-                                  ? 'bg-amber-500/15 text-amber-500'
-                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-amber-500'
-                              }`}
-                            >
-                              <Pin className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleStartEdit(item)}
-                              title="ویرایش"
-                              aria-label={`ویرایش یادداشت «${item.title}»`}
-                              className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-indigo-500 transition cursor-pointer"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onDeleteItem(item.id)}
-                              title="حذف"
-                              aria-label={`حذف یادداشت «${item.title}»`}
-                              className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-500 transition cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-
-                        <h3 className="text-sm sm:text-base font-black text-slate-800 dark:text-white leading-snug">
-                          {item.title}
-                        </h3>
-
-                        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/60 dark:border-slate-800/80 text-xs sm:text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
-                          {item.content
-                            .split(/((?:https?:\/\/|mailto:)[^\s]+)/g)
-                            .map((part, idx) =>
-                              /^(?:https?:\/\/|mailto:)[^\s]+$/.test(part) &&
-                              isSafeExternalUrl(part) ? (
-                                <a
-                                  key={idx}
-                                  href={part}
-                                  target={window.KairosAndroidBridge || /Android/i.test(navigator.userAgent) ? '_self' : '_blank'}
-                                  rel="noopener noreferrer"
-                                  dir="ltr"
-                                  className="text-indigo-600 dark:text-indigo-400 underline break-all font-mono"
-                                >
-                                  {part}
-                                </a>
-                              ) : (
-                                <React.Fragment key={idx}>{part}</React.Fragment>
-                              )
-                            )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-slate-400">
-                        <span>{item.updatedAt ? 'ویرایش' : 'ثبت'} · {displayTimestamp(item.updatedAt || item.createdAt)}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyContent(item.id, item.content)}
-                          className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95 ${
-                            isCopied
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100'
-                          }`}
-                        >
-                          {isCopied ? (
-                            <>
-                              <Check className="w-3.5 h-3.5" />
-                              <span>کپی شد!</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3.5 h-3.5" />
-                              <span>کپی متن</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {hasMoreItems && (
-                <div className="pt-2 text-center">
-                  <button
-                    type="button"
-                    onClick={() => setVisibleCount((prev) => prev + 50)}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
-                  >
-                    نمایش موارد بیشتر ({displayNumber(filteredItems.length - visibleCount)} مورد دیگر)
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </>
-      )}
+      const noteData={title,content,pinned:draft.pinned,category:draft.category as UsefulInfoCategory};
+      const ideaData={title,note:content||undefined,pinned:draft.pinned,category:draft.category as IdeaCategory};
+      const ok=idea?(item?await props.onUpdateIdea!(item.id,ideaData):await props.onAddIdea!(ideaData))
+        :(item?await props.onUpdateItem(item.id,noteData):await props.onAddItem(noteData));
+      if(ok===false){setFeedback('ذخیره انجام نشد. دوباره تلاش کن.');return;}
+      if(!item)try{sessionStorage.removeItem(draftKey);}catch{}
+      if(filter!=='all'&&filter!==draft.category&&!(filter==='pinned'&&draft.pinned))setFilter('all');
+      close();
+    } finally {setSaving(false);}
+  }
+  const item=sheet?.item;
+  const linked=item&&idea&&props.tasks?.some(t=>t.sourceId===item.id&&!t.deletedAt);
+  return <section className="vr-notebook">
+    <div className="vr-text-tabs">
+      <button aria-pressed={!idea} onClick={()=>!idea||props.onSwitch('useful_info')}>یادداشت‌ها</button>
+      <button aria-pressed={idea} onClick={()=>idea||props.onSwitch('ideas')}>ایده‌ها</button>
     </div>
-  );
-};
+    <div className="vr-filter-line">
+      <label className="vr-filter-select"><select aria-label={'فیلتر '+label+'‌ها'} value={filter} onChange={e=>{setFilter(e.target.value);setLimit(50);}}>
+        <option value="all">همه</option><option value="pinned">سنجاق‌شده‌ها</option>
+        {Object.entries(categories).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+      </select><ChevronDown size={16}/></label>
+      <span>{shown.length} {label}</span>
+    </div>
+    {shown.slice(0,limit).map(entry=><button type="button" className="vr-entry" key={entry.id} onClick={()=>open({mode:'read',draft:entry,item:entry})}>
+      <strong dir="auto">{entry.title}</strong>
+      {entry.pinned&&<Pin size={16} aria-label="سنجاق‌شده"/>}
+      <span dir="auto">{entry.content||categories[entry.category]}</span>
+    </button>)}
+    {shown.length>limit&&<button className="vr-more" onClick={()=>setLimit(n=>n+50)}>نمایش بیشتر</button>}
+    {!shown.length&&<p className="vr-project-empty">{entries.length?'چیزی با این فیلتر پیدا نشد.':'برای نوشتن '+label+' از + استفاده کن.'}</p>}
+    <dialog ref={panel} dir="rtl" className="vr-picker vr-entry-dialog" aria-label={label}
+      onCancel={e=>{e.preventDefault();dismiss();}} onClick={e=>{if(e.target===e.currentTarget)dismiss();}}>
+      {sheet&&<div>
+        <header><strong>{mode==='read'?item?.title:mode==='new'?label+' جدید':'ویرایش '+label}</strong>
+          <button type="button" aria-label="بستن" onClick={dismiss} disabled={saving}><X size={20}/></button>
+        </header>
+        {mode==='read'&&item?<article>
+          <small>{categories[item.category]} · {displayTimestamp(item.date)}</small>
+          <p dir="auto">{item.content.split(/((?:https?:\/\/|mailto:)[^\s<>]+)/gi).map((part,i)=>i%2===1&&isSafeExternalUrl(part)
+            ?<a href={part} target="_blank" rel="noopener noreferrer" key={i}>{part}</a>:part)}</p>
+          <div className="vr-entry-tools">
+            <button onClick={()=>open({...sheet,mode:'edit'})}><Pencil size={17}/>ویرایش</button>
+            <button aria-pressed={item.pinned} disabled={saving} onClick={async()=>{
+              setSaving(true);
+              try{
+                const change={pinned:!item.pinned};
+                const ok=idea?await props.onUpdateIdea!(item.id,change):await props.onUpdateItem(item.id,change);
+                if(ok!==false)close();else setFeedback('سنجاق تغییر نکرد.');
+              }finally{setSaving(false);}
+            }}><Pin size={17}/>{item.pinned?'برداشتن سنجاق':'سنجاق'}</button>
+            <button onClick={async()=>{try{await navigator.clipboard.writeText(item.content||item.title);setFeedback('کپی شد.');}catch{setFeedback('متن را انتخاب و کپی کن.');}}}><Copy size={17}/>کپی</button>
+            {idea&&<button disabled={linked} onClick={()=>{close();props.onConvertIdeaToTask!(item.id);}}><ArrowUpRight size={17}/>{linked?'به کار تبدیل شده':'تبدیل به کار'}</button>}
+            <button className="vr-danger" onClick={()=>{close();if(idea)props.onDeleteIdea!(item.id);else props.onDeleteItem(item.id);}}><Trash2 size={17}/>حذف</button>
+          </div>
+        </article>:<form onSubmit={save}>
+          <label>عنوان {label}<input ref={titleField} value={sheet.draft.title} required onChange={e=>update({title:e.target.value})}/></label>
+          <label>متن {label}<textarea dir="auto" rows={6} required={!idea} value={sheet.draft.content} onChange={e=>update({content:e.target.value})}/></label>
+          <label>دسته‌بندی<select aria-label="دسته‌بندی" value={sheet.draft.category} onChange={e=>update({category:e.target.value})}>
+            {Object.entries(categories).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+          </select></label>
+          <label className="vr-pin-toggle"><input type="checkbox" checked={sheet.draft.pinned} onChange={e=>update({pinned:e.target.checked})}/>سنجاق به بالای فهرست</label>
+          <button type="submit" disabled={saving||!sheet.draft.title.trim()||(!idea&&!sheet.draft.content.trim())}><Check size={18}/>{mode==='new'?'ثبت '+label:'ذخیرهٔ تغییرات'}</button>
+        </form>}
+        {feedback&&<p role="status">{feedback}</p>}
+      </div>}
+    </dialog>
+  </section>;
+}

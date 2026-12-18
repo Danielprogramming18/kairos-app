@@ -1,3 +1,4 @@
+import {unlinkProjectTask} from '../../utils/projectStages';
 import type { PlanningRepository } from '../../application/repositories';
 import { emptyPlanning, validatePlanning, type PlanningState } from '../../domain/planning';
 import { nowIso, StorageConflictError } from '../../domain/models';
@@ -65,6 +66,16 @@ export function createDexiePlanningRepository(db: KairosWebDatabase, notify: () 
         const previous = await db.planningRecords.toArray();
         const current = joinPlanningRecords(previous);
         if (current.revision !== options.expectedRevision || next.revision !== current.revision + 1) throw Error('اطلاعات برنامه‌ریزی در پنجرهٔ دیگری تغییر کرده؛ تازه‌سازی کن.');
+        // Keep task links (including items in trash) consistent in this transaction.
+        const kept = new Set(next.projects.map(p=>p.id));
+        const removed = new Set(current.projects.filter(p=>!kept.has(p.id)).map(p=>p.id));
+        if (removed.size) {
+          const linked = (await db.tasks.toArray()).filter(t=>t.projectId && removed.has(t.projectId));
+          const updatedAt=nowIso();
+          if(linked.length) await db.tasks.bulkPut(linked.map(t=>({
+            ...unlinkProjectTask(t), revision:t.revision+1, updatedAt
+          })));
+        }
         if (options.createTask) await db.tasks.add(options.createTask);
         const patch = diffPlanningRecords(previous, records, options.expectedRevision);
         if (patch.deletes.length) await db.planningRecords.bulkDelete(patch.deletes);

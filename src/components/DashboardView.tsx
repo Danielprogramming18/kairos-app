@@ -139,11 +139,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="vr-today">
-      {topPriorities[0] && <div className="vr-next">
-        <button aria-label="تکمیل کار بعدی" onClick={() => onToggleTask(topPriorities[0].id)}><Circle size={20}/></button>
-        <span>{topPriorities[0].title}</span>
-        <button onClick={() => onStartFocusOnTask(topPriorities[0].id, topPriorities[0].title, topPriorities[0].duration)}>تمرکز</button>
-      </div>}
       <form onSubmit={handleQuickAddSubmit} className="space-y-2">
           <div className="relative flex items-center">
             <input

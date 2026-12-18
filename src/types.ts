@@ -49,6 +49,7 @@ export interface Task {
 export type IdeaCategory = 'project' | 'learning' | 'business' | 'personal';
 
 export interface Idea {
+  pinned?: boolean;
   id: string;
   title: string;
   note?: string;

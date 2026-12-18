@@ -32,7 +32,7 @@ export const Navigation: React.FC<NavigationProps> = ({ onAdd, canAdd, activeTab
   const desktopMain = orderedMain(desktop).filter(isVisibleFeature);
   const mobileMain = orderedMain(mobile);
   const editingMenu = activeTab === 'more' || activeTab === 'customize';
-  const addLabel=editingMenu?'افزودن میان‌بر':activeTab==='projects'?'افزودن در پروژه‌ها':activeTab==='calendar'?'افزودن کار در تقویم':activeTab==='habits'?'افزودن عادت':activeTab==='events'?'افزودن رویداد':activeTab==='useful_info'||activeTab==='ideas'?'افزودن یادداشت':'افزودن کار';
+  const addLabel=editingMenu?'افزودن میان‌بر':activeTab==='projects'?'افزودن در پروژه‌ها':activeTab==='calendar'?'افزودن کار در تقویم':activeTab==='habits'?'افزودن عادت':activeTab==='events'?'افزودن رویداد':activeTab==='ideas'?'افزودن ایده':activeTab==='useful_info'?'افزودن یادداشت':'افزودن کار';
   const splitIndex = Math.ceil(mobileMain.length / 2);
   const active = activeTab === 'deep_focus' ? 'pomodoro' : activeTab === 'ideas' ? 'useful_info' : activeTab;
   const badge = (id: FeatureId) => id === 'workspace' ? pendingTasksCount : id === 'useful_info' ? ideasCount + usefulInfoCount : 0;
