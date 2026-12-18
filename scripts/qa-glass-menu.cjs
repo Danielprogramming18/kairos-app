@@ -317,7 +317,7 @@ async function checkReleaseTools(page,base){
  const matched=page.locator('.vr-task-row').filter({hasText:'کار آزمایشی'});
  await matched.locator('.vr-task-title').click();
  await matched.getByRole('button',{name:'ویرایش کار کار آزمایشی',exact:true}).click();
- await page.locator('#task-modal-title-input').waitFor();
+ await page.waitForFunction(()=>{const input=document.querySelector('#task-modal-title-input');return input&&!input.matches(':disabled')&&input.value==='کار آزمایشی';});
  assert.equal(await page.locator('#task-modal-title-input').inputValue(),'کار آزمایشی');
  await page.getByRole('button',{name:'بستن پنجره',exact:true}).click();
  await page.goto(base+'#/today');

@@ -1,7 +1,7 @@
 import {usePlanning} from '../app/PlanningContext';
 import {JalaliDate} from './JalaliDate';
 import {quadrants} from './PriorityMatrix';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CheckSquare, Sparkles, X } from 'lucide-react';
 import type { FocusSession, Task } from '../types';
 import { TaskPlanningFields } from './PlanningViews';
@@ -38,7 +38,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, taskToEdit, defaul
   const closeEditor = () => { setExpanded({ project: false, advanced: false }); onClose(); };
   const field = <K extends keyof TaskEditorDraft>(key: K, value: TaskEditorDraft[K]) => setDraft(current => ({ ...current, [key]: value }));
 
-  useEffect(() => {
+  // Initialize the correct draft before paint, not after a stale or empty title appears.
+  useLayoutEffect(() => {
     if (!isOpen) { setLoaded(false); setExpanded({ project: false, advanced: false }); return; }
     let next = taskEditorDraft(taskToEdit, defaultDateKey ?? getTodayKey());
     if (!taskToEdit) {
