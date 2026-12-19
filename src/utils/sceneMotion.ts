@@ -36,7 +36,7 @@ export class ScenePerformance {
 
 // Match CSS background-size:cover with each photo's real aspect and focal point.
 export function photoRect(width:number, height:number, scene:Landscape, night:boolean, x:number, y:number) {
-  const ratio = scene === 'mountain' || (scene === 'moon' && !night) ? 1.5
+  const ratio = scene === 'mountain' ? 1.5
     : scene === 'forest' && !night ? 1100 / 389 : 16 / 9;
   const w = Math.max(width, height * ratio);
   const h = w / ratio;

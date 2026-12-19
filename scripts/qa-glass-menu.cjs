@@ -460,7 +460,8 @@ async function checkNightScenes(page,base){
  await theme('dark');
  const night=await previews();
  assert.equal(night.plain,'none');
- for(const id of ['mountain','forest','ocean','moon']){
+ assert.ok(!('moon' in day) && !('moon' in night));
+ for(const id of ['mountain','forest','ocean']){
    assert.notEqual(night[id],day[id]);
    assert.notEqual(night[id],'none');
  }

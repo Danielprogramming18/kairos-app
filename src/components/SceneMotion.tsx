@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { motionBudget, photoRect, ScenePerformance, type Landscape, type Quality, type Surface } from '../utils/sceneMotion';
 import type { Appearance } from '../utils/appearance';
+import { OceanMotion } from './OceanMotion';
 import { landscapePaint } from './landscapePaint';
 
 // Cache only for this visit. A demanding night effect must not penalize another
@@ -15,11 +16,17 @@ interface Props {
 }
 
 export function SceneMotion({scene,night,surface,mode}:Props) {
+  if(mode==='still')return null;
+  if(scene==='ocean')return <OceanMotion key={night?'night':'day'} night={night} surface={surface} dynamic={mode==='dynamic'}/>;
+  return <CanvasMotion scene={scene} night={night} surface={surface} mode={mode}/>;
+}
+
+function CanvasMotion({scene,night,surface,mode}:Props & {scene:Exclude<Landscape,'ocean'>}) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(()=>{
     const canvas=ref.current;
     const host=canvas?.parentElement;
-    if(!canvas||!host||mode==='still') return;
+    if(!canvas||!host) return;
     const photo=surface==='preview' ? host :
       host.querySelector<HTMLElement>(night?'.valorost-dusk':'.valorost-day');
     if(!photo) return;
@@ -138,7 +145,6 @@ export function SceneMotion({scene,night,surface,mode}:Props) {
     };
   },[scene,night,surface,mode]);
 
-  if(mode==='still')return null;
   return <canvas ref={ref} aria-hidden="true" className="vr-scene-motion" data-surface={surface}
     data-period={night?'night':'day'} width="0" height="0"/>;
 }

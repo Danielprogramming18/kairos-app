@@ -94,7 +94,7 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,mp4,svg,woff,woff2}'],
           globIgnores: ['فرانت.html', 'kairos-intro/latest.html'],
           // The introduction is a separate HTML document, even inside the app iframe.
           navigateFallbackDenylist: [/\/kairos-intro\//],
