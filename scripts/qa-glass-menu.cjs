@@ -29,6 +29,7 @@ const fs=require('node:fs');
    assert.equal(await page.locator('.valorost-quadrant').count(),4);
    for(const title of ['مهم و فوری','مهم و غیرفوری','فوری و غیرمهم','غیرمهم و غیرفوری']) assert.ok((await page.locator('.valorost-matrix').innerText()).includes(title));
   }
+  await checkSupport(page,base);
   for(const route of ['capacity','tracking']){
    await page.goto(base+'#/'+route);await page.locator('.vr-menu').waitFor();
   }
@@ -237,6 +238,32 @@ async function checkMobileMenu(page,mode) {
  await replacement.getByRole('button',{name:'انصراف'}).click();
  await replacement.waitFor({state:'hidden'});
  console.log('PASS compact More rows and shortcut picker in '+mode);
+}
+
+async function checkSupport(page,base) {
+ const url='https://goftino.com/c/Tb6bAt';
+ const context=page.context();
+ // Keep the automated test independent of the external service and never
+ // submit a real support conversation.
+ await context.route(url, route=>route.fulfill({contentType:'text/html',body:'<title>Support test</title>'}));
+ try {
+  for(const path of ['#/more','#/settings?section=help']){
+   await page.goto(base+path);
+   const link=page.getByRole('link',{name:'پشتیبانی و بازخورد',exact:true});
+   await link.waitFor();
+   assert.equal(await link.getAttribute('href'),url);
+   assert.equal(await link.getAttribute('target'),'_blank');
+   assert.match(await link.getAttribute('rel'),/\bnoopener\b/);
+   assert.match(await link.getAttribute('rel'),/\bnoreferrer\b/);
+   const original=page.url();
+   const [popup]=await Promise.all([page.waitForEvent('popup'),link.click()]);
+   try {
+    await popup.waitForURL(url);
+    assert.equal(page.url(),original);
+   } finally {await popup.close();}
+  }
+ } finally {await context.unroute(url);}
+ console.log('PASS direct Goftino support link in More and Settings, opens separately');
 }
 
 async function checkMenuRows(page) {

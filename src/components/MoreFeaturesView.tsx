@@ -6,6 +6,7 @@ import { useModalFocusTrap } from '../utils/useModalFocusTrap';
 import { defaultMenuLayout, featureLocation, menuGroup, moveFeatureAfter, moveFeatureBefore, displayMenuLayout, MOBILE_MAIN_CAPACITY, orderedMain, reorderFeature, setFeatureLocation, setFeaturePinned, type MenuLocation, type MenuMode } from '../utils/menuLayout';
 import { FEATURES, FEATURE_GROUP_LABELS, NAV_LABELS, isVisibleFeature, type FeatureId } from './planningNavigation';
 import { FEATURE_ICONS } from './featureIcons';
+import { SupportLink } from './SupportLink';
 import { Field, PlanningShell } from './PlanningShared';
 import './menuFeatures.css';
 
@@ -101,6 +102,7 @@ export function MoreFeaturesView({ onNavigate }: FeatureViewProps) {
         {showMatrix && <button className="vr-menu-row" type="button" onClick={() => onNavigate('workspace', 'priorities')}><span className="vr-menu-icon"><LayoutGrid size={20}/></span><span className="vr-menu-copy"><strong>ماتریس اولویت‌ها</strong></span><ChevronLeft className="vr-menu-chevron" size={17}/></button>}
         {showCustomize&&<button className="vr-menu-row" type="button" onClick={()=>onNavigate('customize')}><span className="vr-menu-icon"><Settings2 size={20}/></span><span className="vr-menu-copy"><strong>شخصی‌سازی منو</strong></span><ChevronLeft className="vr-menu-chevron" size={17}/></button>}
         {features.map(feature => { const Icon = FEATURE_ICONS[feature.id]; return <button className="vr-menu-row" key={feature.id} type="button" onClick={() => onNavigate(feature.id)}><span className="vr-menu-icon"><Icon size={20}/></span><span className="vr-menu-copy"><strong>{feature.title}</strong></span><ChevronLeft className="vr-menu-chevron" size={17}/></button>; })}
+        {showCustomize && <SupportLink/>}
       </div></section>;
     })}
   </section>;

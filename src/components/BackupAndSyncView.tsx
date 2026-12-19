@@ -1,4 +1,5 @@
 import {AppearanceSettings} from './AppearanceSettings';
+import {SupportLink} from './SupportLink';
 import type {Appearance} from '../utils/appearance';
 import {ChevronLeft,Settings2,BookOpen,Info,Palette,Share2} from 'lucide-react';
 import {detectHostCapabilities} from '../utils/hostCapabilities';
@@ -338,7 +339,7 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
       {!section&&<div className="vr-settings-menu">
        {[[{id:'appearance',title:'ظاهر و تم‌ها',Icon:Palette},{id:'navigation',title:'شخصی‌سازی نوار پیمایش',Icon:Settings2},{id:'sound',title:'صدا و اعلان‌ها',Icon:Bell}],[{id:'backup',title:'پشتیبان‌گیری و بازیابی',Icon:ShieldCheck},{id:'trash',title:'سطل زباله',Icon:Trash2}],[{id:'help',title:'راهنما و پشتیبانی',Icon:BookOpen},{id:'about',title:'درباره والوروست',Icon:Info}]].map((group,i)=><div className="vr-menu-list" key={i}>{group.map(({id,title,Icon})=><button type="button" className="vr-menu-row" key={id} onClick={()=>id==='navigation'?onCustomize():navigate(id)}><span className="vr-menu-icon"><Icon size={20}/></span><strong className="vr-menu-copy">{title}</strong><ChevronLeft size={17}/></button>)}</div>)}
       </div>}
-      {section==='help'&&<section className="vr-setting-panel"><h3>راهنما و پشتیبانی</h3><p>برای گزارش مشکل یا ارسال پیشنهاد از پیوند زیر استفاده کن.</p><a href="https://github.com/danielprogramming18/kairos-app/issues" target="_blank" rel="noopener noreferrer">ثبت پیشنهاد یا گزارش مشکل در گیت‌هاب</a></section>}
+      {section==='help'&&<section className="vr-setting-panel"><h3>راهنما و پشتیبانی</h3><p>سؤال، گزارش مشکل یا پیشنهادت رو برای ما بفرست. گفتگو در گفتینو باز می‌شه و به اینترنت نیاز داره.</p><SupportLink/></section>}
       {section==='about'&&<section className="vr-setting-panel"><h3>VALOROST</h3><p>برنامه‌ریز شخصی و آفلاین برای مدیریت کارها، تمرکز و اهداف.</p><p>اطلاعات روی دستگاه ذخیره می‌شود. از فایل پشتیبان در جای امن نگهداری کن.</p><button className="vr-primary" onClick={async()=>{try{if(navigator.share)await navigator.share({title:'Valorost',url:'https://danielprogramming18.github.io/kairos-app/'});else await navigator.clipboard.writeText('https://danielprogramming18.github.io/kairos-app/');}catch{}}}><Share2 size={16}/>اشتراک‌گذاری برنامه</button></section>}
       {/* 0. Appearance (ظاهر) & Sound Preferences */}
       <section hidden={section!=='appearance'} className="vr-setting-panel space-y-5">
