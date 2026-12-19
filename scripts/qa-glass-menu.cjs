@@ -378,7 +378,10 @@ async function checkReleaseTools(page,base){
  // A silent test WAV; no external music or user content.
  const wav=Buffer.alloc(8044);wav.write('RIFF',0);wav.writeUInt32LE(8036,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(8000,28);wav.writeUInt16LE(1,32);wav.writeUInt16LE(8,34);wav.write('data',36);wav.writeUInt32LE(8000,40);wav.fill(128,44);
  await page.waitForFunction(()=>!document.querySelector('input[aria-label="افزودن موسیقی"]')?.disabled);
- await page.getByLabel('افزودن موسیقی',{exact:true}).setInputFiles({name:'silence.wav',mimeType:'audio/wav',buffer:wav});
+ const upload=page.getByLabel('افزودن موسیقی',{exact:true});
+ const [chooser]=await Promise.all([page.waitForEvent('filechooser'),upload.click()]);
+ await chooser.setFiles({name:'silence.wav',mimeType:'audio/wav',buffer:wav});
+ assert.equal(await page.locator('.vr-music-add').evaluate(n=>getComputedStyle(n).outlineStyle),'none');
  await page.getByRole('button',{name:'silence',exact:true}).waitFor();
  const mute=page.getByRole('button',{name:'قطع صدای موسیقی',exact:true});
  const unmute=page.getByRole('button',{name:'وصل صدای موسیقی',exact:true});
@@ -604,6 +607,10 @@ async function checkCleanViews(page,base){
  await button('حذف کار').click();
  await button('بله، حذف شود').click();
  await button('گزینه‌های کار حذف آزمایشی').waitFor({state:'hidden'});
+ const notices=page.locator('[role=status][aria-live=polite]');
+ assert.equal(await notices.getByText('کار به سطل زباله منتقل شد.',{exact:true}).count(),0);
+ assert.equal(await notices.getByRole('button',{name:'واگرد (Undo)',exact:true}).count(),0);
+ console.log('PASS music picker without pointer outline and task deletion without toast or undo');
  await page.locator('.valorost-back').click();
  await button('باز کردن پروژه مسیر یادگیری').waitFor();
  assert.equal(await page.locator('.vr-project-cards .vr-journey').count(),2);

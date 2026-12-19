@@ -1404,16 +1404,7 @@ export default function App() {
     } else if (type === 'task') {
       executeStorageMutation(
         'حذف نرم کار',
-        () => container.tasks.softDeleteTask(id),
-        () => {
-          showToast('کار به سطل زباله منتقل شد.', 'info', () => {
-            executeStorageMutation(
-              'واگرد حذف کار',
-              () => container.tasks.restoreTask(id),
-              () => showToast('کار حذف‌شده بازیابی شد.', 'success')
-            );
-          });
-        }
+        () => container.tasks.softDeleteTask(id)
       );
     } else if (type === 'idea' || type === 'useful_info') {
       const label = type === 'idea' ? 'ایده' : 'یادداشت';
