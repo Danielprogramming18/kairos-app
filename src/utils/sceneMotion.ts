@@ -12,7 +12,7 @@ export function motionBudget(surface: Surface, quality: Quality, mode: Appearanc
     fps: quality === 'still' ? 0 : home ? (full ? (mode==='dynamic' ? 30 : 24) : 15) : (full ? 18 : 12),
     pixels: surface === 'preview' ? 56000 : full ? 320000 : 116000,
     scale: full ? 1.65 : 1,
-    detail: (full ? (mode==='dynamic' ? 1 : .85) : .55) * (home ? 1 : surface === 'focus' ? .88 : .65),
+    detail: (full ? (mode==='dynamic' ? 1 : .69) : .50) * (home ? 1 : surface === 'focus' ? .88 : .65),
   };
 }
 
@@ -41,4 +41,17 @@ export function photoRect(width:number, height:number, scene:Landscape, night:bo
   const w = Math.max(width, height * ratio);
   const h = w / ratio;
   return {x:(width-w)*x, y:(height-h)*y, w, h};
+}
+
+// Keep the redraw cadence smooth. In automatic mode motion eases into a lull
+// and picks up again, with less activity around the focus clock.
+export function sceneTime(elapsed:number,surface:Surface,dynamic:boolean) {
+  if(dynamic)return elapsed*(surface==='focus' ? .9 : 1);
+  const rate=surface==='focus' ? .52 : .68;
+  return rate*(elapsed-.75*Math.sin(elapsed*.55));
+}
+
+export function surfRate(surface:Surface,dynamic:boolean) {
+  if(dynamic)return surface==='focus' ? .9 : 1;
+  return surface==='focus' ? .61 : .72;
 }

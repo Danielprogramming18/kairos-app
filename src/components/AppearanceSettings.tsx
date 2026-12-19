@@ -9,7 +9,7 @@ export function AppearanceSettings({value,onChange,motion,onMotion,night}:{night
    {value.scene===s.id&&s.id!=='plain'&&<SceneMotion scene={s.id} surface="preview" night={night} mode={value.motion}/>}
    {value.scene===s.id&&<span><Check size={18}/></span>}</div><strong>{s.title}</strong></button>)}</div>
  {value.scene!=='plain'&&<label className="vr-setting-switch">
-   <span>حرکت منظره<small>{value.motion==='still'?'عکس ثابت':value.motion==='dynamic'?'حرکت و جزئیات بیشتر':'تنظیم کیفیت برای هر منظره'}</small></span>
+   <span>حرکت منظره<small>{value.motion==='still'?'عکس ثابت':value.motion==='dynamic'?'حرکت و جزئیات بیشتر':'حرکت ملایم با تنظیم خودکار کیفیت'}</small></span>
    <select aria-label="حرکت منظره" value={value.motion} onChange={e=>set('motion',e.target.value as Appearance['motion'])}>
      <option value="auto">خودکار</option>
      <option value="dynamic">پویا</option>

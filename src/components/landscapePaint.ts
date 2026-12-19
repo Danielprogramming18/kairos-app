@@ -26,7 +26,7 @@ export function landscapePaint(c:Brush, scene:Exclude<Landscape,'ocean'>, night:
   const aurora = mountain && night ? northernLights() : undefined;
   const gold = mountain && !night ? glow('255,218,122') : undefined;
   const white = glow('247,252,255');
-  const tint = glow(scene === 'forest' ? '236,255,140' : '41,207,255');
+  const tint = scene==='forest' ? glow('236,255,140') : undefined;
   // Stable coordinates avoid flickers on pause, crop changes and quality changes.
   let seed = 907;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -63,7 +63,7 @@ export function landscapePaint(c:Brush, scene:Exclude<Landscape,'ocean'>, night:
       const summit=height*.546;
       const gust=.5+.5*sin(1.17*time);
       if(gold){
-        const pulse=(.5+.5*cos(.94*time-1.6))**4;
+        const pulse=.78*(.5+.5*cos(.62*time-1.6))**5;
         // Sunlight fans out above the summit as the thin cloud clears.
         c.save();
         c.translate(493,summit);
@@ -89,7 +89,7 @@ export function landscapePaint(c:Brush, scene:Exclude<Landscape,'ocean'>, night:
       }
       if(!night)alpineFlight(c,time,height);
     }
-    if(forest){
+    if(tint){
       for(let i=0;i<(night?30:24)*detail;i++){
         const {u,v,phase,size}=points[i];
         const x=u*1000+24*sin(time*.79+phase);
@@ -101,7 +101,7 @@ export function landscapePaint(c:Brush, scene:Exclude<Landscape,'ocean'>, night:
       }
     }
     if(night && !forest && detail>.45){
-      const pass=(time+20)%25;
+      const pass=(time+24)%36;
       if(pass<1.6){
         const p=pass/1.6;
         const x=652-p*231, y=height*(.055+.18*p);

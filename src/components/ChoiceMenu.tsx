@@ -39,10 +39,16 @@ export function ChoiceMenu() {
     if (!field || !panel.current) return;
     const dialog = panel.current;
     dialog.showModal();
-    const selected = dialog.querySelector<HTMLElement>('input, [aria-pressed=true]:enabled') ??
-      dialog.querySelector<HTMLElement>('.vr-options button:enabled');
-    selected?.focus();
-    selected?.scrollIntoView({block:'nearest'});
+    // On touch, let the user browse before choosing to bring up the keyboard.
+    const options=dialog.querySelector<HTMLElement>('.vr-options');
+    const selected=options?.querySelector<HTMLElement>('button[aria-pressed=true]:enabled') ??
+      options?.querySelector<HTMLElement>('button:enabled');
+    const search=window.matchMedia('(pointer:coarse)').matches ? null : dialog.querySelector('input');
+    (search??selected)?.focus({preventScroll:true});
+    if(!search && options && selected){
+      const offset=selected.getBoundingClientRect().top-options.getBoundingClientRect().top;
+      if(offset+selected.offsetHeight>options.clientHeight)options.scrollTop+=offset-options.clientHeight+selected.offsetHeight;
+    }
   }, [field]);
 
   if (!field) return null;

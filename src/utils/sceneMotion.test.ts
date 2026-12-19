@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeAppearance } from './appearance';
-import { ScenePerformance, motionBudget, photoRect } from './sceneMotion';
+import { ScenePerformance, motionBudget, photoRect, sceneTime, surfRate } from './sceneMotion';
 
 test('motion preferences default safely for existing users',()=>{
   const migrated=normalizeAppearance({scene:'moon',accent:'rose',motion:'dynamic'});
@@ -50,4 +50,18 @@ test('the overlay follows the same cover crop in portrait, landscape and focus',
       }
     }
   }
+});
+
+test('automatic motion stays forward and gentler than dynamic, especially during focus',()=>{
+  let last=0;
+  for(let i=1;i<=600;i++){
+    const t=i/10;
+    const home=sceneTime(t,'home',false);
+    assert.ok(home>last && home-last<.1);
+    assert.ok(sceneTime(t,'focus',false)<home && home<sceneTime(t,'home',true));
+    last=home;
+  }
+  assert.ok(motionBudget('home','full').detail<motionBudget('home','full','dynamic').detail);
+  assert.ok(surfRate('focus',false)<surfRate('home',false));
+  assert.ok(surfRate('home',false)<surfRate('home',true));
 });

@@ -1,6 +1,7 @@
 import {applyAppearance,readAppearance,saveAppearance} from './utils/appearance';
 import {nextRepeatedTask, delayReminder} from './utils/repeatingTasks';
 import {resolveReminder, taskReminderTiming} from './domain/reminders';
+import {useKeyboardViewport} from './utils/useKeyboardViewport';
 import {ChoiceMenu} from './components/ChoiceMenu';
 import {useFocusMusic} from './app/useFocusMusic';
 import {usePlanning} from './app/PlanningContext';
@@ -222,6 +223,7 @@ export default function App() {
   const resolvedTheme: ResolvedTheme =
     themePreference === 'system' ? deviceTheme : themePreference;
 
+  useKeyboardViewport();
   const [appearance,setAppearance]=useState(readAppearance);
   React.useLayoutEffect(()=>{applyAppearance(appearance);saveAppearance(appearance);},[appearance]);
   const [motionEnabled,setMotionEnabled]=useState(()=>{try{return localStorage.getItem('valorost.climb.motion')!=='off';}catch{return true;}});

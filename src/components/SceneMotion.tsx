@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { motionBudget, photoRect, ScenePerformance, type Landscape, type Quality, type Surface } from '../utils/sceneMotion';
+import { pauseWhileEditing } from './pauseWhileEditing';
+import { sceneTime, motionBudget, photoRect, ScenePerformance, type Landscape, type Quality, type Surface } from '../utils/sceneMotion';
 import type { Appearance } from '../utils/appearance';
 import { OceanMotion } from './OceanMotion';
 import { landscapePaint } from './landscapePaint';
@@ -34,7 +35,7 @@ function CanvasMotion({scene,night,surface,mode}:Props & {scene:Exclude<Landscap
     let quality:Quality=levels.get(key)??'full';
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     let shown=!('IntersectionObserver' in window);
-    let scrolling=false, frame=0, resume=0, running=false;
+    let editing=false, scrolling=false, frame=0, resume=0, running=false;
     let last=0, due=0, elapsed=0;
     let budget=motionBudget(surface,quality,mode);
     let monitor=new ScenePerformance();
@@ -90,7 +91,7 @@ function CanvasMotion({scene,night,surface,mode}:Props & {scene:Exclude<Landscap
         context.resetTransform();
         context.clearRect(0,0,canvas.width,canvas.height);
         context.restore();
-        draw(elapsed*(surface==='focus' ? .9 : 1),aspect,budget.detail);
+        draw(sceneTime(elapsed,surface,mode==='dynamic'),aspect,budget.detail);
         if(delta && monitor.sample(delta,performance.now()-start,budget.fps)){
           quality=quality==='full'?'lite':'still';
           levels.set(key,quality);
@@ -106,7 +107,7 @@ function CanvasMotion({scene,night,surface,mode}:Props & {scene:Exclude<Landscap
     }
     const sync=()=>{
       if(quality==='still'||reduced.matches){reset();return;}
-      if(!shown||document.hidden||scrolling){
+      if(!shown||document.hidden||editing||scrolling){
         stop();
         setState('paused');
       }else if(!running){
@@ -115,6 +116,7 @@ function CanvasMotion({scene,night,surface,mode}:Props & {scene:Exclude<Landscap
         frame=requestAnimationFrame(tick);
       }
     }
+    const stopWatching=pauseWhileEditing(value=>{editing=value;sync();});
     const resize=()=>{measure=true;sync();};
     const scroll=()=>{
       if(!scrolling){scrolling=true;sync();}
@@ -136,6 +138,7 @@ function CanvasMotion({scene,night,surface,mode}:Props & {scene:Exclude<Landscap
     return ()=>{
       reset();
       clearTimeout(resume);
+      stopWatching();
       visibility?.disconnect();
       size?.disconnect();
       reduced.removeEventListener?.('change',sync);

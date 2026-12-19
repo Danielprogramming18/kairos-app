@@ -290,7 +290,7 @@ body {background:var(--bg-app);color:var(--text-primary)}
 .vr-picker {
  margin:auto;padding:0;width:min(410px,calc(100vw - 28px));border-radius:24px;
  color:var(--text-primary);background:var(--bg-glass-popover);border:1px solid var(--border-glass);
- box-shadow:0 22px 80px #08051f42;max-height:85dvh;overflow:hidden
+ box-shadow:0 22px 80px #08051f42;max-height:min(85dvh,var(--vr-visible-height,100dvh));overflow:hidden
 }
 .vr-picker::backdrop {background:#0b0d214d;backdrop-filter:blur(4px)}
 .vr-picker>div {
@@ -875,9 +875,29 @@ html[data-density=comfortable] .valorost-app .vr-matrix-task-line{padding-block:
 .vr-habit-panel{display:flex;flex-direction:column;max-height:100%;overflow:hidden}
 .vr-habit-panel>form{min-height:0;overflow-y:auto;overscroll-behavior-y:none;padding:4px}
 .kte-backdrop .kte-panel{max-height:100%;overflow:hidden}
+.kairos-modal-backdrop:is(.kte-backdrop,:has(>.vr-habit-panel)){
+ top:var(--vr-visible-top,0px);bottom:auto;height:var(--vr-visible-height,100dvh)
+}
+@media(min-width:641px){
+ dialog.vr-picker{top:var(--vr-visible-top,0px);bottom:var(--vr-visible-bottom,0px)}
+}
+/* A small inherited field font triggers automatic zoom when focused on iOS.
+   Keep the same size before, during and after focus, including portal inputs. */
+@media(max-width:1023px),(any-pointer:coarse){
+ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ body :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=hidden],[type=button],[type=submit]),textarea,select,[contenteditable=true]){
+  font-size:max(16px,1rem)!important
+ }
+ .vr-picker input,.kte-scroll input,.kte-scroll textarea,.vr-today input{min-width:0;max-width:100%}
+ .vr-today input[aria-label="ثبت سریع کار جدید"]::placeholder{font-size:.78rem}
+ .valorost-app .vr-sort select{width:3.9em}
+ .kte-scroll{scroll-padding-block:10px;overflow-x:hidden}
+ .kte-scroll fieldset,.vr-list-editor,.vr-list-editor label{min-inline-size:0}
+}
 @media(max-width:640px){
  dialog.vr-picker{
-  position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:100%;max-height:calc(100dvh - env(safe-area-inset-top,0px));
+  position:fixed;inset:auto 0 var(--vr-visible-bottom,0px);margin:0;width:100%;max-width:100%;
+  max-height:calc(var(--vr-visible-height,100dvh) - env(safe-area-inset-top,0px));
   border:0;border-radius:20px 20px 0 0
  }
  dialog.vr-picker>div{

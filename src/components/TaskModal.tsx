@@ -33,7 +33,6 @@ export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, taskToEdit, defaul
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [byMatrix, setByMatrix] = useState(false);
   const [expanded, setExpanded] = useState({ project: false, advanced: false });
-  const [viewport, setViewport] = useState<{ height: number; top: number } | null>(null);
   const baseline = useRef('');
   const closeEditor = () => { setExpanded({ project: false, advanced: false }); onClose(); };
   const field = <K extends keyof TaskEditorDraft>(key: K, value: TaskEditorDraft[K]) => setDraft(current => ({ ...current, [key]: value }));
@@ -69,14 +68,6 @@ export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, taskToEdit, defaul
     setByMatrix(!!next.planning.quadrant);
     setExpanded({ project: false, advanced: false });
   }, [isOpen, taskToEdit?.id, defaultDateKey, defaultProjectId, defaultListId, defaultQuadrant, draftKey]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const visual = window.visualViewport;
-    const update = () => setViewport(visual ? { height: visual.height, top: visual.offsetTop } : null);
-    update(); visual?.addEventListener('resize', update); visual?.addEventListener('scroll', update);
-    return () => { visual?.removeEventListener('resize', update); visual?.removeEventListener('scroll', update); };
-  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || !loaded) return;
@@ -125,7 +116,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, taskToEdit, defaul
   };
 
   if (!isOpen) return null;
-  return <div className="kte-backdrop kairos-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" style={viewport ? { height: viewport.height, top: viewport.top, bottom: 'auto' } : undefined} onClick={event => { if (event.target === event.currentTarget && !saving) closeEditor(); }}>
+  return <div className="kte-backdrop kairos-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" onClick={event => { if (event.target === event.currentTarget && !saving) closeEditor(); }}>
     <div ref={modalRef} tabIndex={-1} className="kte-panel kairos-modal-panel">
       <header className="kte-header"><h3 id="task-modal-title"><CheckSquare className="w-5 h-5 text-indigo-500" />{taskToEdit ? 'ویرایش کار' : 'ثبت کار جدید'}</h3><button type="button" onClick={closeEditor} disabled={saving} aria-label="بستن پنجره"><X className="w-5 h-5" /></button></header>
       <form id="task-editor-form" noValidate onSubmit={submit} className="kte-scroll">

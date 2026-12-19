@@ -38,6 +38,7 @@ const fs=require('node:fs');
   await checkMobilePages(page,base);
   await checkReleaseTools(page,base);
   await checkPersonalListsAndAppearance(page,base);
+  await require('./qa-keyboard.cjs')(browser,base);
   await checkNightScenes(page,base);
   await require('./qa-scene-motion.cjs')(page,base);
   await checkCleanViews(page,base);

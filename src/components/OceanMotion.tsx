@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import day from '../assets/surf-day.mp4';
 import dusk from '../assets/surf-night.mp4';
-import type { Surface } from '../utils/sceneMotion';
+import { pauseWhileEditing } from './pauseWhileEditing';
+import { surfRate, type Surface } from '../utils/sceneMotion';
 
 // Replace the entire photographed breaker while playing. A translucent layer
 // would leave the original wave visible through the retreating water.
@@ -16,16 +17,16 @@ export function OceanMotion({night,surface,dynamic}:{
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     const abort=new AbortController();
     let visible=!('IntersectionObserver' in window);
-    let scrolling=false, requested=false, resume=0;
+    let editing=false, scrolling=false, requested=false, resume=0;
     let local:string|undefined;
     let attempt=0;
-    const wanted=()=>visible&&!document.hidden&&!scrolling&&!reduced.matches&&!abort.signal.aborted;
+    const wanted=()=>visible&&!editing&&!document.hidden&&!scrolling&&!reduced.matches&&!abort.signal.aborted;
     const still=()=>{video.dataset.state='still';};
     const start=()=>{
       if(!wanted()||!video.paused)return;
       const id=++attempt;
       video.muted=true;
-      video.playbackRate=(dynamic?1:.92)*(surface==='focus' ? .9 : 1);
+      video.playbackRate=surfRate(surface,dynamic);
       video.play().then(()=>{
         if(id===attempt&&wanted())video.dataset.state='playing';
       }).catch(()=>{
@@ -60,6 +61,7 @@ export function OceanMotion({night,surface,dynamic}:{
       }else if(!requested)void load();
       else if(video.hasAttribute('src'))start();
     };
+    const stopWatching=pauseWhileEditing(value=>{editing=value;sync();});
     const scroll=()=>{
       if(!scrolling){scrolling=true;sync();}
       clearTimeout(resume);
@@ -79,6 +81,7 @@ export function OceanMotion({night,surface,dynamic}:{
       abort.abort();
       attempt++;
       clearTimeout(resume);
+      stopWatching();
       observer?.disconnect();
       reduced.removeEventListener?.('change',sync);
       document.removeEventListener('visibilitychange',sync);

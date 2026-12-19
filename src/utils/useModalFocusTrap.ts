@@ -82,7 +82,7 @@ export function useModalFocusTrap<T extends HTMLElement = HTMLDivElement>(
       if (initialFocusSelector) {
         const preferred = container.querySelector<HTMLElement>(initialFocusSelector);
         if (preferred && !preferred.hasAttribute('disabled')) {
-          preferred.focus();
+          preferred.focus({preventScroll:true});
           return;
         }
       }
@@ -134,7 +134,7 @@ export function useModalFocusTrap<T extends HTMLElement = HTMLDivElement>(
       const prev = previousFocusRef.current;
       if (prev && typeof document !== 'undefined' && document.contains(prev)) {
         try {
-          prev.focus();
+          prev.focus({preventScroll:true});
         } catch {
           // Ignore focus restoration errors on detached nodes
         }
