@@ -380,10 +380,40 @@ async function checkReleaseTools(page,base){
  await page.waitForFunction(()=>!document.querySelector('input[aria-label="افزودن موسیقی"]')?.disabled);
  await page.getByLabel('افزودن موسیقی',{exact:true}).setInputFiles({name:'silence.wav',mimeType:'audio/wav',buffer:wav});
  await page.getByRole('button',{name:'silence',exact:true}).waitFor();
+ const mute=page.getByRole('button',{name:'قطع صدای موسیقی',exact:true});
+ const unmute=page.getByRole('button',{name:'وصل صدای موسیقی',exact:true});
+ await mute.click();
  await page.waitForTimeout(300);
  await page.reload();
+ await unmute.waitFor();
  await page.getByRole('button',{name:'silence',exact:true}).click();
  await page.getByRole('slider',{name:'موقعیت پخش موسیقی'}).waitFor();
+ // Observe the actual off-DOM player without changing playback behavior.
+ await page.evaluate(()=>{
+   const play=HTMLAudioElement.prototype.play;
+   HTMLAudioElement.prototype.play=function(){
+     if(this.src.startsWith('blob:')){
+       window.focusAudio=this;
+       window.focusPlayCount=(window.focusPlayCount||0)+1;
+     }
+     return play.call(this);
+   };
+ });
+ const timer=page.getByTestId('focus-timer-play-pause');
+ await timer.click();
+ await page.waitForFunction(()=>window.focusAudio?.muted && !window.focusAudio.paused);
+ await unmute.click();
+ await page.waitForFunction(()=>!window.focusAudio.muted && !window.focusAudio.paused);
+ const clockBeforeMute=await page.getByTestId('focus-timer-clock').innerText();
+ await mute.click();
+ await page.waitForFunction(before=>window.focusAudio.muted && !window.focusAudio.paused &&
+   document.querySelector('[data-testid=focus-timer-clock]').textContent!==before,clockBeforeMute);
+ await unmute.click();
+ await page.waitForFunction(()=>!window.focusAudio.muted && !window.focusAudio.paused);
+ assert.equal(await page.evaluate(()=>window.focusPlayCount),1);
+ await timer.click();
+ await page.evaluate(()=>{delete HTMLAudioElement.prototype.play;delete window.focusAudio;delete window.focusPlayCount;});
+ console.log('PASS focus music mute, reload, continuous playback and countdown');
  await page.getByRole('button',{name:'حذف silence.wav',exact:true}).click();
  await page.getByRole('button',{name:'silence',exact:true}).waitFor({state:'hidden'});
  console.log('PASS search, contextual tutorial, repeat creation & undo, local audio picker');

@@ -5,7 +5,11 @@ import {EMPTY_MUSIC_LIBRARY,canAddAudio,readMusic,writeMusic,type FocusTrack,typ
 
 // Bundle only music for which the project has distribution permission.
 const bundledTracks: FocusTrack[] = [];
+const muteKey='valorost.focusMusic.muted';
 export function useFocusMusic(playing: boolean) {
+  const [muted,setMuted]=useState(()=>{
+    try{return localStorage.getItem(muteKey)==='true';}catch{return false;}
+  });
   const [library,setLibrary]=useState<FocusMusicLibrary>(EMPTY_MUSIC_LIBRARY);
   const [ready,setReady]=useState(false);
   const [storageError,setStorageError]=useState(false);
@@ -44,6 +48,10 @@ export function useFocusMusic(playing: boolean) {
       player.removeAttribute('src');player.load();if(objectUrl)URL.revokeObjectURL(objectUrl);audio.current=null;
     };
   },[track]);
+  // Apply the preference before playback, including when a new track replaces the player.
+  useEffect(()=>{
+    if(audio.current)audio.current.muted=muted;
+  },[track,muted]);
   useEffect(()=>{
     const player=audio.current;
     if(!player)return;
@@ -52,7 +60,11 @@ export function useFocusMusic(playing: boolean) {
     else player.pause();
     return ()=>{active=false;};
   },[track,playing]);
-  return {tracks, selected:track?.id, ready,error,storageError,position,duration,
+  return {tracks, selected:track?.id, ready,error,storageError,position,duration,muted,
+    toggleMute(){
+      setMuted(!muted);
+      try{localStorage.setItem(muteKey,String(!muted));}catch{/* Keep the in-session setting. */}
+    },
     add(files:FileList|null) {
       if(!files||!ready)return;
       const incoming=Array.from(files);

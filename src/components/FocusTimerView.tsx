@@ -1,6 +1,6 @@
 import type {useFocusMusic} from '../app/useFocusMusic';
 import React, { useState } from 'react';
-import { Play, Pause, RotateCcw, SkipForward, Check, AlertTriangle, Plus, X, Music2 } from 'lucide-react';
+import { Play, Pause, RotateCcw, SkipForward, Check, AlertTriangle, Plus, X, Music2, Volume2, VolumeX } from 'lucide-react';
 import { Task } from '../types';
 import { displayNumber } from '../utils/persianDate';
 import { formatTimerClockLatin } from '../utils/pomodoroEngine';
@@ -21,6 +21,7 @@ export function FocusTimerView({tasks,music,controller}:FocusTimerViewProps) {
   const progress=Math.max(0,Math.min(1,1-timeLeft/Math.max(1,timerState.durationSeconds)));
   const activeTask=tasks.find(t=>t.id===timerState.taskId);
   const formattedTime=formatTimerClockLatin(timeLeft);
+  const muteLabel=music.muted?'وصل صدای موسیقی':'قطع صدای موسیقی';
   const clock=(sec:number)=>formatTimerClockLatin(Math.round(sec));
   return <section className="vr-focus vr-focus-clean">
     <div className="vr-text-tabs" aria-label="نوع تمرکز">
@@ -97,7 +98,15 @@ export function FocusTimerView({tasks,music,controller}:FocusTimerViewProps) {
 
     <label className="vr-focus-task"><span>کار این جلسه</span><select id="focus-task-select" aria-label="کار این جلسه" value={timerState.taskId||''} onChange={e=>handleSelectTask(e.target.value)}><option value="">تمرکز آزاد</option>{tasks.filter(t=>!t.completed&&!t.deletedAt&&t.status!=='archived'||t.id===timerState.taskId).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
     <section className="vr-music-list" aria-label="موسیقی تمرکز">
-      <div className="vr-between"><h2><Music2 size={19}/>موسیقی تمرکز</h2><label className="vr-music-add" title="افزودن موسیقی"><Plus size={24}/><input disabled={!music.ready} type="file" multiple accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.opus" aria-label="افزودن موسیقی" onChange={e=>{music.add(e.target.files);e.target.value='';}}/></label></div>
+      <div className="vr-between">
+        <h2><Music2 size={19}/>موسیقی تمرکز</h2>
+        <div className="flex items-center">
+          <button type="button" className="vr-plain-icon" aria-label={muteLabel} title={muteLabel} onClick={music.toggleMute}>
+            {music.muted?<VolumeX size={21} aria-hidden="true"/>:<Volume2 size={21} aria-hidden="true"/>}
+          </button>
+          <label className="vr-music-add" title="افزودن موسیقی"><Plus size={24}/><input disabled={!music.ready} type="file" multiple accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.opus" aria-label="افزودن موسیقی" onChange={e=>{music.add(e.target.files);e.target.value='';}}/></label>
+        </div>
+      </div>
       {music.tracks.map(track=><div key={track.id} className="vr-music-track">
         <div className="vr-between"><button className="vr-track-name" aria-pressed={music.selected===track.id} onClick={()=>{music.select(track.id);setExpandedTrack(v=>v===track.id?null:track.id);}}><Music2 size={16}/><span dir="auto">{track.name.replace(/\.[^.]+$/,'')}</span></button><button type="button" className="vr-plain-icon" aria-label={'حذف '+track.name} onClick={()=>music.remove(track.id)}><X size={19}/></button></div>
         {music.selected===track.id&&expandedTrack===track.id&&<div className="vr-track-seek" dir="ltr"><span>{clock(music.position)}</span><input aria-label="موقعیت پخش موسیقی" type="range" min={0} max={music.duration||1} value={music.position} disabled={!music.duration} onChange={e=>music.seek(Number(e.target.value))}/><span>{clock(music.duration)}</span></div>}
