@@ -83,7 +83,7 @@ export function SceneMotion({scene,night,surface,mode}:Props) {
         context.resetTransform();
         context.clearRect(0,0,canvas.width,canvas.height);
         context.restore();
-        draw(elapsed*(surface==='focus' ? .66 : 1),aspect,budget.detail);
+        draw(elapsed*(surface==='focus' ? .9 : 1),aspect,budget.detail);
         if(delta && monitor.sample(delta,performance.now()-start,budget.fps)){
           quality=quality==='full'?'lite':'still';
           levels.set(key,quality);

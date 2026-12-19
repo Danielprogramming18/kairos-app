@@ -50,7 +50,7 @@ body {background:var(--bg-app);color:var(--text-primary)}
    its bottom edge, so it always reveals the page's actual background. */
 .valorost-scene {
  position:absolute;inset:0 0 auto;height:650px;z-index:-1;pointer-events:none;overflow:hidden;
- --sky-fade:linear-gradient(to bottom,#000 38%,#000e 55%,#0008 72%,#0002 88%,transparent 99%);
+ --sky-fade:linear-gradient(to bottom,#000 55%,#000e 65%,#0007 78%,transparent 98%);
  -webkit-mask-image:var(--sky-fade);mask-image:var(--sky-fade)
 }
 .valorost-landscape {position:absolute;inset:0;background-size:cover;background-position:center 55%;background-repeat:no-repeat}
@@ -791,16 +791,24 @@ html[data-scene=plain] .valorost-greeting{min-height:auto;padding-bottom:24px}
 
 /* The summit owns its own space. The plain theme doesn't reserve a photo. */
 .valorost-app[data-page=dashboard]>.valorost-scene{
- position:relative;inset:auto;height:calc(clamp(165px,29svh,350px) + env(safe-area-inset-top,0px));
- --sky-fade:linear-gradient(to bottom,#000 68%,#000e 78%,transparent 100%)
+ position:relative;inset:auto;z-index:0;height:calc(clamp(190px,41svh,480px) + env(safe-area-inset-top,0px));
+ --sky-fade:linear-gradient(to bottom,#000 73%,#000e 82%,transparent 100%)
 }
 .valorost-app[data-page=dashboard] .valorost-landscape{inset:0;background-position:center 50%}
 .valorost-app[data-page=dashboard] [data-landscape=mountain] .valorost-landscape,
 .valorost-app[data-page=dashboard] [data-landscape=moon] .valorost-day{background-position:center 65%}
-.dark .valorost-app[data-page=dashboard] [data-landscape=forest] .valorost-dusk{background-position:58% 7%}
-.dark .valorost-app[data-page=dashboard] [data-landscape=moon] .valorost-dusk{background-position:53% 34%}
+.dark .valorost-app[data-page=dashboard] [data-landscape=forest] .valorost-dusk{background-position:80% 7%}
+.dark .valorost-app[data-page=dashboard] [data-landscape=moon] .valorost-dusk{background-position:59% 34%}
+.dark .valorost-app:not([data-page=dashboard]) [data-landscape=moon] .valorost-dusk{background-position:60% 34%}
+.dark .valorost-app:not([data-page=dashboard]) [data-landscape=forest] .valorost-dusk{background-position:83% 7%}
+.vr-theme-toggle{
+ pointer-events:auto;display:grid;place-items:center;flex:none;width:44px;height:44px;
+ border:0;background:transparent;color:inherit;border-radius:50%
+}
+.vr-theme-toggle:active{background:color-mix(in srgb,currentColor 12%,transparent)}
+.vr-theme-toggle:focus-visible{outline:2px solid currentColor}
 .vr-sky-logo{
- position:relative;max-width:1440px;margin:auto;display:flex;justify-content:flex-end;
+ position:relative;max-width:1440px;margin:auto;display:flex;align-items:center;justify-content:space-between;
  padding:calc(14px + env(safe-area-inset-top,0px)) clamp(15px,3vw,32px) 0;
  color:#102337;filter:drop-shadow(0 1px 3px #ffffff66)
 }
@@ -915,5 +923,9 @@ html[data-density=comfortable] .valorost-app .vr-matrix-task-line{padding-block:
 
 /* The photo remains sharp when the motion layer reduces its resolution. */
 .vr-scene-motion{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.vr-scene-motion[data-surface=focus]{opacity:.48}
+.vr-scene-motion[data-surface=focus]{opacity:.86}
+.valorost-scene ~ * .vr-tick-timer :is(.vr-clock,p){
+ text-shadow:0 1px 3px var(--dial-halo,#fffe),0 0 10px var(--dial-halo,#fffe),0 0 20px var(--dial-halo,#fffe)
+}
+.dark .vr-tick-timer,:root[data-scene=moon] .vr-tick-timer{--dial-halo:#021121e8}
 @media(prefers-reduced-motion:reduce){.vr-scene-motion{display:none}}

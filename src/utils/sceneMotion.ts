@@ -12,7 +12,7 @@ export function motionBudget(surface: Surface, quality: Quality, mode: Appearanc
     fps: quality === 'still' ? 0 : home ? (full ? (mode==='dynamic' ? 30 : 24) : 15) : (full ? 18 : 12),
     pixels: surface === 'preview' ? 56000 : full ? 320000 : 116000,
     scale: full ? 1.65 : 1,
-    detail: (full ? (mode==='dynamic' ? 1 : .85) : .55) * (home ? 1 : .65),
+    detail: (full ? (mode==='dynamic' ? 1 : .85) : .55) * (home ? 1 : surface === 'focus' ? .88 : .65),
   };
 }
 

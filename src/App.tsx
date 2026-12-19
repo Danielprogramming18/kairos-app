@@ -16,7 +16,7 @@ import confetti from 'canvas-confetti';
 import { BellRing, X, Check, AlertTriangle, RefreshCw, Download, Database } from 'lucide-react';
 import { ValorostScene, useBrowserTint } from './components/ValorostScene';
 import { ValorostHome } from './components/ValorostHome';
-import { Header } from './components/Header';
+import { Header, ThemeToggle } from './components/Header';
 import { Navigation, NavTabId } from './components/Navigation';
 import { DashboardView } from './components/DashboardView';
 import { CalendarView } from './components/CalendarView';
@@ -731,7 +731,7 @@ export default function App() {
   };
 
   const handleChangeThemePreference = useCallback(
-    (nextPref: ThemePreference) => {
+    (nextPref: ThemePreference, quiet = false) => {
       setThemePreference(nextPref);
       persistThemePreferenceToStorage(nextPref);
       const nextResolved: ResolvedTheme =
@@ -741,7 +741,7 @@ export default function App() {
       container.settings
         .saveSettings({ theme: nextPref })
         .then(() => {
-          showToast(`تم برنامه: ${getThemePreferenceLabelFa(nextPref)}`);
+          if (!quiet) showToast(`تم برنامه: ${getThemePreferenceLabelFa(nextPref)}`);
         })
         .catch((err: any) => {
           setStorageStatus('error');
@@ -1529,11 +1529,16 @@ export default function App() {
   };
   const music = useFocusMusic(pomodoroController.timerState.isRunning && pomodoroController.timerState.phase === 'work');
 
+  const hasScene = ['dashboard','pomodoro','deep_focus'].includes(activeTab);
+  const toggleInSky = activeTab === 'dashboard' && appearance.scene !== 'plain';
+  const themeToggle = hasScene && <ThemeToggle night={resolvedTheme === 'dark'}
+    onToggle={() => handleChangeThemePreference(resolvedTheme === 'dark' ? 'light' : 'dark', true)}/>;
+
   return (
     <div data-page={activeTab} className="valorost-app min-h-screen bg-app text-token-primary pb-24 lg:pb-16 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
-      {['dashboard','pomodoro','deep_focus'].includes(activeTab) && <ValorostScene night={resolvedTheme==='dark'} mode={appearance.motion} scene={appearance.scene} home={activeTab === 'dashboard'}/>}
+      {hasScene && <ValorostScene themeToggle={toggleInSky && themeToggle} night={resolvedTheme==='dark'} mode={appearance.motion} scene={appearance.scene} home={activeTab === 'dashboard'}/>}
       {/* Header */}
-      <Header isHome={activeTab === 'dashboard'} plain={appearance.scene === 'plain'} onGoHome={headerBack} backLabel={currentProject||activeTab==='workspace'||activeTab==='sync'?'بازگشت':'بازگشت به خانه'}
+      <Header themeToggle={!toggleInSky && themeToggle} isHome={activeTab === 'dashboard'} plain={appearance.scene === 'plain'} onGoHome={headerBack} backLabel={currentProject||activeTab==='workspace'||activeTab==='sync'?'بازگشت':'بازگشت به خانه'}
         pageTitle={PAGE_TITLES[activeTab] || 'امروز'} storageStatus={storageStatus}/>
 
       {/* Storage Initialization / Error / Migration Diagnostic Banner */}

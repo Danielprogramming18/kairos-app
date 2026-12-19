@@ -42,12 +42,46 @@ module.exports = async function checkSceneMotion(page, base) {
         assert.ok(info.changed && info.pixels>0 && info.pixels<=320000);
         await page.goto(base+'#/focus');
         await ready('focus');
-        assert.ok(await motion.evaluate(c=>c.width*c.height<=320000 && Number(getComputedStyle(c).opacity)<.6));
+        assert.ok(await motion.evaluate(async c=>{
+          const opacity=Number(getComputedStyle(c).opacity);
+          const frame=c.toDataURL();
+          await new Promise(resolve=>setTimeout(resolve,400));
+          return c.width*c.height<=320000 && opacity>=.7 && opacity<1 && frame!==c.toDataURL();
+        }));
       }
     }
     await client.send('Emulation.setCPUThrottlingRate',{rate:1});
     await page.goto(base+'#/today');
     await ready('home');
+    const toggle=page.locator('.vr-theme-toggle');
+    const flip=async period=>{
+      assert.equal(await toggle.count(),1);
+      await toggle.click();
+      await page.waitForSelector('.vr-scene-motion[data-state=playing][data-period='+period+']');
+      assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('dark')),period==='night');
+    };
+    await flip('day');
+    await page.goto(base+'#/focus');
+    await ready('focus');
+    const clock=page.getByTestId('focus-timer-clock');
+    const before=await clock.innerText();
+    await flip('night');
+    assert.equal(await clock.innerText(),before);
+    const play=page.getByTestId('focus-timer-play-pause');
+    await play.click();
+    await page.waitForFunction(before=>document.querySelector('[data-testid=focus-timer-clock]').textContent!==before,before);
+    await flip('day');
+    assert.match(await play.innerText(),/توقف موقت/);
+    await play.click();
+    assert.notEqual(await clock.innerText(),before);
+    await flip('night');
+    await page.goto(base+'#/today');
+    await ready('home');
+    await flip('day');
+    await page.reload();
+    await ready('home');
+    assert.equal(await motion.getAttribute('data-period'),'day');
+    await flip('night');
     await page.evaluate(()=>window.scrollTo(0,40));
     await page.waitForSelector('.vr-scene-motion[data-state=paused]',{timeout:2000});
     await ready('home');

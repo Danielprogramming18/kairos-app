@@ -475,6 +475,8 @@ async function checkNightScenes(page,base){
    await page.setViewportSize({width,height:844});
    const logo=await sea.locator('.valorost-brand').boundingBox();
    const scene=await sea.boundingBox();
+   const toggle=await sea.locator('.vr-theme-toggle').boundingBox();
+   assert.ok(scene.height>=844*.38 && toggle.x>width*2/3 && toggle.width>=44 && toggle.height>=44);
    assert.ok(logo.x<width/3 && logo.y>=scene.y && logo.y+logo.height<scene.y+scene.height*.4);
  }
  await page.setViewportSize({width:390,height:256});
@@ -495,6 +497,8 @@ async function checkNightScenes(page,base){
  await page.goto(base+'#/today');
  await page.locator('.valorost-header .valorost-brand').waitFor();
  assert.equal(await page.locator('.valorost-scene').count(),0);
+ await page.locator('.valorost-header .vr-theme-toggle').click();
+ await page.waitForFunction(()=>!document.documentElement.classList.contains('dark'));
  await page.goto(settings);
  await page.getByRole('button',{name:'پیش‌فرض',exact:true}).click();
  console.log('PASS distinct decoded day/night assets, logo placement, plain mode and mobile sheet edges');

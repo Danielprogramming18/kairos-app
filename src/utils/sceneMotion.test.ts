@@ -1,3 +1,4 @@
+import { surfPoint } from './surf';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeAppearance } from './appearance';
@@ -43,6 +44,24 @@ test('the overlay follows the same cover crop in portrait, landscape and focus',
         assert.ok(Math.abs(rect.w-w)<.01 || Math.abs(rect.h-h)<.01);
         assert.ok(Math.abs(rect.x+rect.w*.58-w*.58)<.001);
         assert.ok(Math.abs(rect.y+rect.h*.34-h*.34)<.001);
+      }
+    }
+  }
+});
+
+test('the run-up and backwash loop without jumps and narrow in the distance',()=>{
+  let lastRange=Infinity;
+  for(const u of [0,.25,.5,.75,1]){
+    for(const row of [0,1]){
+      const samples=Array.from({length:661},(_,i)=>surfPoint(u,i/100,row));
+      const heights=samples.map(q=>q.y);
+      assert.ok(samples.every(q=>q.power>=0 && q.power<=1 && q.y>=258));
+      assert.ok(samples.slice(1).every((q,i)=>Math.abs(q.y-heights[i])<1.6));
+      const range=Math.max(...heights)-Math.min(...heights);
+      assert.ok(range>19);
+      if(!row){
+        assert.ok(range<lastRange);
+        lastRange=range;
       }
     }
   }
