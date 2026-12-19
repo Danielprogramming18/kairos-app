@@ -1,3 +1,4 @@
+import { SceneMotion } from './SceneMotion';
 import {SCENES,type Appearance} from '../utils/appearance';
 import { ValorostBrand } from './ValorostBrand';
 import { useLayoutEffect } from 'react';
@@ -43,11 +44,12 @@ export function useBrowserTint(page: string, theme: 'light' | 'dark', appearance
 }
 
 /** The entire scene scrolls with the header; a single mask blends both photos into the page. */
-export function ValorostScene({scene, home}: {scene:Appearance['scene']; home:boolean}) {
+export function ValorostScene({scene, home, night, mode}: {scene:Appearance['scene']; home:boolean; night:boolean; mode:Appearance['motion']}) {
   if(scene==='plain')return null;
   return <div className="valorost-scene" data-landscape={scene}>
     <div className="valorost-landscape valorost-day" />
     <div className="valorost-landscape valorost-dusk" />
+    <SceneMotion scene={scene} night={night} surface={home?'home':'focus'} mode={mode}/>
     {home && <div className="vr-sky-logo"><ValorostBrand/></div>}
   </div>;
 }

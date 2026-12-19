@@ -57,5 +57,5 @@ test('nature settings reject removed desert/cactus themes and retain valid user 
  assert.equal(normalizeAppearance({scene:'cactus'}).scene,'mountain');
  assert.ok(SCENES.some(s=>s.id==='forest'));
  assert.ok(SCENES.some(s=>s.id==='ocean'));
- assert.deepEqual(normalizeAppearance({scene:'forest',accent:'teal',oled:true,marker:'dot',density:'comfortable',text:'large'}),{scene:'forest',accent:'teal',oled:true,marker:'dot',density:'comfortable',text:'large'});
+ assert.deepEqual(normalizeAppearance({scene:'forest',accent:'teal',oled:true,marker:'dot',density:'comfortable',text:'large'}),{motion:'auto',scene:'forest',accent:'teal',oled:true,marker:'dot',density:'comfortable',text:'large'});
 });

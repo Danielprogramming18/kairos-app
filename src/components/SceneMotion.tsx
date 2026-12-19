@@ -1,0 +1,144 @@
+import { useEffect, useRef } from 'react';
+import { motionBudget, photoRect, ScenePerformance, type Landscape, type Quality, type Surface } from '../utils/sceneMotion';
+import type { Appearance } from '../utils/appearance';
+import { landscapePaint } from './landscapePaint';
+
+// Cache only for this visit. A demanding night effect must not penalize another
+// landscape, the small settings preview, or the larger focus background.
+const levels = new Map<string, Quality>();
+
+interface Props {
+  scene: Landscape;
+  night: boolean;
+  surface: Surface;
+  mode: Appearance['motion'];
+}
+
+export function SceneMotion({scene,night,surface,mode}:Props) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(()=>{
+    const canvas=ref.current;
+    const host=canvas?.parentElement;
+    if(!canvas||!host||mode==='still') return;
+    const photo=surface==='preview' ? host :
+      host.querySelector<HTMLElement>(night?'.valorost-dusk':'.valorost-day');
+    if(!photo) return;
+    const key=[scene,night,surface,mode].join('/');
+    let quality:Quality=levels.get(key)??'full';
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+    let shown=!('IntersectionObserver' in window);
+    let scrolling=false, frame=0, resume=0, running=false;
+    let last=0, due=0, elapsed=0;
+    let budget=motionBudget(surface,quality,mode);
+    let monitor=new ScenePerformance();
+    let measure=true;
+    let draw:ReturnType<typeof landscapePaint>|undefined;
+    let context:CanvasRenderingContext2D|null=null;
+    let aspect=0;
+    const setState=(state:string)=>{
+      canvas.dataset.state=state;
+      canvas.dataset.quality=quality;
+    };
+    const stop=()=>{
+      cancelAnimationFrame(frame);
+      running=false;
+      last=due=0;
+    };
+    const reset=()=>{
+      stop();
+      canvas.width=canvas.height=0;
+      measure=true;
+      setState('still');
+    };
+    const fit=()=>{
+      const width=host.clientWidth,height=host.clientHeight;
+      if(!width||!height)return false;
+      const scale=Math.min(devicePixelRatio||1,budget.scale,Math.sqrt(budget.pixels/(width*height)));
+      canvas.width=Math.max(1,Math.floor(width*scale));
+      canvas.height=Math.max(1,Math.floor(height*scale));
+      context=canvas.getContext('2d');
+      if(!context)return false;
+      draw??=landscapePaint(context,scene,night);
+      const style=getComputedStyle(photo);
+      const rect=photoRect(photo.clientWidth,photo.clientHeight,scene,night,
+        parseFloat(style.backgroundPositionX)/100,parseFloat(style.backgroundPositionY)/100);
+      const sx=canvas.width/width,sy=canvas.height/height;
+      const top=photo===host?0:photo.offsetTop;
+      context.setTransform(sx*rect.w/1000,0,0,sy*rect.w/1000,sx*rect.x,sy*(rect.y+top));
+      aspect=1000*rect.h/rect.w;
+      measure=false;
+      return true;
+    }
+    const tick=(now:number)=>{
+      if(!running)return;
+      if(now+1>=due){
+        if((measure&&!fit())||!context||!draw){reset();return;}
+        const delta=last?now-last:0;
+        elapsed+=Math.min(delta,100)/1000;
+        last=now;
+        const period=1000/budget.fps;
+        due=due && now-due<period ? due+period : now+period;
+        const start=performance.now();
+        context.save();
+        context.resetTransform();
+        context.clearRect(0,0,canvas.width,canvas.height);
+        context.restore();
+        draw(elapsed*(surface==='focus' ? .66 : 1),aspect,budget.detail);
+        if(delta && monitor.sample(delta,performance.now()-start,budget.fps)){
+          quality=quality==='full'?'lite':'still';
+          levels.set(key,quality);
+          if(quality==='still'){reset();return;}
+          budget=motionBudget(surface,quality,mode);
+          monitor=new ScenePerformance();
+          last=due=0;
+          measure=true;
+          setState('playing');
+        }
+      }
+      frame=requestAnimationFrame(tick);
+    }
+    const sync=()=>{
+      if(quality==='still'||reduced.matches){reset();return;}
+      if(!shown||document.hidden||scrolling){
+        stop();
+        setState('paused');
+      }else if(!running){
+        running=true;
+        setState('playing');
+        frame=requestAnimationFrame(tick);
+      }
+    }
+    const resize=()=>{measure=true;sync();};
+    const scroll=()=>{
+      if(!scrolling){scrolling=true;sync();}
+      clearTimeout(resume);
+      resume=window.setTimeout(()=>{scrolling=false;sync();},180);
+    };
+    const visibility=shown?null:new IntersectionObserver(entries=>{
+      shown=entries[entries.length-1].isIntersecting;
+      sync();
+    });
+    visibility?.observe(host);
+    const size=typeof ResizeObserver==='undefined'?null:new ResizeObserver(resize);
+    size?.observe(host);
+    document.addEventListener('visibilitychange',sync);
+    window.addEventListener('resize',resize);
+    window.addEventListener('scroll',scroll,{passive:true});
+    reduced.addEventListener?.('change',sync);
+    sync();
+    return ()=>{
+      reset();
+      clearTimeout(resume);
+      visibility?.disconnect();
+      size?.disconnect();
+      reduced.removeEventListener?.('change',sync);
+      window.removeEventListener('scroll',scroll);
+      window.removeEventListener('resize',resize);
+      document.removeEventListener('visibilitychange',sync);
+    };
+  },[scene,night,surface,mode]);
+
+  if(mode==='still')return null;
+  return <canvas ref={ref} aria-hidden="true" className="vr-scene-motion" data-surface={surface}
+    data-period={night?'night':'day'} width="0" height="0"/>;
+}

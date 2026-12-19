@@ -912,3 +912,8 @@ html[data-density=comfortable] .valorost-app .vr-matrix-task-line{padding-block:
  .vr-menu-group:first-child h2{margin-top:0}
  .km-group:last-child{margin-bottom:0}
 }
+
+/* The photo remains sharp when the motion layer reduces its resolution. */
+.vr-scene-motion{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.vr-scene-motion[data-surface=focus]{opacity:.48}
+@media(prefers-reduced-motion:reduce){.vr-scene-motion{display:none}}

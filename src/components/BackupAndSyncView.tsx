@@ -346,7 +346,7 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
         <div role="radiogroup" aria-label="انتخاب تم" data-testid="settings-theme-radiogroup" className="valorost-work-tabs">
           {THEME_PREFERENCE_OPTIONS.map(opt=><button type="button" key={opt.value} role="radio" aria-checked={themePreference===opt.value} aria-pressed={themePreference===opt.value} data-testid={'settings-theme-option-'+opt.value} onClick={()=>onChangeThemePreference?.(opt.value)}>{opt.labelFa}</button>)}
         </div><span className="sr-only" data-testid="settings-selected-theme-mode">{getThemePreferenceLabelFa(themePreference)}</span><span className="sr-only" data-testid="settings-displayed-theme">{getResolvedThemeLabelFa(resolvedTheme)}</span>
-        <AppearanceSettings value={appearance} onChange={onAppearance} motion={motion} onMotion={onMotion}/>
+        <AppearanceSettings night={resolvedTheme==='dark'} value={appearance} onChange={onAppearance} motion={motion} onMotion={onMotion}/>
       </section>
       <section hidden={section!=='sound'} className="vr-setting-panel space-y-4"><h3>صدا و اعلان‌ها</h3>
         {onAlertTone&&<label className="vr-alert-tone">صدای یادآور داخل برنامه<select aria-label="صدای یادآور داخل برنامه" value={alertTone} onChange={event=>onAlertTone(event.target.value as typeof alertTone)}><option value="chime">دو زنگ ملایم</option><option value="soft">تک‌زنگ ملایم</option><option value="silent">بی‌صدا</option></select><small>صدای اعلان بومی از تنظیمات اعلان گوشی کنترل می‌شود.</small></label>}

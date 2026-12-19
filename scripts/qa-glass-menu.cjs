@@ -39,6 +39,7 @@ const fs=require('node:fs');
   await checkReleaseTools(page,base);
   await checkPersonalListsAndAppearance(page,base);
   await checkNightScenes(page,base);
+  await require('./qa-scene-motion.cjs')(page,base);
   await checkCleanViews(page,base);
   await page.goto(base+'#/customize');await page.locator('.km-menu-row').first().waitFor();
   await checkMenuRows(page);
