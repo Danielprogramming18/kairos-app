@@ -1,7 +1,7 @@
 import type { Appearance } from './appearance';
 
 export type Landscape = Exclude<Appearance['scene'], 'plain'>;
-export type Surface = 'home' | 'focus' | 'preview';
+export type Surface = 'home' | 'preview';
 export type Quality = 'full' | 'lite' | 'still';
 
 // Budgets apply only to the transparent effects layer, never to the photo or UI.
@@ -12,7 +12,7 @@ export function motionBudget(surface: Surface, quality: Quality, mode: Appearanc
     fps: quality === 'still' ? 0 : home ? (full ? (mode==='dynamic' ? 30 : 24) : 15) : (full ? 18 : 12),
     pixels: surface === 'preview' ? 56000 : full ? 320000 : 116000,
     scale: full ? 1.65 : 1,
-    detail: (full ? (mode==='dynamic' ? 1 : .69) : .50) * (home ? 1 : surface === 'focus' ? .88 : .65),
+    detail: (full ? (mode==='dynamic' ? 1 : .69) : .50) * (home ? 1 : .65),
   };
 }
 
@@ -43,15 +43,11 @@ export function photoRect(width:number, height:number, scene:Landscape, night:bo
   return {x:(width-w)*x, y:(height-h)*y, w, h};
 }
 
-// Keep the redraw cadence smooth. In automatic mode motion eases into a lull
-// and picks up again, with less activity around the focus clock.
-export function sceneTime(elapsed:number,surface:Surface,dynamic:boolean) {
-  if(dynamic)return elapsed*(surface==='focus' ? .9 : 1);
-  const rate=surface==='focus' ? .52 : .68;
-  return rate*(elapsed-.75*Math.sin(elapsed*.55));
+// Keep the redraw cadence smooth while automatic motion eases into a lull.
+export function sceneTime(elapsed:number,dynamic:boolean) {
+  return dynamic ? elapsed : .68*(elapsed-.75*Math.sin(elapsed*.55));
 }
 
-export function surfRate(surface:Surface,dynamic:boolean) {
-  if(dynamic)return surface==='focus' ? .9 : 1;
-  return surface==='focus' ? .61 : .72;
+export function surfRate(dynamic:boolean) {
+  return dynamic ? 1 : .72;
 }

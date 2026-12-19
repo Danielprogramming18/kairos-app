@@ -16,7 +16,7 @@ test('motion preferences default safely for existing users',()=>{
 test('motion budgets cap work independently of the underlying photo',()=>{
   const home=motionBudget('home','full');
   assert.ok(home.fps < motionBudget('home','full','dynamic').fps);
-  assert.ok(home.fps > motionBudget('focus','full').fps);
+  assert.ok(home.fps > motionBudget('preview','full').fps);
   assert.ok(home.pixels > motionBudget('home','lite').pixels);
   assert.ok(home.pixels > motionBudget('preview','full').pixels);
   assert.equal(motionBudget('home','still').fps,0);
@@ -38,7 +38,7 @@ test('isolated hiccups recover and only sustained pressure lowers quality',()=>{
   assert.equal(second.sample(40,10,24),true);
 });
 
-test('the overlay follows the same cover crop in portrait, landscape and focus',()=>{
+test('the overlay follows the same cover crop in portrait and landscape',()=>{
   for(const scene of ['forest','mountain','ocean'] as const){
     for(const night of [true,false]){
       for(const [w,h] of [[320,215],[428,696],[1440,320]]){
@@ -52,16 +52,15 @@ test('the overlay follows the same cover crop in portrait, landscape and focus',
   }
 });
 
-test('automatic motion stays forward and gentler than dynamic, especially during focus',()=>{
+test('automatic motion stays forward and gentler than dynamic',()=>{
   let last=0;
   for(let i=1;i<=600;i++){
     const t=i/10;
-    const home=sceneTime(t,'home',false);
+    const home=sceneTime(t,false);
     assert.ok(home>last && home-last<.1);
-    assert.ok(sceneTime(t,'focus',false)<home && home<sceneTime(t,'home',true));
+    assert.ok(home<sceneTime(t,true));
     last=home;
   }
   assert.ok(motionBudget('home','full').detail<motionBudget('home','full','dynamic').detail);
-  assert.ok(surfRate('focus',false)<surfRate('home',false));
-  assert.ok(surfRate('home',false)<surfRate('home',true));
+  assert.ok(surfRate(false)<surfRate(true));
 });

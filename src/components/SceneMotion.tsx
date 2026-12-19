@@ -6,7 +6,7 @@ import { OceanMotion } from './OceanMotion';
 import { landscapePaint } from './landscapePaint';
 
 // Cache only for this visit. A demanding night effect must not penalize another
-// landscape, the small settings preview, or the larger focus background.
+// landscape or the small settings preview.
 const levels = new Map<string, Quality>();
 
 interface Props {
@@ -91,7 +91,7 @@ function CanvasMotion({scene,night,surface,mode}:Props & {scene:Exclude<Landscap
         context.resetTransform();
         context.clearRect(0,0,canvas.width,canvas.height);
         context.restore();
-        draw(sceneTime(elapsed,surface,mode==='dynamic'),aspect,budget.detail);
+        draw(sceneTime(elapsed,mode==='dynamic'),aspect,budget.detail);
         if(delta && monitor.sample(delta,performance.now()-start,budget.fps)){
           quality=quality==='full'?'lite':'still';
           levels.set(key,quality);

@@ -44,12 +44,12 @@ export function useBrowserTint(page: string, theme: 'light' | 'dark', appearance
 }
 
 /** The entire scene scrolls with the header; a single mask blends both photos into the page. */
-export function ValorostScene({scene, home, night, mode, themeToggle}: {themeToggle?:React.ReactNode; scene:Appearance['scene']; home:boolean; night:boolean; mode:Appearance['motion']}) {
+export function ValorostScene({scene, night, mode, themeToggle}: {themeToggle?:React.ReactNode; scene:Appearance['scene']; night:boolean; mode:Appearance['motion']}) {
   if(scene==='plain')return null;
   return <div className="valorost-scene" data-landscape={scene}>
     <div className="valorost-landscape valorost-day" />
     <div className="valorost-landscape valorost-dusk" />
-    <SceneMotion scene={scene} night={night} surface={home?'home':'focus'} mode={mode}/>
-    {home && <div className="vr-sky-logo">{themeToggle}<ValorostBrand/></div>}
+    <SceneMotion scene={scene} night={night} surface="home" mode={mode}/>
+    <div className="vr-sky-logo">{themeToggle}<ValorostBrand/></div>
   </div>;
 }

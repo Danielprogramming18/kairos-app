@@ -26,7 +26,7 @@ export function OceanMotion({night,surface,dynamic}:{
       if(!wanted()||!video.paused)return;
       const id=++attempt;
       video.muted=true;
-      video.playbackRate=surfRate(surface,dynamic);
+      video.playbackRate=surfRate(dynamic);
       video.play().then(()=>{
         if(id===attempt&&wanted())video.dataset.state='playing';
       }).catch(()=>{

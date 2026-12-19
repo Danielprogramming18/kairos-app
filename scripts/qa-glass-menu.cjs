@@ -263,7 +263,8 @@ async function checkMobilePages(page,base) {
    const current=await checkNav(page);
    if(!labels) labels=current;
    assert.deepEqual(current,labels,'same destinations on '+route);
-   if(route==='today'||route==='focus') {
+   if(route==='focus') assert.equal(await page.locator('.valorost-scene,.vr-scene-motion').count(),0);
+   if(route==='today') {
      const info=await page.evaluate(()=>{
        const header=document.querySelector('.valorost-header'),scene=document.querySelector('.valorost-scene');
        window.scrollTo({top:0,behavior:'instant'});

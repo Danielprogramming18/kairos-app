@@ -1531,16 +1531,16 @@ export default function App() {
   };
   const music = useFocusMusic(pomodoroController.timerState.isRunning && pomodoroController.timerState.phase === 'work');
 
-  const hasScene = ['dashboard','pomodoro','deep_focus'].includes(activeTab);
-  const toggleInSky = activeTab === 'dashboard' && appearance.scene !== 'plain';
-  const themeToggle = hasScene && <ThemeToggle night={resolvedTheme === 'dark'}
+  const showThemeToggle = ['dashboard','pomodoro','deep_focus'].includes(activeTab);
+  const showHomeScene = activeTab === 'dashboard' && appearance.scene !== 'plain';
+  const themeToggle = showThemeToggle && <ThemeToggle night={resolvedTheme === 'dark'}
     onToggle={() => handleChangeThemePreference(resolvedTheme === 'dark' ? 'light' : 'dark', true)}/>;
 
   return (
     <div data-page={activeTab} className="valorost-app min-h-screen bg-app text-token-primary pb-24 lg:pb-16 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
-      {hasScene && <ValorostScene themeToggle={toggleInSky && themeToggle} night={resolvedTheme==='dark'} mode={appearance.motion} scene={appearance.scene} home={activeTab === 'dashboard'}/>}
+      {showHomeScene && <ValorostScene themeToggle={themeToggle} night={resolvedTheme==='dark'} mode={appearance.motion} scene={appearance.scene}/>}
       {/* Header */}
-      <Header themeToggle={!toggleInSky && themeToggle} isHome={activeTab === 'dashboard'} plain={appearance.scene === 'plain'} onGoHome={headerBack} backLabel={currentProject||activeTab==='workspace'||activeTab==='sync'?'بازگشت':'بازگشت به خانه'}
+      <Header themeToggle={!showHomeScene && themeToggle} isHome={activeTab === 'dashboard'} plain={appearance.scene === 'plain'} onGoHome={headerBack} backLabel={currentProject||activeTab==='workspace'||activeTab==='sync'?'بازگشت':'بازگشت به خانه'}
         pageTitle={PAGE_TITLES[activeTab] || 'امروز'} storageStatus={storageStatus}/>
 
       {/* Storage Initialization / Error / Migration Diagnostic Banner */}

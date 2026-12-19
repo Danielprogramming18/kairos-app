@@ -209,8 +209,6 @@ body {background:var(--bg-app);color:var(--text-primary)}
  .valorost-app,.valorost-app button,.valorost-app input,.valorost-app select,.valorost-app textarea,.valorost-app .valorost-glass,.valorost-app .text-token-primary,.valorost-app .text-token-secondary,.valorost-app .text-token-muted{transition-property:none}
  .valorost-app .valorost-scene {height:491px}
  .valorost-app .valorost-landscape {top:-49px}
- .valorost-app:is([data-page=pomodoro],[data-page=deep_focus]) .valorost-scene {height:680px}
- .valorost-app:is([data-page=pomodoro],[data-page=deep_focus]) .valorost-landscape {inset:-8px 0 -7px}
  .valorost-header-home .valorost-brand{order:3;margin-inline-start:auto}
  .valorost-header-home .valorost-header-tools{order:1}
  .valorost-app .valorost-greeting{min-height:183px;padding-top:22px}
@@ -751,7 +749,6 @@ html[data-scene=plain] .valorost-greeting{min-height:auto;padding-bottom:24px}
 .vr-track-seek{display:flex;align-items:center;gap:8px;font-size:11px;padding:5px 0 12px}
 .vr-track-seek input{flex:1;min-width:0;accent-color:var(--accent-primary)}
 .vr-music-empty,.vr-music-list>p{font-size:13px;color:var(--text-muted)}
-.dark .vr-focus-clean .vr-tick-timer{text-shadow:0 1px 6px #0009}
 .valorost-app .vr-menu-head{justify-content:flex-end;margin-bottom:0}
 .valorost-app .vr-menu-icon-button{background:none;border:0;box-shadow:none}
 .valorost-app .vr-menu-icon{background:transparent;box-shadow:none;border:0;width:26px;height:30px}
@@ -792,7 +789,6 @@ html[data-scene=plain] .valorost-greeting{min-height:auto;padding-bottom:24px}
 .valorost-app[data-page=dashboard] .valorost-landscape{inset:0;background-position:center 50%}
 .valorost-app[data-page=dashboard] [data-landscape=mountain] .valorost-landscape{background-position:center 65%}
 .dark .valorost-app[data-page=dashboard] [data-landscape=forest] .valorost-dusk{background-position:80% 7%}
-.dark .valorost-app:not([data-page=dashboard]) [data-landscape=forest] .valorost-dusk{background-position:83% 7%}
 .vr-theme-toggle{
  pointer-events:auto;display:grid;place-items:center;flex:none;width:44px;height:44px;
  border:0;background:transparent;color:inherit;border-radius:50%
@@ -805,10 +801,7 @@ html[data-scene=plain] .valorost-greeting{min-height:auto;padding-bottom:24px}
  color:#102337;filter:drop-shadow(0 1px 3px #ffffff66)
 }
 .dark .vr-sky-logo{color:white;filter:drop-shadow(0 1px 4px #000b)}
-/* Keep the dial readable where it crosses wave foam or snow. */
-.dark .valorost-app:is([data-page=pomodoro],[data-page=deep_focus]) .valorost-scene::after{
- content:"";position:absolute;inset:0;background:radial-gradient(ellipse 280px 235px at 50% 49%,#0411238c,transparent)
-}
+.valorost-app:is([data-page=pomodoro],[data-page=deep_focus]){background:var(--bg-app)}
 .valorost-app[data-page=dashboard]:has(>.valorost-scene) .valorost-header{padding-top:0}
 .valorost-app[data-page=dashboard] .valorost-greeting{min-height:0;padding:0 6px 6px}
 .valorost-home .vr-next{margin:0 0 10px;gap:6px}
@@ -933,15 +926,6 @@ html[data-density=comfortable] .valorost-app .vr-matrix-task-line{padding-block:
 
 /* The photo remains sharp when the motion layer reduces its resolution. */
 .vr-scene-motion{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-canvas.vr-scene-motion[data-surface=focus]{opacity:.86}
 video.vr-scene-motion{object-fit:cover;opacity:0}
 video.vr-scene-motion:is([data-state=playing],[data-state=paused]){opacity:1}
-video.vr-scene-motion[data-surface=focus]{object-position:center 55%}
-@media(max-width:1023px){
- video.vr-scene-motion[data-surface=focus]{top:-8px;height:calc(100% + 15px)}
-}
-.valorost-scene ~ * .vr-tick-timer :is(.vr-clock,p){
- text-shadow:0 1px 3px var(--dial-halo,#fffe),0 0 10px var(--dial-halo,#fffe),0 0 20px var(--dial-halo,#fffe)
-}
-.dark .vr-tick-timer{--dial-halo:#021121e8}
 @media(prefers-reduced-motion:reduce){.vr-scene-motion{display:none}}

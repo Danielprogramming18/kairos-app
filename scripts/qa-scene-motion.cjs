@@ -10,6 +10,13 @@ module.exports = async function checkSceneMotion(page, base) {
     return canvas && canvas.dataset.surface === surface && canvas.dataset.state==='playing' &&
       (canvas instanceof HTMLVideoElement ? canvas.videoWidth>0 && !canvas.paused : canvas.width>0);
   },surface,{timeout:6000});
+  const plainFocus=async ()=>{
+    await page.getByTestId('focus-timer-clock').waitFor();
+    assert.equal(await page.locator('.valorost-scene,.vr-scene-motion,.valorost-landscape').count(),0);
+    for(const selector of ['.valorost-app','.vr-focus-clean','.vr-tick-timer']){
+      assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage),'none');
+    }
+  };
   const surfPlaying=async ()=>{
     const info=await motion.evaluate(async v=>{
       if(!(v instanceof HTMLVideoElement))return null;
@@ -52,8 +59,7 @@ module.exports = async function checkSceneMotion(page, base) {
         if(scene==='ocean'){
           await surfPlaying();
           await page.goto(base+'#/focus');
-          await ready('focus');
-          await surfPlaying();
+          await plainFocus();
           continue;
         }
         const info=await motion.evaluate(async canvas=>{
@@ -79,13 +85,7 @@ module.exports = async function checkSceneMotion(page, base) {
         if(scene==='mountain')assert.equal(info.glints>0,theme==='light');
         assert.ok(info.changed && info.pixels>0 && info.pixels<=320000);
         await page.goto(base+'#/focus');
-        await ready('focus');
-        assert.ok(await motion.evaluate(async c=>{
-          const opacity=Number(getComputedStyle(c).opacity);
-          const frame=c.toDataURL();
-          await new Promise(resolve=>setTimeout(resolve,400));
-          return c.width*c.height<=320000 && opacity>=.7 && opacity<1 && frame!==c.toDataURL();
-        }));
+        await plainFocus();
       }
     }
     await client.send('Emulation.setCPUThrottlingRate',{rate:1});
@@ -95,12 +95,13 @@ module.exports = async function checkSceneMotion(page, base) {
     const flip=async period=>{
       assert.equal(await toggle.count(),1);
       await toggle.click();
-      await page.waitForSelector('.vr-scene-motion[data-state=playing][data-period='+period+']');
-      assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('dark')),period==='night');
+      await page.waitForFunction(dark=>document.documentElement.classList.contains('dark')===dark,period==='night');
+      if(await page.locator('.vr-focus-clean').count())await plainFocus();
+      else await page.waitForSelector('.vr-scene-motion[data-state=playing][data-period='+period+']');
     };
     await flip('day');
     await page.goto(base+'#/focus');
-    await ready('focus');
+    await plainFocus();
     const clock=page.getByTestId('focus-timer-clock');
     const before=await clock.innerText();
     await flip('night');
@@ -151,7 +152,7 @@ module.exports = async function checkSceneMotion(page, base) {
     await page.waitForFunction(()=>document.querySelector('canvas.vr-scene-motion')?.width===0);
     await page.emulateMedia({reducedMotion:'no-preference'});
     await ready('home');
-    console.log('PASS scene motion, settings, scrolling, focus and reduced motion');
+    console.log('PASS scene motion, settings, scrolling, plain focus and reduced motion');
   } finally {
     await client.send('Emulation.setCPUThrottlingRate',{rate:1});
     await client.detach();
