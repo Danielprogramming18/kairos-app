@@ -110,7 +110,7 @@ export const HabitModal: React.FC<HabitModalProps> = ({
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="kairos-modal-panel max-w-md w-full p-6 space-y-5 relative"
+        className="kairos-modal-panel vr-habit-panel max-w-md w-full p-6 space-y-5 relative"
       >
         <div className="flex items-center justify-between border-b border-token-subtle pb-4">
           <h3

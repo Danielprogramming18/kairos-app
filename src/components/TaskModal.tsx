@@ -126,7 +126,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, taskToEdit, defaul
 
   if (!isOpen) return null;
   return <div className="kte-backdrop kairos-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" style={viewport ? { height: viewport.height, top: viewport.top, bottom: 'auto' } : undefined} onClick={event => { if (event.target === event.currentTarget && !saving) closeEditor(); }}>
-    <div ref={modalRef} tabIndex={-1} className="kte-panel kairos-modal-panel" style={viewport ? { maxHeight: Math.max(180, viewport.height - 24) } : undefined}>
+    <div ref={modalRef} tabIndex={-1} className="kte-panel kairos-modal-panel">
       <header className="kte-header"><h3 id="task-modal-title"><CheckSquare className="w-5 h-5 text-indigo-500" />{taskToEdit ? 'ویرایش کار' : 'ثبت کار جدید'}</h3><button type="button" onClick={closeEditor} disabled={saving} aria-label="بستن پنجره"><X className="w-5 h-5" /></button></header>
       <form id="task-editor-form" noValidate onSubmit={submit} className="kte-scroll">
         <fieldset disabled={saving || !loaded}>

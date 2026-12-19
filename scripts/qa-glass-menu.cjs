@@ -38,6 +38,7 @@ const fs=require('node:fs');
   await checkMobilePages(page,base);
   await checkReleaseTools(page,base);
   await checkPersonalListsAndAppearance(page,base);
+  await checkNightScenes(page,base);
   await checkCleanViews(page,base);
   await page.goto(base+'#/customize');await page.locator('.km-menu-row').first().waitFor();
   await checkMenuRows(page);
@@ -432,6 +433,70 @@ async function checkPersonalListsAndAppearance(page,base){
  await button('روز').click();assert.equal(await page.locator('.vr-calendar .vr-week-strip').count(),0);
  await page.goto(base+'#/settings?section=appearance');await button('پیش‌فرض').click();
  console.log('PASS personal lists, undated task persistence, list deletion keeps task, appearance persistence, no desert/cactus, calendar day/week');
+}
+
+async function checkNightScenes(page,base){
+ const settings=base+'#/settings?section=appearance';
+ const theme=async mode=>{
+   await page.getByTestId('settings-theme-option-'+mode).click();
+   await page.waitForFunction(dark=>document.documentElement.classList.contains('dark')===dark,mode==='dark');
+ };
+ const previews=()=>page.locator('.vr-scene-sample').evaluateAll(async samples=>{
+   const photos={};
+   for(const sample of samples){
+     const url=getComputedStyle(sample).backgroundImage;
+     photos[sample.dataset.landscape]=url;
+     if(url==='none')continue;
+     const img=new Image();
+     img.src=url.slice(5,-2);
+     await img.decode();
+   }
+   return photos;
+ });
+ await page.goto(settings);
+ await theme('light');
+ const day=await previews();
+ await theme('dark');
+ const night=await previews();
+ assert.equal(night.plain,'none');
+ for(const id of ['mountain','forest','ocean','moon']){
+   assert.notEqual(night[id],day[id]);
+   assert.notEqual(night[id],'none');
+ }
+ assert.ok(await page.locator('.vr-setting-panel:visible').first().evaluate(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'));
+ await page.locator('.vr-scene-option:has([data-landscape=ocean])').click();
+ await page.goto(base+'#/today');
+ const sea=page.locator('.valorost-scene[data-landscape=ocean]');
+ await sea.waitFor();
+ assert.equal(await sea.locator('.valorost-dusk').evaluate(el=>getComputedStyle(el).backgroundImage),night.ocean);
+ assert.equal(await sea.locator('.valorost-day').evaluate(el=>getComputedStyle(el).backgroundImage),day.ocean);
+ for(const width of [320,390,428,1280]){
+   await page.setViewportSize({width,height:844});
+   const logo=await sea.locator('.valorost-brand').boundingBox();
+   const scene=await sea.boundingBox();
+   assert.ok(logo.x<width/3 && logo.y>=scene.y && logo.y+logo.height<scene.y+scene.height*.4);
+ }
+ await page.setViewportSize({width:390,height:256});
+ await page.goto(base+'#/more');
+ await page.getByRole('button',{name:'افزودن میان‌بر',exact:true}).click();
+ const panel=page.locator('dialog.vr-picker[open]');
+ await panel.waitFor();
+ const bounds=await panel.boundingBox();
+ assert.ok(Math.abs(bounds.y+bounds.height-256)<1 && bounds.width===390,JSON.stringify(bounds));
+ const before=await panel.locator('header').boundingBox();
+ assert.ok(await panel.locator('.vr-options').evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollTop>0;}));
+ const after=await panel.locator('header').boundingBox();
+ assert.equal(before.y,after.y);
+ await panel.locator('header button').click();
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(settings);
+ await page.locator('.vr-scene-option:has([data-landscape=plain])').click();
+ await page.goto(base+'#/today');
+ await page.locator('.valorost-header .valorost-brand').waitFor();
+ assert.equal(await page.locator('.valorost-scene').count(),0);
+ await page.goto(settings);
+ await page.getByRole('button',{name:'پیش‌فرض',exact:true}).click();
+ console.log('PASS distinct decoded day/night assets, logo placement, plain mode and mobile sheet edges');
 }
 
 async function checkCleanViews(page,base){

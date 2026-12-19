@@ -1531,9 +1531,9 @@ export default function App() {
 
   return (
     <div data-page={activeTab} className="valorost-app min-h-screen bg-app text-token-primary pb-24 lg:pb-16 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
-      {['dashboard','pomodoro','deep_focus'].includes(activeTab) && <ValorostScene scene={appearance.scene}/>}
+      {['dashboard','pomodoro','deep_focus'].includes(activeTab) && <ValorostScene scene={appearance.scene} home={activeTab === 'dashboard'}/>}
       {/* Header */}
-      <Header isHome={activeTab === 'dashboard'} onGoHome={headerBack} backLabel={currentProject||activeTab==='workspace'||activeTab==='sync'?'بازگشت':'بازگشت به خانه'}
+      <Header isHome={activeTab === 'dashboard'} plain={appearance.scene === 'plain'} onGoHome={headerBack} backLabel={currentProject||activeTab==='workspace'||activeTab==='sync'?'بازگشت':'بازگشت به خانه'}
         pageTitle={PAGE_TITLES[activeTab] || 'امروز'} storageStatus={storageStatus}/>
 
       {/* Storage Initialization / Error / Migration Diagnostic Banner */}
