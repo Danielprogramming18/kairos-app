@@ -1,6 +1,7 @@
-import {useEffect, useRef, useState, type MouseEvent} from 'react';
-import {ArrowUpLeft} from 'lucide-react';
-import {SUPPORT_URL, supportTarget} from './SupportLink';
+import {useKeyboardViewport} from '../utils/useKeyboardViewport';
+import {useRef, useState} from 'react';
+import {MessageCircle} from 'lucide-react';
+import {useOnline, useSupportChat} from './SupportLink';
 import {ValorostBrand} from './ValorostBrand';
 
 const hello='سلام! تازه به والوروست پیوستم 👋';
@@ -12,29 +13,25 @@ type Result='idle'|'opened'|'manual'|'copied';
 export function WelcomeMessage({onContinue}:{onContinue:()=>void}) {
   const [message,setMessage]=useState(hello);
   const [result,setResult]=useState<Result>('idle');
-  const [online,setOnline]=useState(()=>navigator.onLine!==false);
+  useKeyboardViewport();
+  const online=useOnline();
+  const chat=useSupportChat();
   const field=useRef<HTMLTextAreaElement>(null);
   const revision=useRef(0);
-  useEffect(()=>{
-    const update=()=>setOnline(navigator.onLine!==false);
-    window.addEventListener('online',update);
-    window.addEventListener('offline',update);
-    return ()=>{
-      window.removeEventListener('online',update);
-      window.removeEventListener('offline',update);
-    };
-  },[]);
   const edit=(text:string)=>{
     revision.current++;
     setMessage(text);
     setResult('idle');
   };
-  function open(event:MouseEvent<HTMLAnchorElement>){
+  function open(){
     const input=field.current;
-    if(!input||!message.trim()||!online){event.preventDefault();return;}
-    if(result==='manual'||result==='copied'){setResult('opened');return;}
-    // Keep the original trusted link click for WebView and browsers that block
-    // windows opened after an async clipboard operation.
+    if(!input||!message.trim()||!online)return;
+    const show=()=>{
+      revision.current++;
+      setResult('opened');
+      chat.open();
+    };
+    if(result==='manual'||result==='copied'){show();return;}
     let copied=false;
     try{
       input.readOnly=true;
@@ -44,8 +41,7 @@ export function WelcomeMessage({onContinue}:{onContinue:()=>void}) {
       copied=document.execCommand('copy');
     }catch{ /* Try the asynchronous API below. */ }
     finally{input.readOnly=false;input.blur();}
-    if(copied){setResult('opened');return;}
-    event.preventDefault();
+    if(copied){show();return;}
     const id=++revision.current;
     setResult('manual');
     input.focus();
@@ -73,12 +69,12 @@ export function WelcomeMessage({onContinue}:{onContinue:()=>void}) {
         ?'الان آفلاینی. بعداً از بخش «بیشتر» می‌تونی پیام بدی.'
         :result==='manual'?'کپی خودکار انجام نشد. متن رو کپی کن و در گفتینو بفرست.'
         :result==='copied'?'متن کپی شد. گفتینو رو باز کن، متن رو بچسبون و بفرست.'
-        :result==='opened'?'ارسال پیام با خودته. وقتی برگشتی وارد والوروست شو.'
-        :'در گفتینو متن رو بچسبون و خودت ارسال کن.'}</p>
-      <a href={ready?SUPPORT_URL:undefined} target={supportTarget()} rel="noopener noreferrer"
-        className="vr-welcome-open" aria-disabled={!ready} onClick={open}>
-        {result==='idle'?'کپی متن و باز کردن گفتینو':'باز کردن گفتینو'} <ArrowUpLeft size={18} aria-hidden="true"/>
-      </a>
+        :result==='opened'?'هر وقت آماده‌ای، وارد والوروست شو.'
+        :'متن رو توی پنجرهٔ گفتگو بچسبون و خودت بفرست.'}</p>
+      <button type="button" aria-haspopup="dialog" className="vr-welcome-open" disabled={!ready} onClick={open}>
+        {result==='idle'?'کپی متن و باز کردن گفتگو':'باز کردن گفتگو'} <MessageCircle size={18} aria-hidden="true"/>
+      </button>
+      {chat.panel}
       <button type="button" className="vr-welcome-skip" onClick={onContinue}>
         {result==='opened'?'ورود به والوروست':'رد شدن بدون پیام'}
       </button>

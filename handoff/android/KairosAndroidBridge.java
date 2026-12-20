@@ -186,6 +186,94 @@ public class KairosAndroidBridge extends SQLiteOpenHelper {
     }
 
     // API 24+ supplies the redirect and gesture flags for main-frame navigation.
+    // Keep remote content out of both the local asset loader and the SQLite bridge.
+    private static final String CHAT_URL = "https://www.goftino.com/c/Tb6bAt";
+
+    private static android.app.Dialog showSupport(WebView owner) {
+        Context host = owner.getContext();
+        if (host.checkSelfPermission(android.Manifest.permission.INTERNET)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            android.widget.Toast.makeText(host, "این نسخه دسترسی به اینترنت ندارد.", android.widget.Toast.LENGTH_LONG).show();
+            return null;
+        }
+        android.app.Dialog dialog = new android.app.Dialog(host);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        android.view.Window window = dialog.getWindow();
+        if (window == null) return null;
+        float dp = host.getResources().getDisplayMetrics().density;
+        int touch = Math.round(48 * dp);
+        android.widget.LinearLayout panel = new android.widget.LinearLayout(host);
+        panel.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.widget.LinearLayout bar = new android.widget.LinearLayout(host);
+        bar.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
+        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(0xff171b24);
+        android.widget.TextView title = new android.widget.TextView(host);
+        title.setText("VALOROST");
+        title.setTextColor(0xffffffff);
+        title.setGravity(android.view.Gravity.RIGHT);
+        title.setTextSize(14);
+        title.setPaddingRelative(touch / 3, 0, 0, 0);
+        bar.addView(title, new android.widget.LinearLayout.LayoutParams(0, -2, 1));
+        android.widget.ImageButton reload = new android.widget.ImageButton(host);
+        reload.setContentDescription("بارگذاری دوباره گفتگو");
+        reload.setImageResource(android.R.drawable.ic_popup_sync);
+        reload.setColorFilter(0xffffffff);
+        reload.setBackgroundColor(0);
+        bar.addView(reload, touch, touch);
+        android.widget.ImageButton close = new android.widget.ImageButton(host);
+        close.setContentDescription("بستن گفتگو");
+        close.setImageResource(android.R.drawable.ic_menu_close_clear_cancel);
+        close.setColorFilter(0xffffffff);
+        close.setBackgroundColor(0);
+        bar.addView(close, touch, touch);
+        panel.addView(bar, -1, touch);
+
+        WebView chat = new WebView(host);
+        configure(chat, null);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+            chat.getSettings().setForceDark(WebSettings.FORCE_DARK_OFF);
+        chat.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                if (request.isForMainFrame()) return !CHAT_URL.equals(u.toString());
+                return !"https".equals(u.getScheme()) && !"about:blank".equals(u.toString());
+            }
+            @Override public void onReceivedError(WebView v, WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (request.isForMainFrame()) title.setText("اتصال برقرار نشد. دوباره تلاش کن.");
+            }
+        });
+        panel.addView(chat, new android.widget.LinearLayout.LayoutParams(-1, 0, 1));
+        close.setOnClickListener(v -> dialog.dismiss());
+        reload.setOnClickListener(v -> {
+            title.setText("VALOROST");
+            chat.loadUrl(CHAT_URL);
+        });
+        dialog.setOnDismissListener(d -> {
+            chat.stopLoading();
+            panel.removeView(chat);
+            chat.destroy();
+            owner.requestFocus();
+        });
+        dialog.setContentView(panel);
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
+        android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
+        surface.setCornerRadius(16 * dp);
+        surface.setColor(0xffffffff);
+        panel.setBackground(surface);
+        panel.setClipToOutline(true);
+        window.setGravity(android.view.Gravity.BOTTOM | android.view.Gravity.RIGHT);
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        android.view.WindowManager.LayoutParams attrs = window.getAttributes();
+        attrs.x = attrs.y = Math.round(10 * dp);
+        attrs.width = Math.min(owner.getWidth() - 2 * attrs.x, Math.round(400 * dp));
+        attrs.height = Math.min(Math.round(owner.getHeight() * .76f), Math.round(640 * dp));
+        window.setAttributes(attrs);
+        dialog.show();
+        chat.loadUrl(CHAT_URL);
+        return dialog;
+    }
+
     public static Runnable start(Context context, WebView view, String folder, boolean nativeStorage) {
         return start(context, view, folder, nativeStorage, null);
     }
@@ -240,7 +328,8 @@ public class KairosAndroidBridge extends SQLiteOpenHelper {
         final String assetRoot = "/assets/" + folder + "/";
         final String oldEntry = "file://" + fileRoot + "index.html";
         final String entry = nativeStorage ? ORIGIN + assetRoot + "index.html" : oldEntry;
-        final String launch = entry + "?motionTier=" + motionTier(app);
+        final String launch = entry + "?motionTier=" + motionTier(app) + "&support=dialog";
+        final android.app.Dialog[] support = new android.app.Dialog[1];
         final android.content.SharedPreferences flags = app.getSharedPreferences("kairos_host_upgrade", 0);
         final String marker = "prefs-v1-" + folder;
         boolean migrating = nativeStorage && !flags.getBoolean(marker, false);
@@ -296,6 +385,11 @@ public class KairosAndroidBridge extends SQLiteOpenHelper {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri u = req.getUrl();
+                if ("kairos://support".equals(u.toString())) {
+                    if (!transferring && req.isForMainFrame() && req.hasGesture() && !req.isRedirect()
+                            && (support[0] == null || !support[0].isShowing())) support[0] = showSupport(v);
+                    return true;
+                }
                 if (asset(u) && !req.isRedirect()) {
                     String root = "file".equals(u.getScheme()) ? fileRoot : assetRoot;
                     String path = u.getEncodedPath();
@@ -333,6 +427,7 @@ public class KairosAndroidBridge extends SQLiteOpenHelper {
         });
         view.loadUrl(migrating ? oldEntry + "?" + TRANSFER : launch);
         return () -> {
+            if (support[0] != null) support[0].dismiss();
             if (bridge != null) {
                 WebViewCompat.removeWebMessageListener(view, "KairosAndroidBridge");
                 database.execute(bridge::close);

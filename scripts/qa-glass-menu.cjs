@@ -244,29 +244,47 @@ async function checkMobileMenu(page,mode) {
 }
 
 async function checkSupport(page,base) {
- const url='https://goftino.com/c/Tb6bAt';
+ const url='https://www.goftino.com/c/Tb6bAt';
  const context=page.context();
- // Keep the automated test independent of the external service and never
- // submit a real support conversation.
- await context.route(url, route=>route.fulfill({contentType:'text/html',body:'<title>Support test</title>'}));
+ let visits=0;
+ await context.route(url, route=>{
+   visits++;
+   assert.equal(route.request().headers().referer,undefined);
+   return route.fulfill({contentType:'text/html',body:'<meta charset=utf-8><input placeholder="پیام آزمایشی">'});
+ });
  try {
   for(const path of ['#/more','#/settings?section=help']){
    await page.goto(base+path);
-   const link=page.getByRole('link',{name:'پشتیبانی و بازخورد',exact:true});
-   await link.waitFor();
-   assert.equal(await link.getAttribute('href'),url);
-   assert.equal(await link.getAttribute('target'),'_blank');
-   assert.match(await link.getAttribute('rel'),/\bnoopener\b/);
-   assert.match(await link.getAttribute('rel'),/\bnoreferrer\b/);
+   const button=page.getByRole('button',{name:'پشتیبانی و بازخورد',exact:true});
+   await button.waitFor();
    const original=page.url();
-   const [popup]=await Promise.all([page.waitForEvent('popup'),link.click()]);
-   try {
-    await popup.waitForURL(url);
-    assert.equal(page.url(),original);
-   } finally {await popup.close();}
+   const before=visits;
+   const panel=page.getByRole('dialog',{name:'پشتیبانی والوروست'});
+   assert.equal(await panel.count(),0);
+   await button.click();
+   const field=panel.frameLocator('iframe').getByPlaceholder('پیام آزمایشی');
+   await field.waitFor();
+   assert.equal(visits,before+1);
+   assert.equal(context.pages().length,1);
+   assert.equal(page.url(),original);
+   const box=await panel.boundingBox();
+   assert.ok(box.width<=400 && box.y>0 && box.x>=0);
+   await panel.getByRole('button',{name:'بارگذاری دوباره گفتگو'}).click();
+   await field.waitFor();
+   assert.equal(visits,before+2);
+   await panel.getByRole('button',{name:'بستن گفتگو'}).click();
+   await panel.waitFor({state:'detached'});
+   assert.equal(page.url(),original);
   }
- } finally {await context.unroute(url);}
- console.log('PASS direct Goftino support link in More and Settings, opens separately');
+  await context.setOffline(true);
+  await page.waitForFunction(()=>!navigator.onLine);
+  await page.getByRole('button',{name:'پشتیبانی و بازخورد',exact:true}).click();
+  await page.getByText('برای گفتگو به اینترنت وصل شو.').waitFor();
+  assert.equal(await page.locator('.vr-chat iframe').count(),0);
+  await page.keyboard.press('Escape');
+  await page.locator('.vr-chat').waitFor({state:'detached'});
+ } finally {await context.setOffline(false);await context.unroute(url);}
+ console.log('PASS in-app support panel, retry, close and offline in More and Settings');
 }
 
 async function checkMenuRows(page) {

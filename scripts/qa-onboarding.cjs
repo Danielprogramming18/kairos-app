@@ -6,7 +6,7 @@ const executablePath = process.env.KAIROS_CHROME_PATH || 'C:/Program Files/Googl
 const seen = 'kairos_onboarding_seen_version';
 const slides = ['welcome', 'planning', 'focus', 'habits', 'offline'];
 
-const chat='https://goftino.com/c/Tb6bAt';
+const chat='https://www.goftino.com/c/Tb6bAt';
 async function finishIntro(page, action='skip') {
   const iframe = page.frameLocator('iframe[title="معرفی والو روست"]');
   const next = iframe.locator('#kairos-intro-next');
@@ -26,11 +26,11 @@ async function finishIntro(page, action='skip') {
   const welcome=page.locator('.vr-welcome');
   await welcome.waitFor();
   const field=welcome.locator('textarea');
-  const link=welcome.locator('a');
+  const link=welcome.locator('.vr-welcome-open');
   const skip=welcome.locator('.vr-welcome-skip');
   assert.equal(await welcome.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
   if(action==='offline'){
-    assert.equal(await link.getAttribute('href'),null);
+    assert.ok(await link.isDisabled());
     assert.match(await welcome.getByRole('status').innerText(),/آفلاین/);
   } else if(action==='skip'){
     await field.fill('متن خصوصی برای آزمایش رد کردن');
@@ -40,7 +40,7 @@ async function finishIntro(page, action='skip') {
     assert.equal(await field.inputValue(),'بعداً');
     if(action==='custom')await field.fill('سلام به تیم والوروست');
     const text=await field.inputValue();
-    assert.equal(await link.getAttribute('href'),chat);
+    assert.ok(await link.isEnabled());
     await page.evaluate(()=>{
       document.execCommand=cmd=>{
         if(cmd!=='copy')return false;
@@ -49,9 +49,15 @@ async function finishIntro(page, action='skip') {
         return true;
       };
     });
-    const [popup]=await Promise.all([page.waitForEvent('popup'),link.click()]);
-    await popup.waitForURL(chat);
-    await popup.close();
+    const original=page.url();
+    await link.click();
+    const panel=page.getByRole('dialog',{name:'پشتیبانی والوروست'});
+    await panel.frameLocator('iframe').getByText('Simulated chat').waitFor();
+    assert.equal(page.url(),original);
+    assert.equal(page.context().pages().length,1);
+    await panel.getByRole('button',{name:'بستن گفتگو'}).click();
+    await panel.waitFor({state:'detached'});
+    assert.equal(await field.inputValue(),text);
     assert.equal(await page.evaluate(()=>window.copiedText),text);
     assert.equal(await skip.innerText(),'ورود به والوروست');
   }
@@ -65,11 +71,11 @@ async function finishIntro(page, action='skip') {
   try {
     const context = await browser.newContext({locale:'fa-IR', reducedMotion:'no-preference'});
     let visits=0;
-    await context.route('https://goftino.com/**',route=>{
+    await context.route('https://www.goftino.com/**',route=>{
       assert.equal(route.request().url(),chat);
       assert.equal(route.request().method(),'GET');
       visits++;
-      return route.fulfill({contentType:'text/html',body:'<title>Simulated chat</title>'});
+      return route.fulfill({contentType:'text/html',body:'<p>Simulated chat</p>'});
     });
     const page = await context.newPage();
     await page.setViewportSize({width:360,height:720});

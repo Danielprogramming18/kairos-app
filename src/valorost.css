@@ -950,5 +950,29 @@ video.vr-scene-motion:is([data-state=playing],[data-state=paused]){opacity:1}
 .vr-welcome .vr-welcome-status{margin:18px 0 12px;font-size:14px}
 .vr-welcome-open,.vr-welcome-skip{width:100%;min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:650;border-radius:15px;text-decoration:none}
 .vr-welcome-open{background:var(--welcome-ink);color:var(--welcome-on)}
-.vr-welcome-open[aria-disabled=true]{opacity:.5}
+.vr-welcome-open:disabled{opacity:.5}
 .vr-welcome-skip{margin-top:6px;color:var(--welcome-muted)}
+
+/* Support stays above the current screen, including onboarding. */
+dialog.vr-chat{
+ position:fixed;inset:auto 18px calc(var(--vr-visible-bottom,0px) + 12px) auto;margin:0;padding:0;border:0;
+ width:min(400px,calc(100vw - 36px));height:min(640px,calc(100vh - 36px));
+ max-width:none;max-height:calc(var(--vr-visible-height,100vh) - 24px);
+ border-radius:18px;overflow:hidden;background:var(--bg-surface-1-solid,#fff);
+ color:var(--text-primary,#242849);box-shadow:0 12px 54px #0004
+}
+.vr-chat::backdrop{background:#080b1938}
+.vr-chat-body{position:relative;display:grid;grid-template-rows:48px minmax(0,1fr);height:100%}
+.vr-chat-body header{display:flex;align-items:center;gap:6px;padding:0 10px 0 4px;border-bottom:1px solid var(--border-subtle,#ddd)}
+.vr-chat-body .valorost-brand{margin-left:auto;gap:6px;font-size:13px;letter-spacing:1.5px}
+.vr-chat-body .valorost-brand svg{width:21px;height:24px}
+.vr-chat-body button{display:grid;place-items:center;width:44px;height:44px;color:inherit}
+.vr-chat-body iframe{border:0;width:100%;height:100%;display:block;background:white;color-scheme:light}
+.vr-chat-status{position:absolute;inset:48px 0 0;display:grid;place-items:center;font-size:14px;background:var(--bg-surface-1-solid,#fff)}
+@media(max-width:600px){
+ dialog.vr-chat{
+  right:10px;bottom:calc(var(--vr-visible-bottom,0px) + max(10px,env(safe-area-inset-bottom)));
+  width:calc(100vw - 20px);height:min(76vh,640px);
+  max-height:calc(var(--vr-visible-height,100vh) - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))
+ }
+}
