@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeAppearance } from './appearance';
-import { ScenePerformance, motionBudget, photoRect, sceneTime, surfRate } from './sceneMotion';
+import { initialQuality, lowerQuality, SurfPerformance, ScenePerformance, motionBudget, photoRect, sceneTime, surfRate } from './sceneMotion';
 
 test('motion preferences default safely for existing users',()=>{
   const migrated=normalizeAppearance({scene:'moon',accent:'rose',motion:'dynamic'});
@@ -10,7 +10,7 @@ test('motion preferences default safely for existing users',()=>{
   assert.equal(migrated.motion,'dynamic');
   assert.equal(normalizeAppearance({}).motion,'auto');
   assert.equal(normalizeAppearance({motion:'invalid'}).motion,'auto');
-  for(const motion of ['auto','dynamic','still'])assert.equal(normalizeAppearance({motion}).motion,motion);
+  for(const motion of ['auto','dynamic','lite','still'])assert.equal(normalizeAppearance({motion}).motion,motion);
 });
 
 test('motion budgets cap work independently of the underlying photo',()=>{
@@ -63,4 +63,40 @@ test('automatic motion stays forward and gentler than dynamic',()=>{
   }
   assert.ok(motionBudget('home','full').detail<motionBudget('home','full','dynamic').detail);
   assert.ok(surfRate(false)<surfRate(true));
+});
+
+
+test('Android memory pressure beats core count and missing WebView memory is safe',()=>{
+  assert.equal(initialQuality('auto',{android:true,cores:8,nativeTier:'still',memory:8}),'still');
+  assert.equal(initialQuality('auto',{android:true,cores:8,memory:2}),'still');
+  assert.equal(initialQuality('auto',{android:true,cores:8,memory:4}),'lite');
+  assert.equal(initialQuality('auto',{android:true,cores:8}),'lite');
+  assert.equal(initialQuality('auto',{android:true,cores:8,nativeTier:'lite'}),'lite');
+  assert.equal(initialQuality('auto',{android:true,cores:8,nativeTier:'full'}),'full');
+  assert.equal(initialQuality('auto',{android:true,cores:8,memory:8}),'full');
+  assert.equal(initialQuality('auto',{cores:6}),'full');
+  assert.equal(initialQuality('auto',{}),'lite');
+  assert.equal(initialQuality('auto',{cores:2}),'still');
+  assert.equal(initialQuality('auto',{cores:4}),'lite');
+});
+
+test('manual choices and downgrade order are independent of device hints',()=>{
+  assert.equal(normalizeAppearance({motion:'lite'}).motion,'lite');
+  assert.equal(initialQuality('lite',{cores:8,memory:8}),'lite');
+  assert.equal(initialQuality('dynamic',{cores:2,memory:1}),'full');
+  assert.equal(initialQuality('still',{cores:8}),'still');
+  assert.equal(lowerQuality('full'),'lite');
+  assert.equal(lowerQuality('lite'),'still');
+  assert.equal(lowerQuality('still'),'still');
+});
+
+test('surf drops after sustained stalls or decoder drops, never one transient',()=>{
+  const perf=new SurfPerformance();
+  assert.equal(perf.sample(15,9,1600,16),false);
+  assert.equal(perf.sample(26,0,1600,16),false);
+  assert.equal(perf.sample(26,9,1600,16),false);
+  assert.equal(perf.sample(26,9,1600,16),true);
+  assert.equal(perf.sample(-1,0,1600,16),false);
+  assert.equal(perf.sample(0,0,1600,16),false);
+  assert.equal(perf.sample(2,0,1600,16),true);
 });

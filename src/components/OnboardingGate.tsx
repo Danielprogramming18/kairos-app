@@ -1,3 +1,5 @@
+import {deviceQuality} from '../utils/sceneMotion';
+import {readAppearance} from '../utils/appearance';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { readStoredThemePreference, resolveEffectiveTheme, subscribeToDeviceThemeChanges, registerGlobalHostThemeBridge } from '../utils/themeManager';
 
@@ -12,6 +14,7 @@ function alreadySeen() {
 /** Keep the main application unmounted until introduction finishes. No user-data migration. */
 export function OnboardingGate({ children }: { children: ReactNode }) {
   const [done, setDone] = useState(alreadySeen);
+  const [quality] = useState(()=>deviceQuality(readAppearance().motion));
   const [failed, setFailed] = useState(false);
   const iframe = useRef<HTMLIFrameElement>(null);
   const completed = useRef(false);
@@ -43,7 +46,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   }, [done]);
   if (done) return children;
   return <div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: initialTheme.current === 'dark' ? '#10162c' : '#f6f7fc' }}>
-    <iframe ref={iframe} title="معرفی والو روست" src={`${import.meta.env.BASE_URL}kairos-intro/kairos-intro.html#theme=${initialTheme.current}`}
+    <iframe ref={iframe} title="معرفی والو روست" src={`${import.meta.env.BASE_URL}kairos-intro/kairos-intro.html#theme=${initialTheme.current}&motion=${quality}`}
       style={{ display: 'block', width: '100%', height: '100%', border: 0 }} onError={() => setFailed(true)} />
     {failed && <div role="alert" dir="rtl" style={{ position: 'absolute', bottom: 16, left: 16, right: 16, padding: 16, background: '#fff', color: '#242849', borderRadius: 12 }}>
       معرفی بارگذاری نشد. <button onClick={() => setDone(true)}>ورود به برنامه</button>

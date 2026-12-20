@@ -46,7 +46,7 @@ function onTrail(distance: number) {
 type Pose = {fraction: number; stride: number; finish: number};
 
 
-function useClimb(target: number, animate: boolean) {
+function useClimb(target: number, animate: boolean, lite: boolean) {
   const [pose, setPose] = useState<Pose>(() => ({fraction: target, stride: 0, finish: target === 1 ? 1 : 0}));
   const current = useRef(pose);
   useLayoutEffect(() => {
@@ -72,7 +72,14 @@ function useClimb(target: number, animate: boolean) {
       return;
     }
     const began = performance.now();
+    let previous = 0;
     function step(now: number) {
+      if (document.hidden) return settle();
+      if (lite && now - previous < 48) {
+        frame = requestAnimationFrame(step);
+        return;
+      }
+      previous = now;
       const elapsed = Math.max(0, now - began);
       if (elapsed < lowerMs) {
         draw({fraction: 1, stride: 0, finish: start.finish * (1 - elapsed / lowerMs)});
@@ -94,12 +101,12 @@ function useClimb(target: number, animate: boolean) {
       frame = requestAnimationFrame(step);
     }
     frame = requestAnimationFrame(step);
-    reduced.addEventListener('change', settle);
+    reduced.addEventListener?.('change', settle);
     return () => {
       cancelAnimationFrame(frame);
-      reduced.removeEventListener('change', settle);
+      reduced.removeEventListener?.('change', settle);
     };
-  }, [target, animate]);
+  }, [target, animate, lite]);
   return pose;
 }
 
@@ -238,8 +245,8 @@ function Climber({distance, stride, summit}: {distance: number; stride: number; 
   </g>;
 }
 
-export function MountainTrail({fraction, animate=true, marker='climber'}: {fraction: number; animate?:boolean; marker?:'climber'|'dot'}) {
-  const pose = useClimb(fraction, animate);
+export function MountainTrail({fraction, animate=true, lite=false, marker='climber'}: {fraction: number; animate?:boolean; lite?:boolean; marker?:'climber'|'dot'}) {
+  const pose = useClimb(fraction, animate, lite);
   const summit = summitPose(marker==='climber'?pose.finish:0);
   return <g className={pose.finish === 1 ? 'vr-summit' : undefined}>
     <Flag pose={summit}/>

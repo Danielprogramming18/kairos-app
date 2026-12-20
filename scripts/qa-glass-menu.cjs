@@ -5,6 +5,8 @@ const fs=require('node:fs');
  const browser=await chromium.launch({headless:true,executablePath:process.env.KAIROS_CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
  try {
   const context=await browser.newContext({viewport:{width:390,height:844},locale:'fa-IR'});
+  // Pin a fast profile for full-motion assertions independent of the CI runner.
+  await context.addInitScript(()=>{Object.defineProperties(navigator,{hardwareConcurrency:{value:8,configurable:true},deviceMemory:{value:8,configurable:true}});});
   await context.addInitScript(()=>localStorage.setItem('kairos_onboarding_seen_version','1'));
   const page=await context.newPage(); const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   const base=process.env.KAIROS_QA_URL||'http://127.0.0.1:4192/';
@@ -42,6 +44,7 @@ const fs=require('node:fs');
   await require('./qa-keyboard.cjs')(browser,base);
   await checkNightScenes(page,base);
   await require('./qa-scene-motion.cjs')(page,base);
+  await require('./qa-android-motion.cjs')(browser);
   await checkCleanViews(page,base);
   await page.goto(base+'#/customize');await page.locator('.km-menu-row').first().waitFor();
   await checkMenuRows(page);

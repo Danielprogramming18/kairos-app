@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { pauseWhileEditing } from './pauseWhileEditing';
-import { sceneTime, motionBudget, photoRect, ScenePerformance, type Landscape, type Quality, type Surface } from '../utils/sceneMotion';
+import { deviceQuality, lowerQuality, sceneTime, motionBudget, photoRect, ScenePerformance, type Landscape, type Quality, type Surface } from '../utils/sceneMotion';
 import type { Appearance } from '../utils/appearance';
 import { OceanMotion } from './OceanMotion';
 import { landscapePaint } from './landscapePaint';
@@ -17,12 +17,27 @@ interface Props {
 }
 
 export function SceneMotion({scene,night,surface,mode}:Props) {
-  if(mode==='still')return null;
-  if(scene==='ocean')return <OceanMotion key={night?'night':'day'} night={night} surface={surface} dynamic={mode==='dynamic'}/>;
-  return <CanvasMotion scene={scene} night={night} surface={surface} mode={mode}/>;
+  const id=[scene,night,surface,mode].join('/');
+  return <AdaptiveScene key={id} id={id} scene={scene} night={night} surface={surface} mode={mode}/>;
 }
 
-function CanvasMotion({scene,night,surface,mode}:Props & {scene:Exclude<Landscape,'ocean'>}) {
+function AdaptiveScene({id,scene,night,surface,mode}:Props & {id:string}) {
+  const [quality,setQuality]=useState<Quality>(()=>levels.get(id)??deviceQuality(mode));
+  const downgrade=useCallback(()=>{
+    const next=lowerQuality(quality);
+    levels.set(id,next);
+    setQuality(next);
+  },[quality,id]);
+  if(quality==='still')return null;
+  if(scene==='ocean')return <OceanMotion key={quality} night={night} surface={surface}
+    dynamic={mode==='dynamic'} quality={quality} downgrade={downgrade}/>;
+  return <CanvasMotion scene={scene} night={night} surface={surface} mode={mode}
+    quality={quality} downgrade={downgrade}/>;
+}
+
+function CanvasMotion({scene,night,surface,mode,quality,downgrade}:Props & {
+  scene:Exclude<Landscape,'ocean'>; quality:Quality; downgrade:()=>void;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(()=>{
     const canvas=ref.current;
@@ -31,14 +46,12 @@ function CanvasMotion({scene,night,surface,mode}:Props & {scene:Exclude<Landscap
     const photo=surface==='preview' ? host :
       host.querySelector<HTMLElement>(night?'.valorost-dusk':'.valorost-day');
     if(!photo) return;
-    const key=[scene,night,surface,mode].join('/');
-    let quality:Quality=levels.get(key)??'full';
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     let shown=!('IntersectionObserver' in window);
     let editing=false, scrolling=false, frame=0, resume=0, running=false;
     let last=0, due=0, elapsed=0;
-    let budget=motionBudget(surface,quality,mode);
-    let monitor=new ScenePerformance();
+    const budget=motionBudget(surface,quality,mode);
+    const monitor=new ScenePerformance();
     let measure=true;
     let draw:ReturnType<typeof landscapePaint>|undefined;
     let context:CanvasRenderingContext2D|null=null;
@@ -88,19 +101,14 @@ function CanvasMotion({scene,night,surface,mode}:Props & {scene:Exclude<Landscap
         due=due && now-due<period ? due+period : now+period;
         const start=performance.now();
         context.save();
-        context.resetTransform();
+        context.setTransform(1,0,0,1,0,0);
         context.clearRect(0,0,canvas.width,canvas.height);
         context.restore();
         draw(sceneTime(elapsed,mode==='dynamic'),aspect,budget.detail);
         if(delta && monitor.sample(delta,performance.now()-start,budget.fps)){
-          quality=quality==='full'?'lite':'still';
-          levels.set(key,quality);
-          if(quality==='still'){reset();return;}
-          budget=motionBudget(surface,quality,mode);
-          monitor=new ScenePerformance();
-          last=due=0;
-          measure=true;
-          setState('playing');
+          stop();
+          downgrade();
+          return;
         }
       }
       frame=requestAnimationFrame(tick);
@@ -146,7 +154,7 @@ function CanvasMotion({scene,night,surface,mode}:Props & {scene:Exclude<Landscap
       window.removeEventListener('resize',resize);
       document.removeEventListener('visibilitychange',sync);
     };
-  },[scene,night,surface,mode]);
+  },[scene,night,surface,mode,quality,downgrade]);
 
   return <canvas ref={ref} aria-hidden="true" className="vr-scene-motion" data-surface={surface}
     data-period={night?'night':'day'} width="0" height="0"/>;

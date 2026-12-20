@@ -4,7 +4,7 @@ module.exports = async function checkSceneMotion(page, base) {
   const settings = base + '#/settings?section=appearance';
   const client = await page.context().newCDPSession(page);
   const motion = page.locator('.vr-scene-motion');
-  const mode = page.getByLabel('حرکت منظره', {exact:true});
+  const mode = page.getByLabel('کیفیت انیمیشن‌ها', {exact:true});
   const ready = surface => page.waitForFunction(surface=>{
     const canvas = document.querySelector('.vr-scene-motion');
     return canvas && canvas.dataset.surface === surface && canvas.dataset.state==='playing' &&

@@ -1,3 +1,4 @@
+import {deviceQuality} from './utils/sceneMotion';
 import {applyAppearance,readAppearance,saveAppearance} from './utils/appearance';
 import {nextRepeatedTask, delayReminder} from './utils/repeatingTasks';
 import {resolveReminder, taskReminderTiming} from './domain/reminders';
@@ -226,6 +227,7 @@ export default function App() {
   useKeyboardViewport();
   const [appearance,setAppearance]=useState(readAppearance);
   React.useLayoutEffect(()=>{applyAppearance(appearance);saveAppearance(appearance);},[appearance]);
+  const quality=React.useMemo(()=>deviceQuality(appearance.motion),[appearance.motion]);
   const [motionEnabled,setMotionEnabled]=useState(()=>{try{return localStorage.getItem('valorost.climb.motion')!=='off';}catch{return true;}});
   const changeMotion=(value:boolean)=>{setMotionEnabled(value);try{localStorage.setItem('valorost.climb.motion',value?'on':'off');}catch{}};
   const [alertTone,setAlertTone]=useState<'chime'|'soft'|'silent'>(()=>{try{const tone=localStorage.getItem('valorost.alert.tone');return tone==='soft'||tone==='silent'?tone:'chime';}catch{return 'chime';}});
@@ -893,7 +895,7 @@ export default function App() {
         soundManager.playCheck();
         showToast(followup?'کار انجام شد؛ نوبت بعدی ساخته شد.':`کار «${existing.title}» انجام شد!`,'success',()=>void handleToggleTask(taskId,saved.revision));
         const todayTasks=tasks.filter(t=>!t.deletedAt&&t.status!=='archived'&&!!t.targetDate && t.targetDate <= getTodayKey());
-        if(existing.targetDate&&existing.targetDate<=getTodayKey()&&todayTasks.length&&todayTasks.every(t=>t.id===taskId||t.completed)&&motionEnabled&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)confetti({particleCount:50,spread:60,origin:{y:0.6}});
+        if(existing.targetDate&&existing.targetDate<=getTodayKey()&&todayTasks.length&&todayTasks.every(t=>t.id===taskId||t.completed)&&motionEnabled&&quality!=='still'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)confetti({particleCount:quality==='lite'?12:50,spread:60,origin:{y:0.6}});
       }else{
         soundManager.playUncheck();
         showToast('کار به وضعیت انجام‌نشده برگشت.','info');
@@ -1528,7 +1530,7 @@ export default function App() {
     onToggle={() => handleChangeThemePreference(resolvedTheme === 'dark' ? 'light' : 'dark', true)}/>;
 
   return (
-    <div data-page={activeTab} className="valorost-app min-h-screen bg-app text-token-primary pb-24 lg:pb-16 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+    <div data-page={activeTab} data-quality={quality} className="valorost-app min-h-screen bg-app text-token-primary pb-24 lg:pb-16 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
       {showHomeScene && <ValorostScene themeToggle={themeToggle} night={resolvedTheme==='dark'} mode={appearance.motion} scene={appearance.scene}/>}
       {/* Header */}
       <Header themeToggle={!showHomeScene && themeToggle} isHome={activeTab === 'dashboard'} plain={appearance.scene === 'plain'} onGoHome={headerBack} backLabel={currentProject||activeTab==='workspace'||activeTab==='sync'?'بازگشت':'بازگشت به خانه'}
@@ -1660,7 +1662,7 @@ export default function App() {
         >
           <ChoiceMenu />
           {activeTab === 'dashboard' && <ValorostHome onToggle={handleToggleTask} onFocus={handleStartFocusOnTask} tasks={tasks} controller={pomodoroController} onNavigate={tab=>{if(tab==='workspace')setWorkspaceDateFilter(null);setActiveTab(tab);}} />}
-          {activeTab === 'projects' && isHydrated && !bridgeError && <ProjectsView addRef={addContext} motionEnabled={motionEnabled} marker={appearance.marker} onFocus={handleStartFocusOnTask}
+          {activeTab === 'projects' && isHydrated && !bridgeError && <ProjectsView addRef={addContext} motionEnabled={motionEnabled && quality!=='still'} lite={quality==='lite'} marker={appearance.marker} onFocus={handleStartFocusOnTask}
             tasks={tasks}
             selectedProjectId={selectedProjectId}
             onDelete={t=>handleOpenDeleteModal('task',t.id,t.title)} reloadTasks={reloadAllFromRepository}

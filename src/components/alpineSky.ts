@@ -30,7 +30,7 @@ export function northernLights() {
         sky.fillRect(0,0,1,90);
       }
     }
-    sky.resetTransform();
+    sky.setTransform(1,0,0,1,0,0);
     ctx.globalAlpha=1;
     ctx.drawImage(tile,0,0,1000,h*.54);
   };

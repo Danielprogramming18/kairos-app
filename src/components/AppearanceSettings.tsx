@@ -8,14 +8,15 @@ export function AppearanceSettings({value,onChange,motion,onMotion,night}:{night
  <div className="vr-scene-grid">{SCENES.map(s=><button type="button" className="vr-scene-option" aria-pressed={value.scene===s.id} key={s.id} onClick={()=>set('scene',s.id)}><div className="vr-scene-sample" data-landscape={s.id}>
    {value.scene===s.id&&s.id!=='plain'&&<SceneMotion scene={s.id} surface="preview" night={night} mode={value.motion}/>}
    {value.scene===s.id&&<span><Check size={18}/></span>}</div><strong>{s.title}</strong></button>)}</div>
- {value.scene!=='plain'&&<label className="vr-setting-switch">
-   <span>حرکت منظره<small>{value.motion==='still'?'عکس ثابت':value.motion==='dynamic'?'حرکت و جزئیات بیشتر':'حرکت ملایم با تنظیم خودکار کیفیت'}</small></span>
-   <select aria-label="حرکت منظره" value={value.motion} onChange={e=>set('motion',e.target.value as Appearance['motion'])}>
-     <option value="auto">خودکار</option>
-     <option value="dynamic">پویا</option>
-     <option value="still">ثابت</option>
+ <label className="vr-setting-switch">
+   <span>کیفیت انیمیشن‌ها<small>{{auto:'متناسب با توان دستگاه',dynamic:'حرکت و جزئیات بیشتر',lite:'جزئیات کمتر و مصرف سبک‌تر',still:'تصویر ثابت و بدون جلوه‌های حرکتی'}[value.motion]}</small></span>
+   <select aria-label="کیفیت انیمیشن‌ها" value={value.motion} onChange={e=>set('motion',e.target.value as Appearance['motion'])}>
+     <option value="auto">هوشمند</option>
+     <option value="dynamic">کامل</option>
+     <option value="lite">سبک</option>
+     <option value="still">خاموش</option>
    </select>
- </label>}
+ </label>
  <h3>رنگ اصلی</h3><div className="vr-palette vr-accent-palette">{ACCENTS.map(a=><button key={a.id} aria-label={a.title} aria-pressed={value.accent===a.id} style={{background:a.light}} onClick={()=>set('accent',a.id)}>{value.accent===a.id&&<Check size={19}/>}</button>)}</div>
  <div className="vr-theme-preview"><div><span className="vr-preview-check"><Check size={14}/></span>نمونهٔ کار امروز</div><div><span className="vr-preview-track"><i/></span>پیشرفت پروژه</div></div>
  <label className="vr-setting-switch"><span>مشکی خالص (OLED)<small>در حالت تاریک</small></span><input type="checkbox" checked={value.oled} onChange={e=>set('oled',e.target.checked)}/></label>

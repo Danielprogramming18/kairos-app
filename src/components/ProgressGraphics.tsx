@@ -18,8 +18,8 @@ const contours = Array.from({length: 34}, (_, layer) => {
   }).join(' ');
 });
 
-export function ProjectPath({project, tasks, motionEnabled=true, marker='climber'}: {
-  project?: Project; tasks: Task[]; motionEnabled?:boolean; marker?:'climber'|'dot';
+export function ProjectPath({project, tasks, motionEnabled=true, lite, marker='climber'}: {
+  project?: Project; tasks: Task[]; motionEnabled?:boolean; lite?:boolean; marker?:'climber'|'dot';
 }) {
   const id = useId();
   const {completed, total, percent, fraction} = taskProgress(tasks);
@@ -44,7 +44,7 @@ export function ProjectPath({project, tasks, motionEnabled=true, marker='climber
         <path d={contours[0]+' L400 225 H0 Z'} fill={'url(#'+id+')'}/>
         {contours.map((line,i) => <path key={i} d={line} fill="none" stroke="currentColor"
           strokeOpacity={(i % 5 === 0 ? .65 : .26) * (1 - i / 35)} strokeWidth={i % 5 === 0 ? 1.15 : .7}/>)}
-        <MountainTrail key={project?.id ?? 'overview'} fraction={fraction} animate={motionEnabled} marker={marker}/>
+        <MountainTrail key={project?.id ?? 'overview'} fraction={fraction} animate={motionEnabled} lite={lite} marker={marker}/>
       </svg>
     </div>
   </section>;

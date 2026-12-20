@@ -212,6 +212,21 @@ public class KairosAndroidBridge extends SQLiteOpenHelper {
         });
     }
 
+    // Pass only a coarse startup hint to the packaged page, without adding a
+    // JavaScript interface, permissions or any calls across the network.
+    private static String motionTier(Context context) {
+        android.app.ActivityManager manager = (android.app.ActivityManager)
+            context.getSystemService(Context.ACTIVITY_SERVICE);
+        if (manager == null) return "lite";
+        android.app.ActivityManager.MemoryInfo info = new android.app.ActivityManager.MemoryInfo();
+        manager.getMemoryInfo(info);
+        int cpus = Runtime.getRuntime().availableProcessors();
+        long mib = info.totalMem / (1024L * 1024L);
+        if (manager.isLowRamDevice() || info.lowMemory || mib <= 2304 || cpus <= 2) return "still";
+        if (mib <= 4608 || cpus <= 4) return "lite";
+        return "full";
+    }
+
     public static Runnable start(Context context, WebView view, String folder, boolean nativeStorage,
                                  WebChromeClient picker, ReminderBackend reminders) {
         if (!"www".equals(folder) && !"kairos".equals(folder))
@@ -225,6 +240,7 @@ public class KairosAndroidBridge extends SQLiteOpenHelper {
         final String assetRoot = "/assets/" + folder + "/";
         final String oldEntry = "file://" + fileRoot + "index.html";
         final String entry = nativeStorage ? ORIGIN + assetRoot + "index.html" : oldEntry;
+        final String launch = entry + "?motionTier=" + motionTier(app);
         final android.content.SharedPreferences flags = app.getSharedPreferences("kairos_host_upgrade", 0);
         final String marker = "prefs-v1-" + folder;
         boolean migrating = nativeStorage && !flags.getBoolean(marker, false);
@@ -310,12 +326,12 @@ public class KairosAndroidBridge extends SQLiteOpenHelper {
                         }
                         transferring = false;
                         snapshot = null;
-                        v.loadUrl(entry);
+                        v.loadUrl(launch);
                     });
-                } else if (url.equals(entry)) syncDeviceThemeToWebView(app, v);
+                } else if (url.equals(launch) || url.equals(entry)) syncDeviceThemeToWebView(app, v);
             }
         });
-        view.loadUrl(migrating ? oldEntry + "?" + TRANSFER : entry);
+        view.loadUrl(migrating ? oldEntry + "?" + TRANSFER : launch);
         return () -> {
             if (bridge != null) {
                 WebViewCompat.removeWebMessageListener(view, "KairosAndroidBridge");

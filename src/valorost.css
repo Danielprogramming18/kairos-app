@@ -930,3 +930,10 @@ html[data-density=comfortable] .valorost-app .vr-matrix-task-line{padding-block:
 video.vr-scene-motion{object-fit:cover;opacity:0}
 video.vr-scene-motion:is([data-state=playing],[data-state=paused]){opacity:1}
 @media(prefers-reduced-motion:reduce){.vr-scene-motion{display:none}}
+
+.valorost-app[data-quality=still] *,
+.valorost-app[data-quality=still] *::before,
+.valorost-app[data-quality=still] *::after,
+.valorost-app[data-quality=still]{animation:none!important;transition:none!important}
+.valorost-app:not([data-quality=full]) :is(.vr-lit,.vr-climber,.vr-flag-cloth){filter:none}
+.valorost-app[data-quality=lite] .valorost-landscape{transition:none!important}

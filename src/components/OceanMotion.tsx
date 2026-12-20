@@ -1,19 +1,42 @@
 import { useEffect, useRef } from 'react';
 import day from '../assets/surf-day.mp4';
 import dusk from '../assets/surf-night.mp4';
+import liteDay from '../assets/surf-day-lite.mp4';
+import liteNight from '../assets/surf-night-lite.mp4';
 import { pauseWhileEditing } from './pauseWhileEditing';
-import { surfRate, type Surface } from '../utils/sceneMotion';
+import { SurfPerformance, surfRate, type Surface } from '../utils/sceneMotion';
 
 // Replace the entire photographed breaker while playing. A translucent layer
 // would leave the original wave visible through the retreating water.
-export function OceanMotion({night,surface,dynamic}:{
+export function OceanMotion({night,surface,dynamic,quality,downgrade}:{
   night:boolean; surface:Surface; dynamic:boolean;
+  quality:'full'|'lite'; downgrade:()=>void;
 }) {
   const ref=useRef<HTMLVideoElement>(null);
   useEffect(()=>{
     const video=ref.current;
     if(!video)return;
-    const url=night?dusk:day;
+    const lite=quality==='lite';
+    const url=lite ? (night?liteNight:liteDay) : (night?dusk:day);
+    let watch=0;
+    const stopWatch=()=>{clearInterval(watch);watch=0;};
+    const monitor=()=>{
+      stopWatch();
+      if(typeof video.getVideoPlaybackQuality!=='function')return;
+      const pressure=new SurfPerformance();
+      let previous=video.getVideoPlaybackQuality(), last=performance.now();
+      watch=window.setInterval(()=>{
+        if(!wanted()||video.paused){stopWatch();return;}
+        const current=video.getVideoPlaybackQuality(), now=performance.now();
+        if(pressure.sample(current.totalVideoFrames-previous.totalVideoFrames,
+          current.droppedVideoFrames-previous.droppedVideoFrames,now-last,(lite?16:24)*video.playbackRate)){
+          stopWatch();
+          downgrade();
+        }
+        previous=current;
+        last=now;
+      },1600);
+    };
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     const abort=new AbortController();
     let visible=!('IntersectionObserver' in window);
@@ -21,14 +44,14 @@ export function OceanMotion({night,surface,dynamic}:{
     let local:string|undefined;
     let attempt=0;
     const wanted=()=>visible&&!editing&&!document.hidden&&!scrolling&&!reduced.matches&&!abort.signal.aborted;
-    const still=()=>{video.dataset.state='still';};
+    const still=()=>{stopWatch();video.dataset.state='still';};
     const start=()=>{
       if(!wanted()||!video.paused)return;
       const id=++attempt;
       video.muted=true;
       video.playbackRate=surfRate(dynamic);
       video.play().then(()=>{
-        if(id===attempt&&wanted())video.dataset.state='playing';
+        if(id===attempt&&wanted()){video.dataset.state='playing';monitor();}
       }).catch(()=>{
         // Low Power Mode can block muted playback. Keep the still beach.
         if(id===attempt)still();
@@ -55,6 +78,7 @@ export function OceanMotion({night,surface,dynamic}:{
     const sync=()=>{
       if(!wanted()){
         attempt++;
+        stopWatch();
         video.pause();
         if(reduced.matches)still();
         else if(video.dataset.state==='playing')video.dataset.state='paused';
@@ -93,9 +117,9 @@ export function OceanMotion({night,surface,dynamic}:{
       video.load();
       if(local)URL.revokeObjectURL(local);
     };
-  },[night,surface,dynamic]);
+  },[night,surface,dynamic,quality,downgrade]);
 
   return <video ref={ref} className="vr-scene-motion" muted loop playsInline
     aria-hidden="true" tabIndex={-1} disablePictureInPicture preload="none"
-    data-period={night?'night':'day'} data-surface={surface}/>;
+    data-quality={quality} data-period={night?'night':'day'} data-surface={surface}/>;
 }

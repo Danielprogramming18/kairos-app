@@ -10,9 +10,9 @@ export function motionBudget(surface: Surface, quality: Quality, mode: Appearanc
   const home = surface === 'home';
   return {
     fps: quality === 'still' ? 0 : home ? (full ? (mode==='dynamic' ? 30 : 24) : 15) : (full ? 18 : 12),
-    pixels: surface === 'preview' ? 56000 : full ? 320000 : 116000,
+    pixels: surface === 'preview' ? 56000 : full ? 320000 : 88000,
     scale: full ? 1.65 : 1,
-    detail: (full ? (mode==='dynamic' ? 1 : .69) : .50) * (home ? 1 : .65),
+    detail: (full ? (mode==='dynamic' ? 1 : .69) : .35) * (home ? 1 : .65),
   };
 }
 
@@ -50,4 +50,53 @@ export function sceneTime(elapsed:number,dynamic:boolean) {
 
 export function surfRate(dynamic:boolean) {
   return dynamic ? 1 : .72;
+}
+
+export interface MotionHints {
+  cores?: number;
+  memory?: number;
+  android?: boolean;
+  nativeTier?: string | null;
+}
+
+// These are coarse startup hints only. Browser values can be rounded or omitted.
+// Never assume that all eight-core phones can run the same effects.
+export function initialQuality(mode: Appearance['motion'], hints: MotionHints): Quality {
+  if (mode !== 'auto') return mode === 'dynamic' ? 'full' : mode;
+  const {cores, memory, android, nativeTier} = hints;
+  const limited = (value: number | undefined, max: number) =>
+    value !== undefined && value > 0 && value <= max;
+  if (nativeTier === 'still' || limited(memory, 2) || limited(cores, 2)) return 'still';
+  if (nativeTier === 'lite' || limited(memory, 4) || limited(cores, 4)) return 'lite';
+  if (nativeTier === 'full') return 'full';
+  if (!cores && !memory || android && !memory) return 'lite';
+  return 'full';
+}
+
+export function deviceQuality(mode: Appearance['motion']): Quality {
+  const localHost = location.protocol === 'file:' || location.hostname === 'appassets.androidplatform.net';
+  return initialQuality(mode, {
+    cores: navigator.hardwareConcurrency,
+    memory: (navigator as Navigator & {deviceMemory?: number}).deviceMemory,
+    android: localHost || /Android/i.test(navigator.userAgent),
+    nativeTier: localHost ? new URLSearchParams(location.search).get('motionTier') : null,
+  });
+}
+
+export function lowerQuality(level: Quality): Quality {
+  return level === 'full' ? 'lite' : 'still';
+}
+
+// Ignore one-off decoder startup stalls. Each sample covers ~1.6s of visible playback.
+export class SurfPerformance {
+  private badWindows = 0;
+  sample(total: number, dropped: number, elapsedMs: number, expectedFps: number) {
+    if (total < 0 || dropped < 0 || dropped > total || elapsedMs <= 0) {
+      this.badWindows = 0;
+      return false;
+    }
+    const slow = dropped > total * .25 || (total - dropped) * 1000 < elapsedMs * expectedFps * .6;
+    this.badWindows = slow ? this.badWindows + 1 : 0;
+    return this.badWindows >= 2;
+  }
 }
