@@ -1,8 +1,6 @@
 import { useEffect, useRef } from 'react';
 import day from '../assets/surf-day.mp4';
 import dusk from '../assets/surf-night.mp4';
-import liteDay from '../assets/surf-day-lite.mp4';
-import liteNight from '../assets/surf-night-lite.mp4';
 import { pauseWhileEditing } from './pauseWhileEditing';
 import { SurfPerformance, surfRate, type Surface } from '../utils/sceneMotion';
 
@@ -13,11 +11,19 @@ export function OceanMotion({night,surface,dynamic,quality,downgrade}:{
   quality:'full'|'lite'; downgrade:()=>void;
 }) {
   const ref=useRef<HTMLVideoElement>(null);
+  const onPressure=useRef(downgrade);
+  useEffect(()=>{
+    onPressure.current=downgrade;
+    const video=ref.current;
+    if(!video)return;
+    const rate=surfRate(dynamic,quality==='lite');
+    video.defaultPlaybackRate=rate;
+    video.playbackRate=rate;
+  },[quality,dynamic,downgrade]);
   useEffect(()=>{
     const video=ref.current;
     if(!video)return;
-    const lite=quality==='lite';
-    const url=lite ? (night?liteNight:liteDay) : (night?dusk:day);
+    const url=night?dusk:day;
     let watch=0;
     const stopWatch=()=>{clearInterval(watch);watch=0;};
     const monitor=()=>{
@@ -29,9 +35,9 @@ export function OceanMotion({night,surface,dynamic,quality,downgrade}:{
         if(!wanted()||video.paused){stopWatch();return;}
         const current=video.getVideoPlaybackQuality(), now=performance.now();
         if(pressure.sample(current.totalVideoFrames-previous.totalVideoFrames,
-          current.droppedVideoFrames-previous.droppedVideoFrames,now-last,(lite?16:24)*video.playbackRate)){
-          stopWatch();
-          downgrade();
+          current.droppedVideoFrames-previous.droppedVideoFrames,now-last,24*video.playbackRate)){
+          onPressure.current();
+          monitor();
         }
         previous=current;
         last=now;
@@ -49,7 +55,7 @@ export function OceanMotion({night,surface,dynamic,quality,downgrade}:{
       if(!wanted()||!video.paused)return;
       const id=++attempt;
       video.muted=true;
-      video.playbackRate=surfRate(dynamic);
+      video.playbackRate=video.defaultPlaybackRate;
       video.play().then(()=>{
         if(id===attempt&&wanted()){video.dataset.state='playing';monitor();}
       }).catch(()=>{
@@ -117,7 +123,7 @@ export function OceanMotion({night,surface,dynamic,quality,downgrade}:{
       video.load();
       if(local)URL.revokeObjectURL(local);
     };
-  },[night,surface,dynamic,quality,downgrade]);
+  },[night,surface]);
 
   return <video ref={ref} className="vr-scene-motion" muted loop playsInline
     aria-hidden="true" tabIndex={-1} disablePictureInPicture preload="none"

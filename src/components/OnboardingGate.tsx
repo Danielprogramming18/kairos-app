@@ -1,3 +1,4 @@
+import {WelcomeMessage} from './WelcomeMessage';
 import {deviceQuality} from '../utils/sceneMotion';
 import {readAppearance} from '../utils/appearance';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -14,6 +15,7 @@ function alreadySeen() {
 /** Keep the main application unmounted until introduction finishes. No user-data migration. */
 export function OnboardingGate({ children }: { children: ReactNode }) {
   const [done, setDone] = useState(alreadySeen);
+  const [greeting,setGreeting]=useState(false);
   const [quality] = useState(()=>deviceQuality(readAppearance().motion));
   const [failed, setFailed] = useState(false);
   const iframe = useRef<HTMLIFrameElement>(null);
@@ -26,10 +28,11 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       channel: 'kairos-intro-v1', theme: resolveEffectiveTheme(readStoredThemePreference()),
     }, '*');
     const timer = window.setTimeout(() => setFailed(true), 10000);
-    const finish = () => {
+    const finish = (invite:boolean) => {
       if (completed.current) return;
       completed.current = true;
       try { localStorage.setItem(SEEN_KEY, VERSION); } catch { /* Do not trap users if storage is unavailable. */ }
+      setGreeting(invite);
       setDone(true);
     };
     const receive = (message: MessageEvent) => {
@@ -37,13 +40,14 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       const e = message.data.event;
       if (!e || e.version !== 1 || e.totalSlides !== 5 || !Number.isInteger(e.slideIndex) || e.slideIndex < 0 || e.slideIndex >= ids.length || ids[e.slideIndex] !== e.slideId) return;
       if (e.type === 'ready') { clearTimeout(timer); setFailed(false); syncTheme(); }
-      if (e.type === 'skip' || (e.type === 'complete' && e.slideIndex === 4)) finish();
+      if (e.type === 'skip' || (e.type === 'complete' && e.slideIndex === 4)) finish(e.type==='complete');
     };
     window.addEventListener('message', receive);
     window.addEventListener('storage', syncTheme);
     const unsubscribe = subscribeToDeviceThemeChanges(syncTheme);
     return () => { clearTimeout(timer); unsubscribe(); window.removeEventListener('message', receive); window.removeEventListener('storage', syncTheme); };
   }, [done]);
+  if (greeting) return <WelcomeMessage onContinue={()=>setGreeting(false)}/>;
   if (done) return children;
   return <div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: initialTheme.current === 'dark' ? '#10162c' : '#f6f7fc' }}>
     <iframe ref={iframe} title="معرفی والو روست" src={`${import.meta.env.BASE_URL}kairos-intro/kairos-intro.html#theme=${initialTheme.current}&motion=${quality}`}

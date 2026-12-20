@@ -10,9 +10,9 @@ export function motionBudget(surface: Surface, quality: Quality, mode: Appearanc
   const home = surface === 'home';
   return {
     fps: quality === 'still' ? 0 : home ? (full ? (mode==='dynamic' ? 30 : 24) : 15) : (full ? 18 : 12),
-    pixels: surface === 'preview' ? 56000 : full ? 320000 : 88000,
-    scale: full ? 1.65 : 1,
-    detail: (full ? (mode==='dynamic' ? 1 : .69) : .35) * (home ? 1 : .65),
+    pixels: surface === 'preview' ? 56000 : 320000,
+    scale: 1.65,
+    detail: (full ? (mode==='dynamic' ? 1 : .69) : .28) * (home ? 1 : .65),
   };
 }
 
@@ -48,8 +48,9 @@ export function sceneTime(elapsed:number,dynamic:boolean) {
   return dynamic ? elapsed : .68*(elapsed-.75*Math.sin(elapsed*.55));
 }
 
-export function surfRate(dynamic:boolean) {
-  return dynamic ? 1 : .72;
+export function surfRate(dynamic:boolean, lite=false) {
+  // Same 24 fps source in every tier. Decode fewer frames per real second.
+  return lite ? .55 : dynamic ? 1 : .72;
 }
 
 export interface MotionHints {

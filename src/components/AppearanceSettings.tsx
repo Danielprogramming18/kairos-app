@@ -9,7 +9,7 @@ export function AppearanceSettings({value,onChange,motion,onMotion,night}:{night
    {value.scene===s.id&&s.id!=='plain'&&<SceneMotion scene={s.id} surface="preview" night={night} mode={value.motion}/>}
    {value.scene===s.id&&<span><Check size={18}/></span>}</div><strong>{s.title}</strong></button>)}</div>
  <label className="vr-setting-switch">
-   <span>کیفیت انیمیشن‌ها<small>{{auto:'متناسب با توان دستگاه',dynamic:'حرکت و جزئیات بیشتر',lite:'جزئیات کمتر و مصرف سبک‌تر',still:'تصویر ثابت و بدون جلوه‌های حرکتی'}[value.motion]}</small></span>
+   <span>کیفیت انیمیشن‌ها<small>{{auto:'متناسب با توان دستگاه',dynamic:'حرکت و جزئیات بیشتر',lite:'حرکت کمتر، با همان وضوح تصویر',still:'تصویر ثابت و بدون جلوه‌های حرکتی'}[value.motion]}</small></span>
    <select aria-label="کیفیت انیمیشن‌ها" value={value.motion} onChange={e=>set('motion',e.target.value as Appearance['motion'])}>
      <option value="auto">هوشمند</option>
      <option value="dynamic">کامل</option>

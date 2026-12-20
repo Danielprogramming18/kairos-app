@@ -29,7 +29,7 @@ function AdaptiveScene({id,scene,night,surface,mode}:Props & {id:string}) {
     setQuality(next);
   },[quality,id]);
   if(quality==='still')return null;
-  if(scene==='ocean')return <OceanMotion key={quality} night={night} surface={surface}
+  if(scene==='ocean')return <OceanMotion night={night} surface={surface}
     dynamic={mode==='dynamic'} quality={quality} downgrade={downgrade}/>;
   return <CanvasMotion scene={scene} night={night} surface={surface} mode={mode}
     quality={quality} downgrade={downgrade}/>;

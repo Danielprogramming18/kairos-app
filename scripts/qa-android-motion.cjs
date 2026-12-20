@@ -30,8 +30,11 @@ module.exports = async function checkAndroidMotion(browser) {
   try {
     await visit('still','still');
     await visit('lite','lite');
-    assert.ok(await media.evaluate(c=>c.width*c.height<=88000));
+    const size=()=>media.evaluate(c=>[c.width,c.height]);
+    const liteSize=await size();
+    assert.ok(liteSize.every(n=>n>0));
     await visit('full','full');
+    assert.deepEqual(await size(),liteSize);
     await visit('','lite');
     await page.goto(file+'#/settings?section=appearance');
     const select=page.getByLabel('کیفیت انیمیشن‌ها',{exact:true});
@@ -42,12 +45,16 @@ module.exports = async function checkAndroidMotion(browser) {
     await select.selectOption('lite');
     await page.locator('.vr-scene-option:has([data-landscape=ocean])').click();
     await page.goto(file+'#/today');
-    await page.waitForFunction(()=>document.querySelector('video.vr-scene-motion')?.videoWidth===448);
+    await page.waitForFunction(()=>{
+      const video=document.querySelector('video.vr-scene-motion');
+      return video?.videoWidth===768 && video.videoHeight===432 &&
+        video.playbackRate<.72 && !video.paused;
+    });
     await page.goto(file+'#/focus');
     await page.getByTestId('focus-timer-clock').waitFor();
     assert.equal(await media.count(),0);
     assert.deepEqual(network,[]);
     assert.deepEqual(errors,[]);
-    console.log('PASS Android file bundle offline, all startup tiers, manual preference, compact surf and plain focus');
+    console.log('PASS Android file bundle offline, all startup tiers, manual preference, full-resolution light surf and plain focus');
   } finally {await context.close();}
 };

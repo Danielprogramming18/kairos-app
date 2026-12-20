@@ -937,3 +937,18 @@ video.vr-scene-motion:is([data-state=playing],[data-state=paused]){opacity:1}
 .valorost-app[data-quality=still]{animation:none!important;transition:none!important}
 .valorost-app:not([data-quality=full]) :is(.vr-lit,.vr-climber,.vr-flag-cloth){filter:none}
 .valorost-app[data-quality=lite] .valorost-landscape{transition:none!important}
+
+/* Optional first-run greeting follows the intro theme and scrolls with the keyboard. */
+.vr-welcome{--welcome-bg:#f6f7fc;--welcome-text:#242849;--welcome-muted:#565d7c;--welcome-ink:#614ac5;--welcome-surface:#fff;--welcome-line:#d8dbec;--welcome-on:#fff;display:flex;min-height:100vh;min-height:100dvh;padding:max(24px,env(safe-area-inset-top)) 22px max(16px,env(safe-area-inset-bottom));background:var(--welcome-bg);color:var(--welcome-text)}
+.dark .vr-welcome{--welcome-bg:#10162c;--welcome-text:#f4f2ff;--welcome-muted:#b8c0da;--welcome-ink:#b8aaff;--welcome-surface:#1c2440;--welcome-line:#424c6e;--welcome-on:#171330}
+.vr-welcome-body{width:min(100%,410px);margin:auto;text-align:right}
+.vr-welcome .valorost-brand{display:inline-flex;color:var(--welcome-text);margin-bottom:clamp(20px,5vh,48px)}
+.vr-welcome h1{font-size:clamp(21px,5.7vw,28px);font-weight:800;line-height:1.55}
+.vr-welcome p{font-size:15px;line-height:1.9;margin-top:8px;color:var(--welcome-muted)}
+.vr-welcome textarea{display:block;width:100%;margin-top:22px;font:inherit;font-size:16px;line-height:1.85;color:var(--welcome-text);background:var(--welcome-surface);border:1px solid var(--welcome-line);border-radius:16px;padding:12px 15px;resize:vertical;min-height:84px}
+.vr-welcome .vr-welcome-preset{display:block;min-height:44px;color:var(--welcome-ink);font-size:14px;padding:0 4px}
+.vr-welcome .vr-welcome-status{margin:18px 0 12px;font-size:14px}
+.vr-welcome-open,.vr-welcome-skip{width:100%;min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:650;border-radius:15px;text-decoration:none}
+.vr-welcome-open{background:var(--welcome-ink);color:var(--welcome-on)}
+.vr-welcome-open[aria-disabled=true]{opacity:.5}
+.vr-welcome-skip{margin-top:6px;color:var(--welcome-muted)}

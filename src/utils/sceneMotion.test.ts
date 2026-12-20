@@ -17,7 +17,12 @@ test('motion budgets cap work independently of the underlying photo',()=>{
   const home=motionBudget('home','full');
   assert.ok(home.fps < motionBudget('home','full','dynamic').fps);
   assert.ok(home.fps > motionBudget('preview','full').fps);
-  assert.ok(home.pixels > motionBudget('home','lite').pixels);
+  for (const surface of ['home','preview'] as const) {
+    const lite=motionBudget(surface,'lite'), full=motionBudget(surface,'full');
+    assert.equal(lite.pixels,full.pixels);
+    assert.equal(lite.scale,full.scale);
+    assert.ok(lite.fps<full.fps && lite.detail<full.detail);
+  }
   assert.ok(home.pixels > motionBudget('preview','full').pixels);
   assert.equal(motionBudget('home','still').fps,0);
 });
@@ -62,6 +67,8 @@ test('automatic motion stays forward and gentler than dynamic',()=>{
     last=home;
   }
   assert.ok(motionBudget('home','full').detail<motionBudget('home','full','dynamic').detail);
+  assert.ok(surfRate(false,true)<surfRate(false));
+  assert.equal(surfRate(true,true),surfRate(false,true));
   assert.ok(surfRate(false)<surfRate(true));
 });
 
