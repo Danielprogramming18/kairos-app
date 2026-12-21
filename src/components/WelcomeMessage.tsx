@@ -1,83 +1,38 @@
-import {useKeyboardViewport} from '../utils/useKeyboardViewport';
-import {useRef, useState} from 'react';
+import {useState} from 'react';
 import {MessageCircle} from 'lucide-react';
+import {useKeyboardViewport} from '../utils/useKeyboardViewport';
 import {useOnline, useSupportChat} from './SupportLink';
 import {ValorostBrand} from './ValorostBrand';
 
-const hello='سلام! تازه به والوروست پیوستم 👋';
-const later='بعداً';
-type Result='idle'|'opened'|'manual'|'copied';
-
-// The public chat link has no delivery callback. Never put the draft in the URL,
-// local storage or a background queue. Only the visitor sends it in Goftino.
+// Opening the chat does not imply a message was sent.
 export function WelcomeMessage({onContinue}:{onContinue:()=>void}) {
-  const [message,setMessage]=useState(hello);
-  const [result,setResult]=useState<Result>('idle');
+  const [opened,setOpened] = useState(false);
   useKeyboardViewport();
-  const online=useOnline();
-  const chat=useSupportChat();
-  const field=useRef<HTMLTextAreaElement>(null);
-  const revision=useRef(0);
-  const edit=(text:string)=>{
-    revision.current++;
-    setMessage(text);
-    setResult('idle');
-  };
-  function open(){
-    const input=field.current;
-    if(!input||!message.trim()||!online)return;
-    const show=()=>{
-      revision.current++;
-      setResult('opened');
-      chat.open();
-    };
-    if(result==='manual'||result==='copied'){show();return;}
-    let copied=false;
-    try{
-      input.readOnly=true;
-      input.focus({preventScroll:true});
-      input.select();
-      input.setSelectionRange(0,input.value.length);
-      copied=document.execCommand('copy');
-    }catch{ /* Try the asynchronous API below. */ }
-    finally{input.readOnly=false;input.blur();}
-    if(copied){show();return;}
-    const id=++revision.current;
-    setResult('manual');
-    input.focus();
-    input.select();
-    navigator.clipboard?.writeText?.(message).then(()=>{
-      if(id===revision.current){
-        input.blur();
-        setResult('copied');
-      }
-    }).catch(()=>{ /* The selected draft can still be copied by hand. */ });
-  }
-  const ready=online&&!!message.trim();
+  const online = useOnline();
+  const chat = useSupportChat();
   return <section className="vr-welcome" dir="rtl" aria-labelledby="welcome-title">
-    <div className="vr-welcome-body">
-      <ValorostBrand/>
-      <h1 id="welcome-title">دوست داریم باهات آشنا بشیم</h1>
-      <p>اگه دوست داری، بگو چی صدات کنیم. یه سلام هم کافیه!</p>
-      <textarea ref={field} rows={3} maxLength={500} dir="auto" aria-label="پیام به تیم والوروست"
-        value={message} onChange={event=>edit(event.target.value)} placeholder="پیامت رو اینجا بنویس…"/>
-      {(!message.trim()||message===hello||message===later)&&
-        <button type="button" className="vr-welcome-preset" onClick={()=>edit(message===later?hello:later)}>
-          {message===later?'متن آمادهٔ «سلام»':'متن آمادهٔ «بعداً»'}
+    <div className="vr-welcome-view">
+      <div className="vr-welcome-art">
+        <img alt="" src={import.meta.env.BASE_URL+'kairos-intro/kairos-intro-assets/sprout.webp'}/>
+        <ValorostBrand/>
+      </div>
+      <div className="vr-welcome-body">
+        <span>دوست داریم باهات آشنا بشیم</span>
+        <h1 id="welcome-title">دوست داری چی رو رشد بدی؟</h1>
+        <p>«تمرکز»؟ «نظم»؟ «آرامش»؟ حتی یه کلمه از تو بهمون کمک می‌کنه بفهمیم کجای والوروست رو بهتر کنیم.</p>
+        <p role="status">{!online
+          ? 'الان آفلاینی. بعداً از بخش «بیشتر» می‌تونی بهمون پیام بدی.'
+          : 'هنوز نمی‌دونی؟ یه «سلام» هم خوشحالمون می‌کنه.'}</p>
+        {online && <button type="button" aria-haspopup="dialog" className="vr-welcome-open"
+          onClick={()=>{setOpened(true);chat.open();}}>
+          <MessageCircle size={20} aria-hidden="true"/>
+          {opened?'باز کردن دوبارهٔ گفتگو':'گفت‌وگو با تیم والوروست'}
         </button>}
-      <p className="vr-welcome-status" role="status">{!online
-        ?'الان آفلاینی. بعداً از بخش «بیشتر» می‌تونی پیام بدی.'
-        :result==='manual'?'کپی خودکار انجام نشد. متن رو کپی کن و در گفتینو بفرست.'
-        :result==='copied'?'متن کپی شد. گفتینو رو باز کن، متن رو بچسبون و بفرست.'
-        :result==='opened'?'هر وقت آماده‌ای، وارد والوروست شو.'
-        :'متن رو توی پنجرهٔ گفتگو بچسبون و خودت بفرست.'}</p>
-      <button type="button" aria-haspopup="dialog" className="vr-welcome-open" disabled={!ready} onClick={open}>
-        {result==='idle'?'کپی متن و باز کردن گفتگو':'باز کردن گفتگو'} <MessageCircle size={18} aria-hidden="true"/>
-      </button>
-      {chat.panel}
-      <button type="button" className="vr-welcome-skip" onClick={onContinue}>
-        {result==='opened'?'ورود به والوروست':'رد شدن بدون پیام'}
-      </button>
+        <button type="button" className="vr-welcome-skip" onClick={onContinue}>
+          {opened||!online?'ورود به والوروست':'فعلاً بدون پیام وارد می‌شم'}
+        </button>
+        {chat.panel}
+      </div>
     </div>
   </section>;
 }

@@ -12,6 +12,7 @@ const freshEntry = location.pathname.endsWith('/kairos-intro/latest.html');
 if (freshEntry) {
   const home = new URL('../', location.href);
   home.hash = location.hash;
+  if (new URLSearchParams(location.search).get("intro") === "1") home.searchParams.set("intro", "1");
   history.replaceState(history.state, '', home);
 }
 

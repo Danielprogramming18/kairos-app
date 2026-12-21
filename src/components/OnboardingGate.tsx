@@ -49,7 +49,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   }, [done]);
   if (greeting) return <WelcomeMessage onContinue={()=>setGreeting(false)}/>;
   if (done) return children;
-  return <div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: initialTheme.current === 'dark' ? '#10162c' : '#f6f7fc' }}>
+  return <div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: initialTheme.current === 'dark' ? '#081a19' : '#faf8f1' }}>
     <iframe ref={iframe} title="معرفی والو روست" src={`${import.meta.env.BASE_URL}kairos-intro/kairos-intro.html#theme=${initialTheme.current}&motion=${quality}`}
       style={{ display: 'block', width: '100%', height: '100%', border: 0 }} onError={() => setFailed(true)} />
     {failed && <div role="alert" dir="rtl" style={{ position: 'absolute', bottom: 16, left: 16, right: 16, padding: 16, background: '#fff', color: '#242849', borderRadius: 12 }}>

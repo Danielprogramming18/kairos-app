@@ -939,19 +939,27 @@ video.vr-scene-motion:is([data-state=playing],[data-state=paused]){opacity:1}
 .valorost-app[data-quality=lite] .valorost-landscape{transition:none!important}
 
 /* Optional first-run greeting follows the intro theme and scrolls with the keyboard. */
-.vr-welcome{--welcome-bg:#f6f7fc;--welcome-text:#242849;--welcome-muted:#565d7c;--welcome-ink:#614ac5;--welcome-surface:#fff;--welcome-line:#d8dbec;--welcome-on:#fff;display:flex;min-height:100vh;min-height:100dvh;padding:max(24px,env(safe-area-inset-top)) 22px max(16px,env(safe-area-inset-bottom));background:var(--welcome-bg);color:var(--welcome-text)}
-.dark .vr-welcome{--welcome-bg:#10162c;--welcome-text:#f4f2ff;--welcome-muted:#b8c0da;--welcome-ink:#b8aaff;--welcome-surface:#1c2440;--welcome-line:#424c6e;--welcome-on:#171330}
-.vr-welcome-body{width:min(100%,410px);margin:auto;text-align:right}
-.vr-welcome .valorost-brand{display:inline-flex;color:var(--welcome-text);margin-bottom:clamp(20px,5vh,48px)}
-.vr-welcome h1{font-size:clamp(21px,5.7vw,28px);font-weight:800;line-height:1.55}
-.vr-welcome p{font-size:15px;line-height:1.9;margin-top:8px;color:var(--welcome-muted)}
-.vr-welcome textarea{display:block;width:100%;margin-top:22px;font:inherit;font-size:16px;line-height:1.85;color:var(--welcome-text);background:var(--welcome-surface);border:1px solid var(--welcome-line);border-radius:16px;padding:12px 15px;resize:vertical;min-height:84px}
-.vr-welcome .vr-welcome-preset{display:block;min-height:44px;color:var(--welcome-ink);font-size:14px;padding:0 4px}
-.vr-welcome .vr-welcome-status{margin:18px 0 12px;font-size:14px}
-.vr-welcome-open,.vr-welcome-skip{width:100%;min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:650;border-radius:15px;text-decoration:none}
-.vr-welcome-open{background:var(--welcome-ink);color:var(--welcome-on)}
-.vr-welcome-open:disabled{opacity:.5}
-.vr-welcome-skip{margin-top:6px;color:var(--welcome-muted)}
+.vr-welcome{--bg:#faf8f1;--ink:#112f2b;--muted:#465e58;--accent:#176854;--on:#fff;position:fixed;inset:0;overflow:auto;z-index:10000;background:var(--bg);color:var(--ink)}
+.dark .vr-welcome{--bg:#081a19;--ink:#f6faf4;--muted:#b7ccc6;--accent:#99e6c6;--on:#082420}
+.vr-welcome-view{display:grid;grid-template-rows:minmax(210px,1fr) auto;min-height:100%}
+.vr-welcome-art{position:relative;background:#24534f}
+.vr-welcome-art img,.vr-welcome-art:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 49%}
+.vr-welcome-art:after{content:'';background:linear-gradient(180deg,#06181799,transparent 26%,transparent 66%,var(--bg) 100%)}
+.vr-welcome .valorost-brand{position:absolute;z-index:1;left:max(6vw,20px);top:calc(18px + env(safe-area-inset-top));color:white;font-size:14px;font-weight:800;letter-spacing:2px;gap:8px}
+.vr-welcome .valorost-brand svg{width:31px}
+.vr-welcome-body{width:min(100%,520px);justify-self:center;padding:8px min(6vw,35px) calc(20px + env(safe-area-inset-bottom));text-align:center}
+.vr-welcome-body>span{font-size:14px;font-weight:700;color:var(--accent)}
+.vr-welcome h1{font-size:clamp(21px,6.35vw,31px);font-weight:850;line-height:1.55;margin:10px 0}
+.vr-welcome p{font-size:clamp(14px,3.8vw,16px);line-height:1.95;margin:8px 0;color:var(--muted);text-wrap:pretty}
+.vr-welcome-open,.vr-welcome-skip{width:100%;min-height:54px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:750;border-radius:17px}
+.vr-welcome-open,.vr-welcome-skip:only-of-type{background:var(--accent);color:var(--on);margin-top:24px}
+.vr-welcome-open+.vr-welcome-skip{color:var(--muted);font-weight:550;font-size:14px;margin-top:4px}
+@media(min-width:760px) and (orientation:landscape){
+ .vr-welcome-view{direction:ltr;grid-template-columns:52% 48%;grid-template-rows:minmax(460px,1fr)}
+ .vr-welcome-art:after{background:linear-gradient(#031c2094,transparent 22%),linear-gradient(90deg,transparent 80%,var(--bg))}
+ .vr-welcome .valorost-brand{left:4vw;top:28px}
+ .vr-welcome-body{direction:rtl;align-self:center;padding:32px 4vw 0}
+}
 
 /* Support stays above the current screen, including onboarding. */
 dialog.vr-chat{
