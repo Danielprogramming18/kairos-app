@@ -1149,6 +1149,9 @@ public class KairosAndroidBridge extends SQLiteOpenHelper {
         String id = record.getString("id");
         Object existingObj = getRecord(db, collection, id);
         int nextRev = 1;
+        if (existingObj == JSONObject.NULL && expectedRevision != null && expectedRevision != 0) {
+            throw new BridgeExecutionException("CONFLICT_STALE_REVISION", "Record no longer exists");
+        }
         if (existingObj != JSONObject.NULL) {
             JSONObject existing = (JSONObject) existingObj;
             int currentRev = existing.optInt("revision", 1);

@@ -18,7 +18,7 @@ export function TaskListMenu({tasks,scope,onSelect}:{tasks:Task[];scope:string;o
  const show=()=>{setEdit(null);setDeleting(false);setMessage('');ref.current?.showModal();};
  const select=(id:string)=>{onSelect(id);ref.current?.close();};
  const begin=(item?:TaskList)=>{setEdit(item??{id:createEntityId('list'),title:'',color:LIST_COLORS[0],icon:'list'});setDeleting(false);setMessage('');};
- return <><button type="button" className="vr-list-switch" onClick={show} aria-label="باز کردن فهرست‌های من"><Layers size={19}/><span>{name}</span><ChevronLeft size={17}/></button>
+ return <><button type="button" className="vr-list-switch" onClick={show} aria-label={name+"، باز کردن فهرست‌های من"}><Layers size={19}/><span>{name}</span><ChevronLeft size={17}/></button>
  <dialog ref={ref} className="vr-picker vr-list-dialog" aria-label="فهرست‌های من" onClick={e=>{if(e.target===ref.current)ref.current.close();}}>
  <div><header><strong>{edit?'تنظیم فهرست':'فهرست‌های من'}</strong><button type="button" aria-label="بستن فهرست‌ها" onClick={()=>ref.current?.close()}><X size={20}/></button></header>
  {!edit?<><div className="vr-list-options">

@@ -6,7 +6,7 @@ export type ReminderStatus = 'scheduled' | 'permission' | 'unsupported' | 'uncon
 export const reminderMessages: Record<ReminderStatus,string> = {
   scheduled: 'اندروید زمان‌بندی اعلان را تأیید کرد.',
   permission: 'یادآوری ذخیره شد. برای دریافت اعلان، مجوز اندروید را فعال کن.',
-  unsupported: 'تنظیم یادآوری ذخیره شد. زمان‌بندی اعلان اندروید در این نسخه در دسترس نیست.',
+  unsupported: 'تنظیم یادآوری ذخیره شد. برای دریافت هشدار، برنامه را در پیش‌زمینه باز نگه دار. زمان‌بندی اعلان اندروید در این نسخه در دسترس نیست.',
   unconfirmed: 'تنظیم یادآوری ذخیره شد. اندروید زمان‌بندی یا لغو اعلان را تأیید نکرد.',
 };
 

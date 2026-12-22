@@ -82,3 +82,13 @@ fn scenario_confirmation_rolls_back_the_task_on_failure() {
     assert_eq!(db.export_backup().unwrap()["payload"]["tasks"][0]["id"], "offer");
     assert!(db.dispatch("planning.createTaskAndSave", &patch).is_err());
 }
+
+#[test]
+fn an_old_editor_cannot_recreate_a_permanently_deleted_item() {
+    let db = database();
+    let result = db.upsert_task(&json!({
+        "task": {"id": "removed-task", "title": "stale"},
+        "expectedRevision": 3
+    }));
+    assert_eq!(result.unwrap_err().code, "CONFLICT_STALE_REVISION");
+}

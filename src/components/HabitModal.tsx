@@ -20,6 +20,7 @@ export const COLORS = [
 
 interface HabitModalProps {
   isOpen: boolean;
+  stale?: boolean;
   habitToEdit: Habit | null;
   onClose: () => void;
   onSave: (habitData: {
@@ -36,6 +37,7 @@ interface HabitModalProps {
 export const HabitModal: React.FC<HabitModalProps> = ({
   isOpen,
   habitToEdit,
+  stale,
   onClose,
   onSave,
 }) => {
@@ -234,6 +236,7 @@ export const HabitModal: React.FC<HabitModalProps> = ({
             </div>
           </div>
 
+          {stale && <p role="alert">این مورد در جای دیگری تغییر کرده یا حذف شده است. تغییراتت ذخیره نشد. قبل از بستن فرم، متن موردنیازت را کپی کن و آخرین نسخه را دوباره باز کن.</p>}
           <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
             <button
               type="button"

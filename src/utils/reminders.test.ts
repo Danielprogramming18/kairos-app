@@ -67,3 +67,18 @@ test('sync replaces by stable id, cancels removed items and leaves other notific
   assert.equal((await syncReminders({...host,permission:async()=> 'denied'},[task])).fallback,'permission');
   assert.equal((await syncReminders({...host,schedule:async()=> null as never},[task])).statuses[id],'unconfirmed');
 });
+
+import {foregroundOccurrence} from '../domain/reminders';
+test('foreground polling catches an event once due, including a repeating event just past its minute boundary',()=>{
+  const due = new Date('2026-12-22T10:02:00').getTime();
+  const rule = {mode:'before',minutes:0} as const;
+  const event = {date:'2026-12-22',time:'10:02'};
+  for(const repeat of [undefined,'daily','weekly','monthly'] as const){
+    const timing = {...event,repeat};
+    assert.equal(foregroundOccurrence(rule,timing,due-1),undefined);
+    assert.equal(foregroundOccurrence(rule,timing,due),due);
+    assert.equal(foregroundOccurrence(rule,timing,due+10001),due);
+    assert.equal(foregroundOccurrence(rule,timing,due+86400000-1),repeat ? undefined : due);
+  }
+  assert.equal(foregroundOccurrence(rule,event,due+86400000),undefined);
+});

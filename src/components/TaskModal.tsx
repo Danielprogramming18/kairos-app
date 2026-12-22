@@ -15,13 +15,13 @@ import {ReminderFields} from './ReminderFields';
 import './taskEditor.css';
 
 interface TaskModalProps {
-  isOpen: boolean; taskToEdit: Task | null; defaultDateKey?: string; defaultProjectId?: string; defaultListId?:string; defaultQuadrant?: number; sessions?: FocusSession[];
+  isOpen: boolean; stale?: boolean; taskToEdit: Task | null; defaultDateKey?: string; defaultProjectId?: string; defaultListId?:string; defaultQuadrant?: number; sessions?: FocusSession[];
   reminderNotice?:string; canRequestReminder?:boolean; requestReminder?:()=>void;
   onClose: () => void; onSave: (taskData: TaskEditorSave) => Promise<boolean> | boolean | void;
 }
 const DRAFT_KEY = 'kairos_unsaved_task_draft_v1';
 
-export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, taskToEdit, defaultDateKey, defaultProjectId = '', defaultListId = '', defaultQuadrant, onClose, onSave, reminderNotice, canRequestReminder, requestReminder }) => {
+export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, stale, taskToEdit, defaultDateKey, defaultProjectId = '', defaultListId = '', defaultQuadrant, onClose, onSave, reminderNotice, canRequestReminder, requestReminder }) => {
   const {state:planningState}=usePlanning();
   const lists=planningState.taskLists??[];
   const oldDraftKey = defaultQuadrant ? DRAFT_KEY + ':q' + defaultQuadrant : defaultProjectId ? DRAFT_KEY + ':' + defaultProjectId : defaultListId ? DRAFT_KEY + ':list:' + defaultListId : defaultDateKey === '' ? DRAFT_KEY+':inbox' : DRAFT_KEY;
@@ -159,7 +159,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, taskToEdit, defaul
             {errorText('due')}{errorText('planning')}{errorText('duration')}</details>
         </fieldset>
       </form>
-      <footer className="kte-footer">{errorText('save')}<div><button type="button" disabled={saving} onClick={closeEditor}>انصراف</button><button className="kte-save" type="submit" form="task-editor-form" disabled={saving || !loaded}>{saving ? 'در حال ذخیره…' : 'ذخیرهٔ کار'}</button></div></footer>
+      <footer className="kte-footer">{stale ? <p role="alert">این مورد در جای دیگری تغییر کرده یا حذف شده است. تغییراتت ذخیره نشد. قبل از بستن فرم، متن موردنیازت را کپی کن و آخرین نسخه را دوباره باز کن.</p> : errorText('save')}<div><button type="button" disabled={saving} onClick={closeEditor}>انصراف</button><button className="kte-save" type="submit" form="task-editor-form" disabled={saving || !loaded}>{saving ? 'در حال ذخیره…' : 'ذخیرهٔ کار'}</button></div></footer>
     </div>
   </div>;
 };

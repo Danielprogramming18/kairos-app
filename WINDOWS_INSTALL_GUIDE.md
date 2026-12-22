@@ -20,8 +20,8 @@
 | آیکون ویندوز و نصاب | `/src-tauri/icons/icon.ico` و `/src-tauri/icons/*.png` | موجود (تولیدشده از لوگوی کایروس در ابعاد ۱۶، ۳۲، ۴۸، ۱۲۸ و ۲۵۶ پیکسل) |
 | گردش‌کار ساخت خودکار نصاب در GitHub Actions | `/.github/workflows/windows-installer.yml` | موجود (`workflow_dispatch` دستی با مجوز `contents: read`) |
 | فایل اجرایی خام برنامه (`.exe`) | `src-tauri/target/release/kairos-desktop.exe` | **مسیر خروجی پس از build؛ فایل هنوز ساخته نشده است** |
-| فایل نصب‌کنندهٔ اصلی ویندوز (`Setup.exe` — NSIS) | `src-tauri/target/release/bundle/nsis/Kairos_2.1.0_x64-setup.exe` | **مسیر خروجی پس از build؛ فایل هنوز ساخته نشده است** |
-| فایل نصب‌کنندهٔ سازمانی ویندوز (`.msi` — WiX) | `src-tauri/target/release/bundle/msi/Kairos_2.1.0_x64_en-US.msi` | **مسیر خروجی پس از build؛ فایل هنوز ساخته نشده است** |
+| فایل نصب‌کنندهٔ اصلی ویندوز (`Setup.exe` — NSIS) | `src-tauri/target/release/bundle/nsis/Kairos_2.3.0_x64-setup.exe` | **مسیر خروجی پس از build؛ فایل هنوز ساخته نشده است** |
+| فایل نصب‌کنندهٔ سازمانی ویندوز (`.msi` — WiX) | `src-tauri/target/release/bundle/msi/Kairos_2.3.0_x64_en-US.msi` | **مسیر خروجی پس از build؛ فایل هنوز ساخته نشده است** |
 
 ---
 
@@ -53,8 +53,8 @@
 4. روی دکمهٔ **Run workflow** کلیک کرده و دوباره دکمهٔ سبز **Run workflow** را بزنید.
 5. پس از اتمام مراحل (حدود ۶ تا ۱۰ دقیقه)، وارد اجرای انجام‌شده شوید و در پایین صفحه در بخش **Artifacts**، بستهٔ **`kairos-windows-x64-installer`** را دانلود کنید.
 6. درون فایل فشردهٔ دانلودشده، فایل‌های زیر قرار دارند:
-   - `Kairos_2.1.0_x64-setup.exe` (نصاب اصلی ویندوز با میان‌بر دسکتاپ و منوی Start)
-   - `Kairos_2.1.0_x64_en-US.msi` (نصاب MSI ویندوز)
+   - `Kairos_2.3.0_x64-setup.exe` (نصاب اصلی ویندوز با میان‌بر دسکتاپ و منوی Start)
+   - `Kairos_2.3.0_x64_en-US.msi` (نصاب MSI ویندوز)
    - `kairos-desktop.exe` (فایل اجرایی خام)
    - `SHA256SUMS.txt` (کدهای کنترلی SHA-256 برای اطمینان از سلامت فایل‌ها)
 
@@ -79,7 +79,7 @@ npm run desktop:build
 ```
 
 پس از پایان موفقیت‌آمیز دستور بالا، فایل نصاب در مسیر زیر آماده خواهد بود:
-- `src-tauri\target\release\bundle\nsis\Kairos_2.1.0_x64-setup.exe` *(مسیر خروجی پس از build؛ فایل هنوز ساخته نشده است)*
+- `src-tauri\target\release\bundle\nsis\Kairos_2.3.0_x64-setup.exe` *(مسیر خروجی پس از build؛ فایل هنوز ساخته نشده است)*
 
 برای اجرای حالت توسعهٔ زنده روی ویندوز نیز می‌توانید از دستور زیر استفاده کنید:
 ```powershell
@@ -90,7 +90,7 @@ npm run desktop:dev
 
 ## ۵. راهنمای نصب برای کاربر نهایی و توضیح هشدار SmartScreen ویندوز
 
-1. فایل **`Kairos_2.1.0_x64-setup.exe`** را اجرا کنید.
+1. فایل **`Kairos_2.3.0_x64-setup.exe`** را اجرا کنید.
 2. **توضیح دربارهٔ هشدار احتمالی Windows SmartScreen («Windows protected your PC»):**
    - از آنجا که فایل نصبی تولیدشده با گواهی تجاری گران‌قیمت Code Signing (EV/OV Certificate) امضای دیجیتال نشده است، ممکن است ویندوز هنگام اولین اجرای `Setup.exe` پنجرهٔ آبی‌رنگ Microsoft Defender SmartScreen را نمایش دهد.
    - **هشدار امنیتی مهم:** هرگز آنتی‌ویروس، Windows Defender یا SmartScreen ویندوز خود را غیرفعال نکنید.

@@ -1,7 +1,7 @@
 import {deviceQuality} from './utils/sceneMotion';
 import {applyAppearance,readAppearance,saveAppearance} from './utils/appearance';
 import {nextRepeatedTask, delayReminder} from './utils/repeatingTasks';
-import {resolveReminder, taskReminderTiming} from './domain/reminders';
+import {foregroundOccurrence, resolveReminder, taskReminderTiming} from './domain/reminders';
 import {useKeyboardViewport} from './utils/useKeyboardViewport';
 import {ChoiceMenu} from './components/ChoiceMenu';
 import {useFocusMusic} from './app/useFocusMusic';
@@ -256,11 +256,11 @@ export default function App() {
   });
 
   // Active in-app reminder banner
-  type Alert = {taskId?: string; title: string; time: string};
+  type Alert = {taskId?: string; eventId?: string; title: string; time: string};
   const [alertQueue, setAlertQueue] = useState<Alert[]>([]);
   const activeReminderAlert = alertQueue[0];
   const setActiveReminderAlert = useCallback((alert: Alert | null) => {
-    setAlertQueue(queue => alert ? queue.some(item => item.taskId === alert.taskId && item.time === alert.time)
+    setAlertQueue(queue => alert ? queue.some(item => item.taskId === alert.taskId && item.eventId === alert.eventId && item.time === alert.time)
       ? queue : [...queue, alert] : queue.slice(1));
   }, []);
 
@@ -282,7 +282,6 @@ export default function App() {
 
   // Revision maps for Optimistic Concurrency Control (expectedRevision) (§3.2, §4.4)
   const taskRevisionsRef = useRef<Map<string, number>>(new Map());
-  const habitRevisionsRef = useRef<Map<string, number>>(new Map());
   const noteRevisionsRef = useRef<Map<string, number>>(new Map());
 
   // Toast notifications
@@ -327,10 +326,6 @@ export default function App() {
     const nextTaskRevs = new Map<string, number>();
     allTaskEntities.forEach((t) => nextTaskRevs.set(t.id, t.revision));
     taskRevisionsRef.current = nextTaskRevs;
-
-    const nextHabitRevs = new Map<string, number>();
-    allHabitEntities.forEach((h) => nextHabitRevs.set(h.id, h.revision));
-    habitRevisionsRef.current = nextHabitRevs;
 
     const nextNoteRevs = new Map<string, number>();
     allNoteEntities.forEach((n) => nextNoteRevs.set(n.id, n.revision));
@@ -472,7 +467,9 @@ export default function App() {
           showToast(conflictMsg);
           return null;
         }
-        const msg = err?.message || `خطا در ذخیرهٔ تغییرات (${label}).`;
+        const msg = err?.name==='QuotaExceededError' || err?.inner?.name==='QuotaExceededError'
+          ? 'فضای ذخیره‌سازی پر است. تغییرات ذخیره نشد. از داده‌ها پشتیبان بگیر و پس از آزاد کردن فضا دوباره تلاش کن.'
+          : err?.message || `خطا در ذخیرهٔ تغییرات (${label}).`;
         setStorageStatus('error');
         setStorageError(msg);
         setLastFailedOperation({
@@ -610,6 +607,20 @@ export default function App() {
       if(document.visibilityState==='hidden')return;
       const now=Date.now(),date=new Date(now),today=getTodayKey();
       const hhmm=String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');
+      const notify = (alert:Alert) => {
+        soundManager.playBell();
+        setActiveReminderAlert(alert);
+        if (!container.reminders && 'Notification' in window && Notification.permission==='granted') {
+          try {
+            const notification=new Notification('یادآور والوروست',{body:alert.title,icon:'./icon.svg'});
+            notification.onclick=()=>{
+              window.focus();
+              notification.close();
+              if(alert.eventId){setOpenReminderEvent(alert.eventId);setActiveTab('events');}
+            };
+          } catch { /* The in-app alert is still available. */ }
+        }
+      };
       for(const task of tasks){
         if(task.completed||task.deletedAt||task.status==='archived')continue;
         const rule=task.planning?.snooze??task.planning?.reminder;
@@ -627,18 +638,30 @@ export default function App() {
         try{if(localStorage.getItem(key)===String(due))continue;localStorage.setItem(key,String(due));}catch{}
         firedReminders.current.add(occurrence);
         if(!rule)void container.tasks.upsertTask(taskToDomainEntity({...task,reminded:true}),{expectedRevision:task.revision}).then(()=>reloadAllFromRepository()).catch(()=>{});
-        soundManager.playBell();
-        setActiveReminderAlert({taskId:task.id,title:task.title,time:hhmm});
-        if(!container.reminders && 'Notification' in window && Notification.permission==='granted'){
-          try { const notification=new Notification('یادآور والو روست',{body:task.title,icon:'./icon.svg'});notification.onclick=()=>{window.focus();notification.close();}; }catch{/* Mobile WebView without Notification constructor retains the in-app alert. */}
-        }
+        notify({taskId:task.id,title:task.title,time:hhmm});
+      }
+      for(const event of planning.events){
+        if(!event.reminder) continue;
+        const id=reminderId('event',event.id);
+        if(container.reminders && !['unsupported','permission','unconfirmed'].includes(reminders.status(id)??reminders.fallback??'')) continue;
+        const due=foregroundOccurrence(event.reminder,event,now);
+        if(due===undefined) continue;
+        const key='valorost.event-alert:'+event.id;
+        const occurrence=key+':'+due;
+        if(firedReminders.current.has(occurrence)) continue;
+        try {
+          if(localStorage.getItem(key)===String(due)) continue;
+          localStorage.setItem(key,String(due));
+        } catch { /* In-memory deduplication remains active. */ }
+        firedReminders.current.add(occurrence);
+        notify({eventId:event.id,title:event.title,time:hhmm});
       }
     };
     check();
     const timer=window.setInterval(check,10000);
     window.addEventListener('focus',check);document.addEventListener('visibilitychange',check);
     return()=>{clearInterval(timer);window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',check);};
-  },[isHydrated,tasks,container,reminders.summary,reminders.fallback,setActiveReminderAlert,reloadAllFromRepository]);
+  },[isHydrated,tasks,planning.events,container,reminders.summary,reminders.fallback,setActiveReminderAlert,reloadAllFromRepository]);
   const snoozeTask=async(id:string)=>{
     const task=await container.tasks.getTaskById(id);
     if(!task||task.completed||task.deletedAt)return;
@@ -823,8 +846,9 @@ export default function App() {
 
     if (data.id) {
       const existing = habits.find((h) => h.id === data.id);
-      if (!existing) return false;
-      const expectedRevision = habitRevisionsRef.current.get(data.id);
+      // A background reload must never advance the revision of an open editor.
+      const expectedRevision = habitToEdit?.revision;
+      if (!existing || habitToEdit?.id !== data.id || expectedRevision === undefined || existing.revision !== expectedRevision) return false;
       const merged: Habit = {
         ...existing,
         ...data,
@@ -970,8 +994,8 @@ export default function App() {
 
     if (taskData.id) {
       const existing = tasks.find((t) => t.id === taskData.id);
-      if (!existing) return false;
-      const expectedRevision = taskRevisionsRef.current.get(taskData.id);
+      const expectedRevision = taskToEdit?.revision;
+      if (!existing || taskToEdit?.id !== taskData.id || expectedRevision === undefined || existing.revision !== expectedRevision) return false;
       const merged: Task = {
         ...existing,
         ...taskData,
@@ -1618,12 +1642,15 @@ export default function App() {
               {activeReminderAlert.taskId && <button className="px-3 py-2 rounded-xl bg-white/15 text-white text-xs" onClick={()=>void snoozeTask(activeReminderAlert.taskId!)}>10 دقیقه بعد</button>}
               <button
                 onClick={() => {
-                  setActiveTab('pomodoro');
+                  if(activeReminderAlert.eventId){
+                    setOpenReminderEvent(activeReminderAlert.eventId);
+                    setActiveTab('events');
+                  } else setActiveTab('pomodoro');
                   setActiveReminderAlert(null);
                 }}
                 className="px-3.5 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-bold transition cursor-pointer"
               >
-                ورود به بخش تمرکز
+                {activeReminderAlert.eventId ? 'مشاهدهٔ رویداد' : 'ورود به بخش تمرکز'}
               </button>
               <button
                 onClick={() => setActiveReminderAlert(null)}
@@ -1845,6 +1872,7 @@ export default function App() {
       <HabitModal
         isOpen={isHabitModalOpen}
         habitToEdit={habitToEdit}
+        stale={!!habitToEdit && !habits.some(h=>h.id===habitToEdit.id && h.revision===habitToEdit.revision)}
         onClose={() => setIsHabitModalOpen(false)}
         onSave={handleSaveHabit}
       />
@@ -1852,6 +1880,7 @@ export default function App() {
       <TaskModal
         isOpen={isTaskModalOpen}
         taskToEdit={taskToEdit}
+        stale={!!taskToEdit && !tasks.some(t=>t.id===taskToEdit.id && t.revision===taskToEdit.revision)}
         defaultDateKey={taskModalDefaultDateKey}
         defaultQuadrant={taskQuadrant} defaultProjectId={taskModalProjectId} defaultListId={taskModalListId}
         onClose={() => setIsTaskModalOpen(false)}

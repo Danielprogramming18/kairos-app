@@ -310,6 +310,8 @@ test('WebDexiePlatformAdapter supports full CRUD, revision increments, softDelet
   assert.equal(restoredTask.revision, 5);
 
   await adapter.tasks.hardDeleteTask(taskId);
+  await assert.rejects(adapter.tasks.upsertTask(restoredTask, {expectedRevision: restoredTask.revision}),
+    {code: 'CONFLICT_STALE_REVISION'});
   assert.equal((await adapter.tasks.listTasks({ includeDeleted: true })).length, 0);
 
   // 2. Notes (Ideas & Useful Info) lifecycle

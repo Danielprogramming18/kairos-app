@@ -23,7 +23,9 @@ export function useOnline() {
 // separate chat WebView has no database bridge or access to the app's files.
 export function useSupportChat() {
   const [visible,setVisible]=useState(false);
-  function open(){
+  const opener=useRef<HTMLElement|null>(null);
+  function open(e?: React.MouseEvent<HTMLElement>){
+    opener.current=e?.currentTarget ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     const bundled=location.protocol==='file:'||location.hostname==='appassets.androidplatform.net';
     if(bundled && new URLSearchParams(location.search).get('support')==='dialog'){
       location.assign('kairos://support');
@@ -31,7 +33,7 @@ export function useSupportChat() {
       setVisible(true);
     }
   }
-  return {open, panel:visible?createPortal(<SupportPanel dismiss={()=>setVisible(false)}/>,document.body):null};
+  return {open, panel:visible?createPortal(<SupportPanel dismiss={()=>{setVisible(false);const button=opener.current;requestAnimationFrame(()=>button?.focus({preventScroll:true}));}}/>,document.body):null};
 }
 
 function SupportPanel({dismiss}:{dismiss:()=>void}) {
@@ -64,6 +66,7 @@ function SupportPanel({dismiss}:{dismiss:()=>void}) {
           onClick={()=>{setLoading('wait');setAttempt(n=>n+1);}}><RefreshCw size={17}/></button>
         <button type="button" aria-label="بستن گفتگو" onClick={dismiss}><X size={21}/></button>
       </header>
+      {online && loading==='done' && <button className="vr-chat-retry" onClick={()=>{setLoading('wait');setAttempt(n=>n+1);}}>اگر گفتگو باز نشد، دوباره تلاش کن</button>}
       {online && <iframe key={attempt} title="گفتگو با پشتیبانی" src={chatUrl}
         referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms"
         onLoad={()=>setLoading('done')}/>}

@@ -273,7 +273,7 @@ test('FIX-20: Native handoff files (KairosAndroidBridge.java, main.rs, tauri.con
   );
   assert.equal(tauriConf.version, pkgJson.version);
   assert.equal(handoffTauriConf.version, pkgJson.version);
-  assert.equal(tauriConf.app.windows[0].title, 'کایروس');
+  assert.equal(tauriConf.app.windows[0].title, 'والوروست');
   assert.equal(tauriConf.build.frontendDist, '../dist');
   assert.equal(tauriConf.bundle.windows.nsis.installMode, 'currentUser');
 

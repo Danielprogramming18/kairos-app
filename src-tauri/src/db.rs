@@ -508,7 +508,8 @@ impl KairosSqliteDatabase {
             )
             .optional()?;
 
-        if let (Some(exp), Some(actual)) = (expected_rev, current_rev) {
+        if let Some(exp) = expected_rev {
+            let actual = current_rev.unwrap_or(0);
             if exp != actual {
                 return Err(DbError::conflict(&id, exp, actual));
             }
@@ -663,7 +664,8 @@ impl KairosSqliteDatabase {
             )
             .optional()?;
 
-        if let (Some(exp), Some(actual)) = (expected_rev, current_rev) {
+        if let Some(exp) = expected_rev {
+            let actual = current_rev.unwrap_or(0);
             if exp != actual {
                 return Err(DbError::conflict(&id, exp, actual));
             }
@@ -893,7 +895,8 @@ impl KairosSqliteDatabase {
             )
             .optional()?;
 
-        if let (Some(exp), Some(actual)) = (expected_rev, current_rev) {
+        if let Some(exp) = expected_rev {
+            let actual = current_rev.unwrap_or(0);
             if exp != actual {
                 return Err(DbError::conflict(&id, exp, actual));
             }

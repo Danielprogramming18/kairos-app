@@ -778,8 +778,8 @@ export class WebDexiePlatformAdapter implements PlatformContainer {
               : existing !== undefined && typeof task.revision === 'number' && task.revision > 0
               ? task.revision
               : undefined;
-          if (existing && expectedRev !== undefined && existing.revision !== expectedRev) {
-            throw new StorageConflictError(task.id, expectedRev, existing.revision);
+          if (expectedRev !== undefined && (existing?.revision ?? 0) !== expectedRev) {
+            throw new StorageConflictError(task.id, expectedRev, existing?.revision ?? 0);
           }
           const now = nowIso();
           const nextRevision = Math.max(existing?.revision ?? 0, task.revision ?? 0) + 1;
@@ -907,8 +907,8 @@ export class WebDexiePlatformAdapter implements PlatformContainer {
               : existing !== undefined && typeof habit.revision === 'number' && habit.revision > 0
               ? habit.revision
               : undefined;
-          if (existing && expectedRev !== undefined && existing.revision !== expectedRev) {
-            throw new StorageConflictError(habit.id, expectedRev, existing.revision);
+          if (expectedRev !== undefined && (existing?.revision ?? 0) !== expectedRev) {
+            throw new StorageConflictError(habit.id, expectedRev, existing?.revision ?? 0);
           }
           const now = nowIso();
           const nextRevision = Math.max(existing?.revision ?? 0, habit.revision ?? 0) + 1;
@@ -1047,8 +1047,8 @@ export class WebDexiePlatformAdapter implements PlatformContainer {
               : existing !== undefined && typeof note.revision === 'number' && note.revision > 0
               ? note.revision
               : undefined;
-          if (existing && expectedRev !== undefined && existing.revision !== expectedRev) {
-            throw new StorageConflictError(note.id, expectedRev, existing.revision);
+          if (expectedRev !== undefined && (existing?.revision ?? 0) !== expectedRev) {
+            throw new StorageConflictError(note.id, expectedRev, existing?.revision ?? 0);
           }
           const now = nowIso();
           const nextRevision = Math.max(existing?.revision ?? 0, note.revision ?? 0) + 1;

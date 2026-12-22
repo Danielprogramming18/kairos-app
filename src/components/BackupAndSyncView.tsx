@@ -345,7 +345,7 @@ export const BackupAndSyncView: React.FC<BackupAndSyncViewProps> = ({
       <section hidden={section!=='appearance'} className="vr-setting-panel space-y-5">
         <h3>حالت نمایش</h3>
         <div role="radiogroup" aria-label="انتخاب تم" data-testid="settings-theme-radiogroup" className="valorost-work-tabs">
-          {THEME_PREFERENCE_OPTIONS.map(opt=><button type="button" key={opt.value} role="radio" aria-checked={themePreference===opt.value} aria-pressed={themePreference===opt.value} data-testid={'settings-theme-option-'+opt.value} onClick={()=>onChangeThemePreference?.(opt.value)}>{opt.labelFa}</button>)}
+          {THEME_PREFERENCE_OPTIONS.map(opt=><button type="button" key={opt.value} role="radio" aria-checked={themePreference===opt.value} data-testid={'settings-theme-option-'+opt.value} onClick={()=>onChangeThemePreference?.(opt.value)}>{opt.labelFa}</button>)}
         </div><span className="sr-only" data-testid="settings-selected-theme-mode">{getThemePreferenceLabelFa(themePreference)}</span><span className="sr-only" data-testid="settings-displayed-theme">{getResolvedThemeLabelFa(resolvedTheme)}</span>
         <AppearanceSettings night={resolvedTheme==='dark'} value={appearance} onChange={onAppearance} motion={motion} onMotion={onMotion}/>
       </section>

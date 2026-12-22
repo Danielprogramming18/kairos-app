@@ -1,7 +1,7 @@
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const base = process.env.KAIROS_QA_URL || 'http://127.0.0.1:4186/';
-const targetDate = '2099-02-20';
+const targetDate = '2027-01-03';
 const reminderTitle = 'امتحان شبکه آزمایشی';
 const taskTitle = 'کار با یادآور آزمایشی';
 const diagnostics = [];
@@ -28,6 +28,7 @@ const diagnostics = [];
           switch(operation) {
             case 'settings.get': data={id:'default',theme:'system',soundEnabled:false,updatedAt:new Date().toISOString()};break;
             case 'tasks.list': data=Object.values(tasks);break;
+            case 'tasks.getById': data=tasks[payload.id]??null;break;
             case 'tasks.upsert': {
               data={...payload.task,revision:(tasks[payload.task.id]?.revision??0)+1};
               tasks[data.id]=data;write('test-tasks',tasks);break;
@@ -54,7 +55,7 @@ const diagnostics = [];
           return JSON.stringify({requestId,version,ok:true,data});
         }};
       },native);
-      const page=await ctx.newPage();page.setDefaultTimeout(12000);page.on('pageerror',e=>diagnostics.push(e.message));
+      const page=await ctx.newPage();await page.clock.setFixedTime(new Date('2026-12-22T09:00:00+03:30'));page.setDefaultTimeout(12000);page.on('pageerror',e=>diagnostics.push(e.message));
       await page.goto(base+'#/events');
       const label=name=>page.getByLabel(name,{exact:true});
       const button=name=>page.getByRole('button',{name,exact:true});
@@ -62,7 +63,7 @@ const diagnostics = [];
       const waitAlarms=async count=>page.waitForFunction(n=>Object.keys(window.fakeGet('test-alarms',{})).length===n,count);
       await label('عنوان رویداد').fill(reminderTitle);
       await label('نوع رویداد').selectOption('exam');
-      await label('تاریخ').fill(targetDate);
+      await page.locator('button.vr-date').click();await button('13 دی 1405').click();
       await label('ساعت اختیاری').fill('11:00');
       await label('تکرار').selectOption('weekly');
       await label('یادآوری').selectOption('day');
@@ -105,12 +106,11 @@ const diagnostics = [];
         assert.equal(await label('عنوان رویداد').inputValue(),'');
       }
 
-      await page.goto(base+'#/projects');
-      await button('کار جدید').first().click();
+      await page.goto(base+'#/tasks');await page.setViewportSize({width:390,height:844});await page.locator('.valorost-mobile-nav .valorost-nav-add').click();
       const dialog=page.getByRole('dialog');
       await dialog.getByLabel('عنوان کار *').fill(taskTitle);
       await dialog.getByLabel('یادآوری',{exact:true}).selectOption('custom');
-      await dialog.getByLabel('تاریخ یادآوری (میلادی)').fill(targetDate);
+      await dialog.locator('button.vr-date').last().click();await button('13 دی 1405').click();
       await dialog.getByLabel('ساعت یادآوری').fill('07:30');
       await dialog.getByText(/زمان پیشنهادی اعلان/).waitFor();
       await dialog.getByRole('button',{name:'ذخیرهٔ کار',exact:true}).click();
@@ -125,11 +125,11 @@ const diagnostics = [];
         },scheduled.open);
         await dialog.waitFor();assert.equal(await dialog.getByLabel('عنوان کار *').inputValue(),taskTitle);
         await dialog.getByRole('button',{name:'انصراف',exact:true}).click();
-        await page.goto(base+'#/projects');await page.getByRole('checkbox',{name:'انجام '+taskTitle,exact:true}).check();
+        await page.goto(base+'#/tasks');await button('تکمیل کار '+taskTitle).click();
         await waitAlarms(0);
       } else {
         await page.reload();
-        await button(taskTitle).click();
+        await button(taskTitle).click();await button('ویرایش کار '+taskTitle).click();
         assert.equal(await dialog.getByLabel('یادآوری',{exact:true}).inputValue(),'custom');
       }
       await ctx.close();

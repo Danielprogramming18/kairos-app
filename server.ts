@@ -37,8 +37,9 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`کایروس Server running at http://0.0.0.0:${PORT}`);
+  const host = isProduction ? '0.0.0.0' : '127.0.0.1';
+  app.listen(PORT, host, () => {
+    console.log(`Valorost Server running at http://${host}:${PORT}`);
   });
 }
 

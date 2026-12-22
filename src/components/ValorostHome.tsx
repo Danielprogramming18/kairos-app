@@ -25,7 +25,7 @@ export function ValorostHome({tasks,onNavigate,controller,onToggle,onFocus}:{onT
         <span className="valorost-progress-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="41" className="valorost-ring-track"/><circle cx="50" cy="50" r="41" className="valorost-ring-value" strokeDasharray="257.61" strokeDashoffset={257.61*(1-percent/100)}/></svg><strong>{displayNumber(percent)}٪</strong></span>
       </button>
       <div className="valorost-glass valorost-focus-entry">
-        <button className="valorost-clock-pill" dir="ltr" onClick={()=>onNavigate('pomodoro')} aria-label="باز کردن تایمر">{formatTimerClockLatin(controller.timeLeft)}</button>
+        <button className="valorost-clock-pill" dir="ltr" onClick={()=>onNavigate('pomodoro')} aria-label={formatTimerClockLatin(controller.timeLeft)+"، باز کردن تایمر"}>{formatTimerClockLatin(controller.timeLeft)}</button>
         <button className="valorost-focus-copy" onClick={()=>onNavigate('pomodoro')}><h3>جلسه تمرکز</h3></button>
         <button className="valorost-play" onClick={controller.handleTogglePlay} aria-label={controller.timerState.isRunning?'توقف موقت تمرکز':'شروع تمرکز'}>{controller.timerState.isRunning?<Pause/>:<Play fill="currentColor"/>}</button>
       </div>

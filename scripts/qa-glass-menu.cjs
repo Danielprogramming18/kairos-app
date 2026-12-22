@@ -474,7 +474,7 @@ async function checkReleaseTools(page,base){
 async function checkPersonalListsAndAppearance(page,base){
  const button=name=>page.getByRole('button',{name,exact:true});
  const title=page.locator('#task-modal-title-input');
- const listMenu=()=>button('باز کردن فهرست‌های من').click();
+ const listMenu=()=>page.getByRole('button',{name:/، باز کردن فهرست‌های من$/}).click();
  await page.goto(base+'#/tasks');
  await listMenu();
  await button('ساخت فهرست جدید').click();

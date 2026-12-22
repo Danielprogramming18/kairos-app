@@ -96,6 +96,14 @@ export function resolveReminder(rule: ReminderRule, timing: ReminderTiming, now:
   }
 }
 
+// Repeating rules return the next strictly future trigger. Look back one
+// minute so a ten-second foreground poll can still catch this occurrence.
+export function foregroundOccurrence(rule: ReminderRule, timing: ReminderTiming, now: number) {
+  const windowMs = timing.repeat ? 60000 : 86400000;
+  const due = resolveReminder(rule, timing, now-windowMs);
+  return due !== undefined && due <= now && now-due < windowMs ? due : undefined;
+}
+
 export const formatReminderTime = (ms: number) => new Date(ms).toLocaleString('fa-IR-u-nu-latn', {
   dateStyle: 'medium', timeStyle: 'short',
 });
