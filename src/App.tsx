@@ -1917,7 +1917,7 @@ export default function App() {
             key={toast.id}
             className={`px-4 py-3 rounded-[16px] text-xs font-bold flex items-center gap-3 pointer-events-auto transition-all duration-200 animate-fade-in border ${
               toast.type === 'success'
-                ? 'bg-emerald-600/95 border-emerald-400/30 text-white shadow-lg'
+                ? 'bg-emerald-700 border-emerald-400/30 text-white shadow-lg'
                 : 'kairos-glass-popover text-token-primary'
             }`}
           >
